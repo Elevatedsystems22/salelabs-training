@@ -126,9 +126,9 @@ export default async (req) => {
   if (path === "/api/team/notify/test" && req.method === "POST") {
     if (me.id === "_master") return json({ error: "bad_request" }, 400);
     const [first, ...rest] = String(me.name || "").split(" ");
-    const msg = "This is a test from the Virtual Presentation Academy. If you got this, automatic texts and emails are working.";
+    const msg = "This is a test from SaleLabs - Virtual Training Academy. If you got this, automatic texts and emails are working.";
     const notified = await logged({ event: "test", role: "manager", first_name: first, last_name: rest.join(" "), full_name: me.name, phone: me.phone, email: me.email, link: managerUrl,
-      sms_text: `Hi ${first}! ${msg}`, email_subject: "Test: Virtual Presentation Academy notifications", email_body: `Hi ${first},\n\n${msg}\n\nManager sign-in: ${managerUrl}` }, { managerId: me.id });
+      sms_text: `Hi ${first}! ${msg}`, email_subject: "Test: SaleLabs - Virtual Training Academy notifications", email_body: `Hi ${first},\n\n${msg}\n\nManager sign-in: ${managerUrl}` }, { managerId: me.id });
     return json({ notified });
   }
 
