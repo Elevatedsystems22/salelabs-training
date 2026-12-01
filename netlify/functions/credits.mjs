@@ -274,9 +274,9 @@ export default async (req) => {
         try {
           const s = b.type === "extend"
             ? await stripe("/checkout/sessions", { ...common, mode: "payment", "line_items[0][price_data][unit_amount]": String(C.extendPriceCents),
-                "line_items[0][price_data][product_data][name]": `SaleLabs - Virtual Training Academy: ${C.extendDays} more days`, "line_items[0][price_data][product_data][description]": `${C.extendDays} more days of training access, with more free AI practice` })
+                "line_items[0][price_data][product_data][images][0]": url.origin + "/img/brand/salelabs-product.png", "line_items[0][price_data][product_data][name]": `SaleLabs - Virtual Training Academy: ${C.extendDays} more days`, "line_items[0][price_data][product_data][description]": `${C.extendDays} more days of training access, with more free AI practice` })
             : await stripe("/checkout/sessions", { ...common, mode: "subscription", "line_items[0][price_data][unit_amount]": String(C.monthlyPriceCents), "line_items[0][price_data][recurring][interval]": "month",
-                "line_items[0][price_data][product_data][name]": "SaleLabs - Virtual Training Academy: Monthly", "subscription_data[metadata][account]": acct, "subscription_data[metadata][type]": "monthly" });
+                "line_items[0][price_data][product_data][images][0]": url.origin + "/img/brand/salelabs-product.png", "line_items[0][price_data][product_data][name]": "SaleLabs - Virtual Training Academy: Monthly", "subscription_data[metadata][account]": acct, "subscription_data[metadata][type]": "monthly" });
           return json({ url: s.url });
         } catch (e) { return json({ error: "stripe_error", message: e.message }, 502); }
       }
@@ -288,7 +288,7 @@ export default async (req) => {
       try {
         const s = await stripe("/checkout/sessions", {
           mode: "payment", "line_items[0][quantity]": String(qty), "line_items[0][price_data][currency]": "usd", "line_items[0][price_data][unit_amount]": String(C.callPriceCents),
-          "line_items[0][price_data][product_data][name]": "AI practice calls", "line_items[0][price_data][product_data][description]": "Practice calls, exam retakes and extra practice with AI clients in SaleLabs - Virtual Training Academy",
+          "line_items[0][price_data][product_data][images][0]": url.origin + "/img/brand/salelabs-product.png", "line_items[0][price_data][product_data][name]": "AI practice calls", "line_items[0][price_data][product_data][description]": "Practice calls, exam retakes and extra practice with AI clients in SaleLabs - Virtual Training Academy",
           "metadata[account]": acct, "metadata[qty]": String(qty), client_reference_id: acct.slice(0, 200),
           success_url: ret + "?paid={CHECKOUT_SESSION_ID}#practice", cancel_url: ret + "#practice"
         });
