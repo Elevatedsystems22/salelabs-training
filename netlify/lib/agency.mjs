@@ -41,7 +41,7 @@ export async function fulfillAgency(session, origin) {
     await ag.setJSON("org/" + id, org);
     await getStore({ name: "invites", consistency: "strong" }).setJSON(token, { token, first, last, phone: p.phone, email: p.email, managerId: "", course: "6day", org: id, invitedBy: "self-purchase", createdAt: new Date().toISOString(), acceptedAt: "", uid: "" });
     const link = origin + "/?invite=" + encodeURIComponent(token);
-    const notified = await notify(agentInviteMsg({ first, last, phone: p.phone, email: p.email, link }));
+    const notified = await notify(agentInviteMsg({ first, last, phone: p.phone, email: p.email, link, solo: true }));
     const res = { type: "solo", org: id, name: org.name, first, link, email: p.email, notified: !!notified.sent };
     await ag.setJSON(mark, res);
     await pendingStore().setJSON(str(md.pending, 80), { ...p, fulfilled: true, org: id });
@@ -69,7 +69,7 @@ export async function fulfillAgency(session, origin) {
   await ag.setJSON("org/" + id, org);
   await mgrs.setJSON(ownerId, owner);
   const [first, ...rest] = String(p.ownerName).split(" ");
-  const notified = await notify(managerWelcomeMsg({ first, last: rest.join(" "), phone: p.phone, email: p.email, link: origin + "/#manager", temp, reset: false }));
+  const notified = await notify(managerWelcomeMsg({ first, last: rest.join(" "), phone: p.phone, email: p.email, link: origin + "/#manager", temp, reset: false, owner: { agency: p.agencyName, seats: qty } }));
   const res = { type: "agency_new", org: id, name: org.name, seats: qty, email: p.email, emailTaken: !!clash, notified: !!notified.sent };
   await ag.setJSON(mark, res);
   // The return page shows the temporary password once, as a backup to the text and email.

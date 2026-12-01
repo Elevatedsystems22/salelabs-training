@@ -71,7 +71,7 @@ export default async (req) => {
   };
   const sendInvite = async inv => {
     const m = inv.managerId ? await mgrs.get(inv.managerId, { type: "json" }).catch(() => null) : null;
-    return logged(agentInviteMsg({ first: inv.first, last: inv.last, phone: inv.phone, email: inv.email, link: inviteUrl(inv.token, inv.course), manager: m }), { token: inv.token });
+    return logged(agentInviteMsg({ first: inv.first, last: inv.last, phone: inv.phone, email: inv.email, link: inviteUrl(inv.token, inv.course), manager: m, free: !!inv.free }), { token: inv.token });
   };
   const sendManager = (m, temp, reset) => { const [first, ...rest] = String(m.name || "").split(" "); return logged(managerWelcomeMsg({ first, last: rest.join(" "), phone: m.phone, email: m.email, link: managerUrl, temp, reset }), { managerId: m.id }); };
 
@@ -128,7 +128,7 @@ export default async (req) => {
     const [first, ...rest] = String(me.name || "").split(" ");
     const msg = "This is a test from SaleLabs - Virtual Training Academy. If you got this, automatic texts and emails are working.";
     const notified = await logged({ event: "test", role: "manager", first_name: first, last_name: rest.join(" "), full_name: me.name, phone: me.phone, email: me.email, link: managerUrl,
-      sms_text: `Hi ${first}! ${msg}`, email_subject: "Test: SaleLabs - Virtual Training Academy notifications", email_body: `Hi ${first},\n\n${msg}\n\nManager sign-in: ${managerUrl}` }, { managerId: me.id });
+      sms_text: `Hi ${first}! ${msg}`, email_subject: "Test: SaleLabs - Virtual Training Academy notifications", email_body: `Hi ${first},\n\n${msg}\n\nManager sign-in: ${managerUrl}`, email_parts: { preheader: "Your texts and emails are working.", lead: [`Hi ${first},`, msg] } }, { managerId: me.id });
     return json({ notified });
   }
 
