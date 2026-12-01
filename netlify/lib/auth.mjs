@@ -43,4 +43,4 @@ export async function authManager(req) {
   if (!rec || (rec.v || 0) !== d.v) return null;
   return rec;
 }
-export const publicMgr = m => ({ id: m.id, name: m.name, position: m.position, phone: m.phone, email: m.email, photo: m.photo, admin: !!m.admin, reportsTo: m.reportsTo || "", hasPassword: !!m.pwHash, mustChange: !!m.mustChange, createdAt: m.createdAt, confirmedAt: m.confirmedAt || "" });
+export const publicMgr = m => ({ id: m.id, name: m.name, position: m.position, phone: m.phone, email: m.email, photo: m.photo, admin: !!m.admin, reportsTo: m.reportsTo || "", hasPassword: !!m.pwHash, mustChange: !!m.mustChange, createdAt: m.createdAt, seat: !!m.seat, signedIn: !!m.lastLogin, confirmedAt: m.confirmedAt || "" });

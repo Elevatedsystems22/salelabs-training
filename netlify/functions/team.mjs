@@ -180,6 +180,13 @@ export default async (req) => {
       createdAt: prev.createdAt || new Date().toISOString(), confirmedAt: b.confirm && id === me.id ? new Date().toISOString() : (prev.confirmedAt || ""), v: prev.v || 0 };
     let notified = null;
     if (!existing && isAdmin && pwOk(b.temp)) { rec.pwHash = hashPw(b.temp); rec.mustChange = true; }
+    // In a paid agency every person uses a seat, managers included. A promoted agent already holds one.
+    if (!existing && org && !TOKEN.test(String(b.fromInvite || ""))) {
+      const fresh = await agencies.get("org/" + org, { type: "json" }).catch(() => null);
+      if (!fresh) return json({ error: "no_agency" }, 400);
+      if ((fresh.seatsUsed || 0) >= (fresh.seats || 0)) return json({ error: "no_seats", message: "You've used all your seats. Buy more to add this manager.", seats: fresh.seats || 0 }, 402);
+      fresh.seatsUsed = (fresh.seatsUsed || 0) + 1; await agencies.setJSON("org/" + org, fresh); rec.seat = true;
+    }
     await mgrs.setJSON(id, rec);
     if (!existing && rec.pwHash && b.send !== false) notified = await sendManager(rec, b.temp, false);
     // Promoting an agent: mark their trainee record so the board shows they're now a manager. Their training progress stays.
@@ -198,7 +205,10 @@ export default async (req) => {
     if (!target || !sameOrg(target)) return json({ error: "not_found" }, 404);
     if (agency && agency.ownerId === id) return json({ error: "forbidden", message: "The agency owner can't be removed." }, 403);
     await mgrs.delete(id);
-    return json({ ok: true });
+    // A manager who never signed in gives their seat back, like an invite nobody opened.
+    let seatBack = false;
+    if (org && target.seat && !target.lastLogin) { const fresh = await agencies.get("org/" + org, { type: "json" }).catch(() => null); if (fresh && fresh.seatsUsed > 0) { fresh.seatsUsed -= 1; await agencies.setJSON("org/" + org, fresh); seatBack = true; } }
+    return json({ ok: true, seatBack });
   }
 
   if (path === "/api/team/invite" && req.method === "POST") {

@@ -4923,14 +4923,20 @@ const field = (id, label, type, val, req, ac) => `<div class="fld"><label for="$
 function seatsCard() {
   const a = mgr.agency; if (!a) return "";
   const left = Math.max(0, (a.seats || 0) - (a.seatsUsed || 0)), admin = mgr.me && mgr.me.admin;
-  return `<div class="card seats"><div class="row spread"><div><h2>${esc(a.name)} seats</h2><p class="small">Each agent you invite uses one seat. A seat includes the full 6-Day course, practice calls and both certification exams. Deleting an invite nobody opened gives the seat back.</p></div>
+  // Who holds a seat: every agent invited and every manager added (the agency owner's own login is included free).
+  const holders = mgr.invites.map(i => ({ name: (i.first + " " + i.last).trim(), role: i.promotedTo ? "Agent and manager" : "Agent", status: i.acceptedAt ? "Training" : "Invite not opened yet", at: i.createdAt }))
+    .concat(mgr.managers.filter(m => m.seat).map(m => ({ name: m.name, role: "Manager", status: m.signedIn ? "Signed in" : "Hasn't signed in yet", at: m.createdAt })))
+    .sort((x, y) => (y.at || "").localeCompare(x.at || ""));
+  return `<div class="card seats"><div class="row spread"><div><h2>${esc(a.name)} seats</h2><p class="small">Assign a seat by inviting an agent or adding a manager: each person uses one seat. A seat includes the full 6-Day course, practice calls and both certification exams. An invite nobody opened, or a manager who never signed in, gives the seat back when you remove them.</p></div>
     <div class="credits-paid"><b>${left}</b><span>of ${a.seats || 0} seat${a.seats === 1 ? "" : "s"} left</span></div></div>
-    ${admin ? `<div class="row"><button class="btn small" id="buySeats" type="button" style="width:auto">Buy more seats</button></div>` : `<p class="small">Out of seats? Ask your agency owner to buy more.</p>`}</div>`;
+    <div class="row"><button class="btn small" data-mtab="invite" type="button" style="width:auto">Invite an agent</button>${admin ? `<button class="btn small secondary" data-mtab="managers" type="button" style="width:auto">Add a manager</button><button class="btn small" id="buySeats" type="button" style="width:auto">Buy more seats</button>` : ""}</div>
+    ${admin ? "" : `<p class="small">Out of seats? Ask your agency owner to buy more.</p>`}
+    ${holders.length ? `<details class="seat-list"><summary>Who has a seat (${holders.length})</summary><table class="hist"><thead><tr><th scope="col">Name</th><th scope="col">Seat</th><th scope="col">Status</th></tr></thead><tbody>${holders.map(h => `<tr><td>${esc(h.name)}</td><td>${h.role}</td><td>${h.status}</td></tr>`).join("")}</tbody></table></details>` : ""}</div>`;
 }
 function buySeatsModal(why) {
   const wrap = document.createElement("div"); wrap.className = "modal-back";
   const price = mgr.seatPrice || 7500, money = n => "$" + (n * price / 100).toFixed(2).replace(/\.00$/, "");
-  wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="sTitle"><h2 id="sTitle">Buy agent seats</h2>${why ? `<p>${esc(why)}</p>` : ""}<p>Each seat is ${money(1)}, paid once, for one agent's full training.</p>
+  wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="sTitle"><h2 id="sTitle">Buy seats</h2>${why ? `<p>${esc(why)}</p>` : ""}<p>Each seat is ${money(1)}, paid once, for one person: an agent's full training, or a manager.</p>
     <div class="fld"><label for="sQty">How many seats?</label><input id="sQty" type="number" min="1" max="200" value="5"></div><p class="small" id="sTotal">${money(5)} total</p>
     <div class="row"><button class="btn" id="sGo" type="button">Continue to payment</button><button class="btn secondary" id="sNo" type="button">Not now</button></div><p class="small" id="sMsg" role="status"></p></div>`;
   document.body.appendChild(wrap);
@@ -5069,7 +5075,7 @@ function managersTab() {
   const e = mgr.editing;
   const admin = mgr.me && mgr.me.admin;
   const pwStatus = m => !m.hasPassword ? `<span class="status idle">No password yet</span>` : m.mustChange ? `<span class="status behind">Temporary password</span>` : `<span class="status on">Can sign in</span>`;
-  let h = `<div class="mgr-grid">${byRank(mgr.managers).map(m => `<div class="card">${managerCard(m)}
+  let h = (mgr.agency ? seatsCard() : "") + `<div class="mgr-grid">${byRank(mgr.managers).map(m => `<div class="card">${managerCard(m)}
     ${m.reportsTo && mgr.managers.find(x => x.id === m.reportsTo) ? `<p class="small" style="margin:0">Reports to ${esc(mgr.managers.find(x => x.id === m.reportsTo).name)}</p>` : rankOf(m) > 0 ? `<p class="small" style="margin:0;color:var(--warn)">No upline set. Edit to choose who they report to.</p>` : ""}
     <div class="row">${m.admin ? `<span class="status cert">Admin</span>` : ""}${pwStatus(m)}${m.id === meId() ? `<span class="small">You</span>` : ""}</div>
     ${mgr.pwDone && mgr.pwDone.id === m.id ? `<div class="note g" role="status"><b>Temporary password set</b>Give ${esc(m.name.split(" ")[0])} this password: <code style="font-size:15px;font-weight:700">${esc(mgr.pwDone.temp)}</code><br>They sign in with ${esc(m.email || "their email")} and pick their own password right away.${sentNote(mgr.pwDone.notified, m.name.split(" ")[0])}</div>` : ""}
@@ -5419,7 +5425,8 @@ function afterManagerRender() {
     if (!body.name || !body.position) { mgr.formErr = "Enter the manager's name and choose a rank."; render(); return; }
     ms.disabled = true; ms.textContent = "Saving…";
     try { const j = await mgrApi("/api/team/manager", { method: "POST", body: JSON.stringify(body) }); mgr.editing = null; mgr.formErr = ""; if (body.temp && j.manager && j.manager.hasPassword) mgr.pwDone = { id: j.manager.id, temp: body.temp, notified: j.notified }; await mgrLoad(); }
-    catch (e) { mgr.formErr = e.message; render(); }
+    catch (e) { mgr.formErr = e.message; render(); if (e.status === 402 && mgr.me && mgr.me.admin) setTimeout(() => buySeatsModal(e.message), 0); }
+    if (mgr.agency) mgrApi("/api/team").then(j => { mgr.agency = j.agency || null; render(); }).catch(() => {});
   };
   const cf = $("#mConfirm");
   if (cf) cf.onclick = async () => {
