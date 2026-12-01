@@ -4945,9 +4945,14 @@ function seatsCard() {
   const a = mgr.agency; if (!a) return "";
   const left = Math.max(0, (a.seats || 0) - (a.seatsUsed || 0)), admin = mgr.me && mgr.me.admin;
   // Who holds a seat: every agent invited and every manager added (the agency owner's own login is included free).
-  const holders = mgr.invites.map(i => ({ name: (i.first + " " + i.last).trim(), role: i.promotedTo ? "Agent and manager" : "Agent", status: i.acceptedAt ? "Training" : "Invite not opened yet", at: i.createdAt }))
+  const holders = mgr.invites.map(i => ({ name: (i.first + " " + i.last).trim(), role: (i.promotedTo ? "Agent and manager" : "Agent") + (a.home && i.free ? " · free" : ""), status: i.acceptedAt ? "Training" : "Invite not opened yet", at: i.createdAt }))
     .concat(mgr.managers.filter(m => m.seat).map(m => ({ name: m.name, role: "Manager", status: m.signedIn ? "Signed in" : "Hasn't signed in yet", at: m.createdAt })))
     .sort((x, y) => (y.at || "").localeCompare(x.at || ""));
+  const freeLeft = a.home ? Math.max(0, (a.freeSeats || 0) - (a.seatsUsed || 0)) : 0;
+  if (a.home) return `<div class="card seats"><div class="row spread"><div><h2>Your team's invites</h2><p class="small">Everyone you'd invited before seats started is free for good. ${freeLeft ? `Your next <b>${freeLeft}</b> invite${freeLeft === 1 ? " is" : "s are"} free too.` : "Your free invites are used up."} After that, each new agent uses a paid seat. Managers on your team are always free.</p></div>
+    <div class="credits-paid"><b>${left}</b><span>${freeLeft ? `free invite${left === 1 ? "" : "s"} left` : `paid seat${left === 1 ? "" : "s"} left`}</span></div></div>
+    <div class="row"><button class="btn small" data-mtab="invite" type="button" style="width:auto">Invite an agent</button>${admin ? `<button class="btn small" id="buySeats" type="button" style="width:auto">Buy seats</button>` : ""}</div>
+    ${holders.length ? `<details class="seat-list"><summary>Everyone invited (${holders.length})</summary><table class="hist"><thead><tr><th scope="col">Name</th><th scope="col">Seat</th><th scope="col">Status</th></tr></thead><tbody>${holders.map(h => `<tr><td>${esc(h.name)}</td><td>${h.role}</td><td>${h.status}</td></tr>`).join("")}</tbody></table></details>` : ""}</div>`;
   return `<div class="card seats"><div class="row spread"><div><h2>${esc(a.name)} seats</h2><p class="small">Assign a seat by inviting an agent or adding a manager: each person uses one seat. A seat includes the full 6-Day course, practice calls and both certification exams. An invite nobody opened, or a manager who never signed in, gives the seat back when you remove them.</p></div>
     <div class="credits-paid"><b>${left}</b><span>of ${a.seats || 0} seat${a.seats === 1 ? "" : "s"} left</span></div></div>
     <div class="row"><button class="btn small" data-mtab="invite" type="button" style="width:auto">Invite an agent</button>${admin ? `<button class="btn small secondary" data-mtab="managers" type="button" style="width:auto">Add a manager</button><button class="btn small" id="buySeats" type="button" style="width:auto">Buy more seats</button>` : ""}</div>
@@ -5096,7 +5101,7 @@ function managersTab() {
   const e = mgr.editing;
   const admin = mgr.me && mgr.me.admin;
   const pwStatus = m => !m.hasPassword ? `<span class="status idle">No password yet</span>` : m.mustChange ? `<span class="status behind">Temporary password</span>` : `<span class="status on">Can sign in</span>`;
-  let h = (mgr.agency ? seatsCard() : "") + `<div class="mgr-grid">${byRank(mgr.managers).map(m => `<div class="card">${managerCard(m)}
+  let h = (mgr.agency && !mgr.agency.home ? seatsCard() : "") + `<div class="mgr-grid">${byRank(mgr.managers).map(m => `<div class="card">${managerCard(m)}
     ${m.reportsTo && mgr.managers.find(x => x.id === m.reportsTo) ? `<p class="small" style="margin:0">Reports to ${esc(mgr.managers.find(x => x.id === m.reportsTo).name)}</p>` : rankOf(m) > 0 ? `<p class="small" style="margin:0;color:var(--warn)">No upline set. Edit to choose who they report to.</p>` : ""}
     <div class="row">${m.admin ? `<span class="status cert">Admin</span>` : ""}${pwStatus(m)}${m.id === meId() ? `<span class="small">You</span>` : ""}</div>
     ${mgr.pwDone && mgr.pwDone.id === m.id ? `<div class="note g" role="status"><b>Temporary password set</b>Give ${esc(m.name.split(" ")[0])} this password: <code style="font-size:15px;font-weight:700">${esc(mgr.pwDone.temp)}</code><br>They sign in with ${esc(m.email || "their email")} and pick their own password right away.${sentNote(mgr.pwDone.notified, m.name.split(" ")[0])}</div>` : ""}
@@ -5270,7 +5275,7 @@ function agenciesTab() {
   if (!mgr.ags) { if (!mgr.agsLoading) { mgr.agsLoading = true; mgrApi("/api/agency/list").then(j => { mgr.ags = j; }).catch(e => { mgr.ags = { error: e.message }; }).finally(() => { mgr.agsLoading = false; render(); }); } return `<div class="card"><p class="small">Loading agencies…</p></div>`; }
   if (mgr.ags.error) return `<div class="warn"><b>Couldn't load agencies</b>${esc(mgr.ags.error)}</div>`;
   const a = mgr.ags.agencies || [], money = c => "$" + (c / 100).toFixed(2).replace(/\.00$/, "");
-  const real = a.filter(x => !x.test), sold = real.reduce((n, x) => n + x.paidCents, 0);
+  const real = a.filter(x => !x.test && !x.home), sold = real.reduce((n, x) => n + x.paidCents, 0);
   let h = `<div class="card"><h2>Agencies</h2><p class="small">Agency owners sign up and buy seats at <b>${location.origin.replace(/^https?:\/\//, "")}/agency</b> (${money(mgr.ags.seatPrice)} a seat). Each agency gets its own private manager view; you only see your own team everywhere else.</p>
     <p class="small" style="margin-top:6px">To try the whole thing for real (card payment, texts, invites), use the <a href="/test" target="_blank" rel="noopener">test signup page</a>: seats are $1 and extra calls are 5 for $1. Test agencies are marked <b>Test</b> and left out of your sales totals.</p>
     <div class="stats" style="margin-top:10px"><div class="stat"><div class="k">Agencies</div><div class="v">${real.length}</div></div><div class="stat"><div class="k">Seats sold</div><div class="v">${real.reduce((n, x) => n + x.seats, 0)}</div></div><div class="stat"><div class="k">Seat sales</div><div class="v">${money(sold)}</div></div><div class="stat"><div class="k">Agents started</div><div class="v">${a.reduce((n, x) => n + x.started, 0)}</div></div></div></div>`;

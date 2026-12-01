@@ -6,6 +6,19 @@ export const agenciesStore = () => getStore({ name: "agencies", consistency: "st
 export const orgOf = me => (me && me.org) || "";
 // Test agencies are made from the owner-only test page (/test): $1 seats and cheap extra calls, for trying payments and texts end to end.
 export const TEST_SEAT_CENTS = 100, TEST_CALL_CENTS = 20;
+/* Brandon's own team: everyone invited before seats started is free, plus the next HOME_FREE_SEATS invites. After that each agent uses a paid seat.
+   Kept as the record org/_home; the first time it's read, every existing invite on his team is marked free. */
+export const HOME = "_home", HOME_FREE_SEATS = 10;
+export async function homeSeats() {
+  const ag = agenciesStore();
+  let h = await ag.get("org/" + HOME, { type: "json" }).catch(() => null);
+  if (h) return h;
+  const inv = getStore({ name: "invites", consistency: "strong" }), { blobs } = await inv.list();
+  await Promise.all(blobs.map(async b => { const r = await inv.get(b.key, { type: "json" }).catch(() => null); if (r && !r.org && !r.free) await inv.setJSON(b.key, { ...r, free: true, grandfathered: true }); }));
+  h = { id: HOME, name: "Your team", home: true, seats: HOME_FREE_SEATS, freeSeats: HOME_FREE_SEATS, seatsUsed: 0, createdAt: new Date().toISOString(), purchases: [] };
+  await ag.setJSON("org/" + HOME, h);
+  return h;
+}
 export async function orgIsTest(id) { if (!id) return false; const o = await agenciesStore().get("org/" + id, { type: "json" }).catch(() => null); return !!(o && o.test); }
 export const isOwner = me => !!me && (me.id === "_master" || me.id === (process.env.OWNER_MANAGER_ID || "brandon-carter"));
 

@@ -22,7 +22,7 @@ import { randomBytes } from "node:crypto";
 import { json } from "../lib/guard.mjs";
 import { hashPw, checkPw, safeEq, makeToken, authManager, managersStore, publicMgr } from "../lib/auth.mjs";
 import { notify, agentInviteMsg, managerWelcomeMsg } from "../lib/notify.mjs";
-import { agenciesStore, orgOf } from "../lib/org.mjs";
+import { agenciesStore, orgOf, homeSeats, HOME } from "../lib/org.mjs";
 
 const TOKEN = /^[A-Za-z0-9_-]{8,64}$/;
 const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
@@ -133,9 +133,11 @@ export default async (req) => {
   }
 
   if (path === "/api/team" && req.method === "GET") {
+    const home = org ? null : await homeSeats();
     const [m, i] = await Promise.all([managersList(mgrs), allJSON(invites)]);
     return json({ me: me.id === "_master" ? null : publicMgr(me), managers: m.filter(sameOrg).map(publicMgr), invites: i.filter(sameOrg).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")),
-      agency: agency ? { id: agency.id, name: agency.name, seats: agency.seats || 0, seatsUsed: agency.seatsUsed || 0, ownerId: agency.ownerId } : null });
+      agency: agency ? { id: agency.id, name: agency.name, seats: agency.seats || 0, seatsUsed: agency.seatsUsed || 0, ownerId: agency.ownerId }
+        : home ? { id: HOME, name: home.name, home: true, seats: home.seats || 0, seatsUsed: home.seatsUsed || 0, freeSeats: home.freeSeats || 0 } : null });
   }
   if (path === "/api/team/me" && req.method === "GET") return json({ me: publicMgr(me) });
 
@@ -224,8 +226,16 @@ export default async (req) => {
       if ((fresh.seatsUsed || 0) >= (fresh.seats || 0)) return json({ error: "no_seats", message: "You've used all your seats. Buy more to invite this agent.", seats: fresh.seats || 0 }, 402);
       fresh.seatsUsed = (fresh.seatsUsed || 0) + 1; await agencies.setJSON("org/" + org, fresh);
     }
+    // Brandon's team: the first free seats are on the house, then each agent uses a paid seat.
+    let free = false;
+    if (!org) {
+      const h = await homeSeats();
+      if ((h.seatsUsed || 0) >= (h.seats || 0)) return json({ error: "no_seats", message: "Your free invites are used up. Buy a seat to invite this agent.", seats: h.seats || 0 }, 402);
+      free = (h.seatsUsed || 0) < (h.freeSeats || 0);
+      h.seatsUsed = (h.seatsUsed || 0) + 1; await agencies.setJSON("org/" + HOME, h);
+    }
     const token = randomBytes(12).toString("base64url");
-    const rec = { token, first, last, phone: str(b.phone, 30), email: str(b.email, 120), managerId, course: b.course === "6day" ? "6day" : "", org, invitedBy: me.id, createdAt: new Date().toISOString(), acceptedAt: "", uid: "" };
+    const rec = { token, first, last, ...(free ? { free: true } : {}), phone: str(b.phone, 30), email: str(b.email, 120), managerId, course: b.course === "6day" ? "6day" : "", org, invitedBy: me.id, createdAt: new Date().toISOString(), acceptedAt: "", uid: "" };
     await invites.setJSON(token, rec);
     const notified = b.send === false ? { sent: false, reason: "skipped" } : await sendInvite(rec);
     return json({ invite: rec, notified });
@@ -244,8 +254,10 @@ export default async (req) => {
     if (!inv || !sameOrg(inv)) return json({ error: "not_found" }, 404);
     await invites.delete(token);
     // An invite nobody opened gives its seat back.
-    if (org && !inv.acceptedAt) { const fresh = await agencies.get("org/" + org, { type: "json" }).catch(() => null); if (fresh && fresh.seatsUsed > 0) { fresh.seatsUsed -= 1; await agencies.setJSON("org/" + org, fresh); } }
-    return json({ ok: true, seatBack: !!(org && !inv.acceptedAt) });
+    const seatOrg = org || (inv.grandfathered ? "" : HOME);
+    let seatBack = false;
+    if (seatOrg && !inv.acceptedAt) { const fresh = await agencies.get("org/" + seatOrg, { type: "json" }).catch(() => null); if (fresh && fresh.seatsUsed > 0) { fresh.seatsUsed -= 1; await agencies.setJSON("org/" + seatOrg, fresh); seatBack = true; } }
+    return json({ ok: true, seatBack });
   }
   return json({ error: "method_not_allowed" }, 405);
 };

@@ -12,7 +12,7 @@ import { randomBytes } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { allowed, json } from "../lib/guard.mjs";
 import { authManager, managersStore } from "../lib/auth.mjs";
-import { agenciesStore, orgOf, isOwner, inviteMap, orgIsTest, TEST_SEAT_CENTS } from "../lib/org.mjs";
+import { agenciesStore, orgOf, isOwner, inviteMap, orgIsTest, TEST_SEAT_CENTS, homeSeats, HOME } from "../lib/org.mjs";
 import { fulfillAgency, pendingStore } from "../lib/agency.mjs";
 import { ALLOWANCE_DEFAULTS, ALLOWANCE_VERSION } from "../lib/allowance.mjs";
 
@@ -84,8 +84,9 @@ export default async (req) => {
   const ag = agenciesStore();
 
   if (path === "/api/agency/seats" && req.method === "POST") {
-    const org = orgOf(me);
-    if (!org) return json({ error: "bad_request", message: "Your team doesn't use seats." }, 400);
+    // Brandon's own team buys seats into its _home record once the free invites are used.
+    const org = orgOf(me) || HOME;
+    if (org === HOME) await homeSeats();
     if (!me.admin) return json({ error: "forbidden", message: "Only your agency's admin can buy seats." }, 403);
     if (!process.env.STRIPE_SECRET_KEY) return json({ error: "payments_off", message: "Card payments aren't set up yet." }, 503);
     let b; try { b = await req.json(); } catch (e) { b = {}; }
@@ -100,7 +101,7 @@ export default async (req) => {
     const orgs = (await Promise.all(blobs.map(x => ag.get(x.key, { type: "json" }).catch(() => null)))).filter(Boolean);
     const inv = await inviteMap(), byOrg = {};
     Object.values(inv).forEach(i => { if (i.org) { const o = byOrg[i.org] = byOrg[i.org] || { invited: 0, started: 0 }; o.invited++; if (i.acceptedAt) o.started++; } });
-    return json({ seatPrice: await seatPrice(), agencies: orgs.map(o => ({ id: o.id, name: o.name, contact: o.contact || {}, seats: o.seats || 0, seatsUsed: o.seatsUsed || 0, createdAt: o.createdAt, test: !!o.test,
+    return json({ seatPrice: await seatPrice(), agencies: orgs.map(o => ({ id: o.id, name: o.name, home: !!o.home, solo: !!o.solo, contact: o.contact || {}, seats: o.seats || 0, seatsUsed: o.seatsUsed || 0, createdAt: o.createdAt, test: !!o.test,
       paidCents: (o.purchases || []).reduce((n, p) => n + (p.cents || 0), 0), ...(byOrg[o.id] || { invited: 0, started: 0 }) })).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")) });
   }
   if (path === "/api/agency/grant" && req.method === "POST") {

@@ -58,6 +58,9 @@ const budget = (b, a) => monthly(a) ? (b === "learn" ? C.monthBudgetLearn : b ==
 const daily = (k, a) => monthly(a) ? ({ practice: C.monthDailyPractice, exam_tele: C.monthDailyExamTele, exam_zoom: C.monthDailyExamZoom, roleplay: C.monthDailyRoleplay, drill: C.monthDailyDrill })[k]
   : ({ practice: C.dailyPractice, exam_tele: C.dailyExamTele, exam_zoom: C.dailyExamZoom, roleplay: C.dailyRoleplay, drill: C.dailyDrill })[k];
 const DAY = 864e5;
+// Free invites on Brandon's team (everyone invited before seats, plus his free ones) never run out of access.
+async function freeInvite(acct) { if (!acct.startsWith("inv_")) return false; const inv = await getStore({ name: "invites", consistency: "strong" }).get(acct.slice(4), { type: "json" }).catch(() => null); return !!(inv && inv.free); }
+async function applyFree(acct, a) { if (await freeInvite(acct)) { a.access = { ...(a.access || {}), start: (a.access && a.access.start) || Date.now(), plan: (a.access && a.access.plan === "monthly") ? "monthly" : "free", until: Date.now() + 3650 * DAY }; return true; } return false; }
 // A seat's access clock starts the first time the agent is seen (accounts from before this started on the day it went live).
 function ensureAccess(a) { if (!a.access) { a.access = { start: Date.now(), until: Date.now() + C.accessDays * DAY, plan: "seat" }; return true; } return false; }
 const expired = a => !!(a.access && Date.now() > a.access.until);
@@ -192,7 +195,8 @@ export default async (req) => {
     if (!acct) return json({ error: "bad_request" }, 400);
     await testPrice(acct);
     const a = await load(acct);
-    if (acct.startsWith("inv_") && ensureAccess(a)) await save(acct, a);
+    if (await applyFree(acct, a)) await save(acct, a);
+    else if (acct.startsWith("inv_") && ensureAccess(a)) await save(acct, a);
     return json(summary(a));
   }
 
@@ -222,7 +226,7 @@ export default async (req) => {
       const lead = LEADS.includes(b.lead) ? b.lead : null, format = str(b.format, 10);
       if (kind === "practice" && !lead) return json({ error: "bad_lead" }, 400);
       const a = await load(acct); a.used = a.used || {}; a.spent = a.spent || {};
-      ensureAccess(a);
+      if (!(await applyFree(acct, a))) ensureAccess(a);
       // Access has run out: managers keep going; agents extend or join the monthly plan.
       const isMgr = !!(req.headers.get("authorization") && await authManager(req).catch(() => null));
       if (expired(a) && !isMgr) { await save(acct, a); return json({ error: "expired", kind, ...summary(a) }, 402); }
