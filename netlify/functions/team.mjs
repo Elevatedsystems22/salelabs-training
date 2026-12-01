@@ -19,9 +19,10 @@
    and agencies other than Brandon's use up one paid seat per agent invite. */
 import { getStore } from "@netlify/blobs";
 import { randomBytes } from "node:crypto";
-import { json } from "../lib/guard.mjs";
+import { allowed, json } from "../lib/guard.mjs";
+import { check as devCheck, newCode as devNewCode, verify as devVerify, publicInvite, MAX_DEVICES } from "../lib/device.mjs";
 import { hashPw, checkPw, safeEq, makeToken, authManager, managersStore, publicMgr } from "../lib/auth.mjs";
-import { notify, agentInviteMsg, managerWelcomeMsg } from "../lib/notify.mjs";
+import { notify, agentInviteMsg, managerWelcomeMsg, deviceCodeMsg } from "../lib/notify.mjs";
 import { agenciesStore, orgOf, homeSeats, HOME } from "../lib/org.mjs";
 
 const TOKEN = /^[A-Za-z0-9_-]{8,64}$/;
@@ -84,6 +85,33 @@ export default async (req) => {
     const upline = [], seen = new Set();
     for (let cur = byId[inv.managerId]; cur && !seen.has(cur.id) && upline.length < 8; cur = byId[cur.reportsTo]) { seen.add(cur.id); upline.push(cardOf(cur)); }
     return json({ invite: { token: inv.token, first: inv.first, last: inv.last, phone: inv.phone, email: inv.email }, manager: upline[0] || null, upline });
+  }
+  // Devices: the training works on up to MAX_DEVICES devices per invite (see lib/device.mjs).
+  if (path.startsWith("/api/invite/device") && req.method === "POST") {
+    if (!allowed(req)) return json({ error: "forbidden" }, 403);
+    const b = await body(); const token = String((b && b.token) || "");
+    if (!TOKEN.test(token)) return json({ error: "bad_request" }, 400);
+    const inv = await invites.get(token, { type: "json" });
+    if (!inv) return json({ error: "not_found" }, 404);
+    if (path === "/api/invite/device") {
+      const r = devCheck(inv, b.device, b.key, b.label);
+      if (r.changed) await invites.setJSON(token, inv);
+      const { changed, ...out } = r; return json(out, r.error ? 400 : 200);
+    }
+    if (path === "/api/invite/device/code") {
+      const r = devNewCode(inv, b.device);
+      if (r.error) return json({ error: r.error, message: { limit: `Your training is already set up on ${MAX_DEVICES} devices. Ask your manager to reset your devices.`, no_contact: "There's no phone or email on your invite. Ask your manager to reset your devices instead.", too_soon: "We just sent a code. Wait a minute before asking for another.", bad_device: "Something went wrong. Reload the page and try again." }[r.error] }, r.error === "too_soon" ? 429 : 400);
+      await invites.setJSON(token, inv);
+      const sent = await logged(deviceCodeMsg({ first: inv.first, last: inv.last, phone: inv.phone, email: inv.email, code: r.code }), { token });
+      return json({ sent: !!(sent && sent.sent), contact: r.contact });
+    }
+    if (path === "/api/invite/device/verify") {
+      const r = devVerify(inv, b.device, b.code, b.label);
+      await invites.setJSON(token, inv);
+      if (r.error) return json({ error: r.error, message: { wrong: `That code isn't right.${r.left ? " " + r.left + " tries left." : ""}`, expired: "That code has expired. Send a new one.", limit: `Your training is already set up on ${MAX_DEVICES} devices. Ask your manager to reset your devices.` }[r.error] }, 400);
+      return json({ ok: true, key: r.key });
+    }
+    return json({ error: "not_found" }, 404);
   }
   // An agent sends their own invite link to their phone and email, to open the course on another device.
   if (path === "/api/invite/send" && req.method === "POST") {
@@ -148,7 +176,7 @@ export default async (req) => {
   if (path === "/api/team" && req.method === "GET") {
     const home = org ? null : await homeSeats();
     const [m, i] = await Promise.all([managersList(mgrs), allJSON(invites)]);
-    return json({ me: me.id === "_master" ? null : publicMgr(me), managers: m.filter(sameOrg).map(publicMgr), invites: i.filter(sameOrg).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")),
+    return json({ me: me.id === "_master" ? null : publicMgr(me), managers: m.filter(sameOrg).map(publicMgr), invites: i.filter(sameOrg).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).map(publicInvite), maxDevices: MAX_DEVICES,
       agency: agency ? { id: agency.id, name: agency.name, seats: agency.seats || 0, seatsUsed: agency.seatsUsed || 0, ownerId: agency.ownerId }
         : home ? { id: HOME, name: home.name, home: true, seats: home.seats || 0, seatsUsed: home.seatsUsed || 0, freeSeats: home.freeSeats || 0 } : null });
   }
@@ -252,6 +280,15 @@ export default async (req) => {
     await invites.setJSON(token, rec);
     const notified = b.send === false ? { sent: false, reason: "skipped" } : await sendInvite(rec);
     return json({ invite: rec, notified });
+  }
+  if (path === "/api/team/invite/devices/reset" && req.method === "POST") {
+    const b = await body(); const t = b && String(b.token || "");
+    if (!TOKEN.test(t)) return json({ error: "bad_request" }, 400);
+    const inv = await invites.get(t, { type: "json" });
+    if (!inv || !sameOrg(inv)) return json({ error: "not_found" }, 404);
+    inv.devices = {}; delete inv.devCode; inv.devicesResetAt = new Date().toISOString(); inv.devicesResetBy = me.id;
+    await invites.setJSON(t, inv);
+    return json({ ok: true });
   }
   if (path === "/api/team/invite/resend" && req.method === "POST") {
     const b = await body(); const t = b && String(b.token || "");

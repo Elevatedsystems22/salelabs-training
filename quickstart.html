@@ -873,6 +873,10 @@ tr.me-row td { background: var(--accent-soft); }
 .dev-qr #devQR, .dev-qr svg { width: 100%; height: 100%; display: block; }
 .dev-steps { flex: 1; min-width: 220px; }
 .dev-steps ol { margin: 8px 0 0; padding-left: 20px; line-height: 1.8; }
+.dev-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.dev-list li { display: flex; gap: 12px; align-items: center; border: 1px solid var(--line, #dde3ec); border-radius: 12px; padding: 10px 14px; background: var(--card, #fff); }
+.dev-list li.dev-free { border-style: dashed; background: transparent; }
+.dev-ic { font-size: 20px; width: 28px; text-align: center; }
 .dev-link { display: flex; gap: 8px; flex-wrap: wrap; }
 .dev-link input { flex: 1; min-width: 220px; font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line, #dde3ec); border-radius: 10px; background: var(--soft, #f3f6fa); color: inherit; }
 </style>
@@ -2714,11 +2718,11 @@ function scheduleSync() {
 const syncToken = () => (store.invite && store.invite.token) || "";
 let pushing = false, pushAgain = false;
 async function pushState() {
-  if (!SYNC_ON || !syncToken() || !store.updatedAt) return;
+  if (!SYNC_ON || !syncToken() || !store.updatedAt || DEVGATE) return;
   if (pushing) { pushAgain = true; return; }
   pushing = true;
   try {
-    const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: syncToken(), key: STORE_KEY, state: store, updatedAt: store.updatedAt }) });
+    const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.assign({ token: syncToken(), key: STORE_KEY, state: store, updatedAt: store.updatedAt }, devAuth())) });
     const j = await r.json().catch(() => ({}));
     if (j.stale) await pullState(true);
   } catch (e) {}
@@ -2727,9 +2731,9 @@ async function pushState() {
 }
 const SYNC_BUSY = ["call", "practice", "roleplay", "grading", "drill", "objdrill", "cast", "exam", "zoomsim", "scenario", "quiz"];
 async function pullState(rerender) {
-  if (!SYNC_ON || !syncToken()) return false;
+  if (!SYNC_ON || !syncToken() || DEVGATE) return false;
   try {
-    const r = await fetch("/api/sync?token=" + encodeURIComponent(syncToken()) + "&key=" + STORE_KEY, { cache: "no-store" });
+    const da = devAuth(), r = await fetch("/api/sync?token=" + encodeURIComponent(syncToken()) + "&key=" + STORE_KEY + "&device=" + encodeURIComponent(da.device) + "&dkey=" + encodeURIComponent(da.deviceKey || ""), { cache: "no-store" });
     if (!r.ok) return false;
     const j = await r.json();
     // A device with no save time yet (fresh, or progress from before sync existed) keeps whichever copy has more progress.
@@ -3291,6 +3295,7 @@ function render() {
   renderRail();
   const main = $("#main");
   if (view.name === "cast") { main.innerHTML = castView(); bindCast(); return; }
+  if (DEVGATE && view.name !== "manager") { main.innerHTML = devGateView(); main.scrollTop = 0; const ci = $("#devCode"); if (ci) { ci.focus(); ci.onkeydown = e => { if (e.key === "Enter") devGateAction("verify"); }; } return; }
   // Training access has run out: the course waits behind an extend / monthly plan page (managers and results stay open).
   if (accessLocked() && !["manager", "results"].includes(view.name)) { main.innerHTML = expiredView(); bindAccess(); main.scrollTop = 0; return; }
   if (view.name === "manager") { main.innerHTML = managerView(); afterManagerRender(); main.scrollTop = 0; return; }
@@ -3312,7 +3317,7 @@ function render() {
   else if (view.name === "results") main.innerHTML = resultsView(view.attempt);
   else if (view.name === "history") main.innerHTML = historyView();
   else if (view.name === "help") main.innerHTML = helpView();
-  else if (view.name === "devices") { main.innerHTML = devicesView(); drawDeviceQR(); }
+  else if (view.name === "devices") { main.innerHTML = devicesView(); drawDeviceQR(); if (!devRefresh.busy && Date.now() - devRefresh.at > 5000) { devRefresh.busy = true; deviceCheck().then(() => { devRefresh = { busy: false, at: Date.now() }; if (view.name === "devices") render(); }); } }
   else if (view.name === "numbers") main.innerHTML = standaloneTop() + numbersView();
   else if (view.name === "docs") main.innerHTML = standaloneTop() + docsView();
   else if (view.name === "first25") main.innerHTML = standaloneTop() + first25View();
@@ -4130,10 +4135,10 @@ function pickVoice(name, taken) {
 let CREDITS = null, creditsBusy = false;
 function creditsOn() { return SITE_MODE && !(CREDITS && CREDITS.owner); } // managers have the same limits; only the owner is exempt
 function creditAuth() { try { const t = localStorage.getItem("vpa_mgr_tok"); return t ? { authorization: "Bearer " + t } : {}; } catch (e) { return {}; } }
-function creditWho() { return { uid: store.uid || "", invite: store.invite ? store.invite.token : "", name: store.name || "" }; }
+function creditWho() { return Object.assign({ uid: store.uid || "", invite: store.invite ? store.invite.token : "", name: store.name || "" }, store.invite ? devAuth() : {}); }
 async function loadCredits() {
   if (!creditsOn() || !store.uid) return;
-  try { const w = creditWho(), r = await fetch("/api/credits?uid=" + encodeURIComponent(w.uid) + "&invite=" + encodeURIComponent(w.invite), { headers: creditAuth() }); if (r.ok) { CREDITS = await r.json(); if (view.name === "practice" || view.name === "exam") render(); } } catch (e) {}
+  try { const w = creditWho(), r = await fetch("/api/credits?uid=" + encodeURIComponent(w.uid) + "&invite=" + encodeURIComponent(w.invite) + (w.device ? "&device=" + encodeURIComponent(w.device) + "&key=" + encodeURIComponent(w.deviceKey || "") : ""), { headers: creditAuth() }); if (r.ok) { CREDITS = await r.json(); if (view.name === "practice" || view.name === "exam") render(); } } catch (e) {}
 }
 async function creditPost(path, body) {
   const r = await fetch(path, { method: "POST", headers: Object.assign({ "content-type": "application/json" }, creditAuth()), body: JSON.stringify(Object.assign(creditWho(), body)) });
@@ -4936,7 +4941,7 @@ async function mgrLoad() {
     const j1 = await r1.json().catch(() => ({})), j2 = await r2.json().catch(() => ({}));
     if (r1.status === 401 || r2.status === 401) { setMgrTok(""); mgrReset("Your sign-in expired. Sign in again."); }
     else if (!r1.ok || !r2.ok) mgr.error = j1.message || j2.message || "The manager view isn't available yet. Make sure MANAGER_CODE is set in Netlify and the site has redeployed.";
-    else { mgr.calls = null; mgr.lists = null; mgr.rows = j1.trainees || []; mgr.managers = j2.managers || []; mgr.invites = j2.invites || []; mgr.me = j2.me || null; mgr.agency = j2.agency || null; mgrApi("/api/usage/owner").then(j => { if (mgr.owner !== !!j.owner) { mgr.owner = !!j.owner; render(); } }).catch(() => {}); }
+    else { mgr.calls = null; mgr.lists = null; mgr.rows = j1.trainees || []; mgr.managers = j2.managers || []; mgr.invites = j2.invites || []; mgr.maxDevices = j2.maxDevices || 2; mgr.me = j2.me || null; mgr.agency = j2.agency || null; mgrApi("/api/usage/owner").then(j => { if (mgr.owner !== !!j.owner) { mgr.owner = !!j.owner; render(); } }).catch(() => {}); }
   } catch (e) { mgr.error = "Couldn't reach the server. The manager view works on your live site, not inside claude.ai."; }
   mgr.loading = false; render();
 }
@@ -5039,7 +5044,7 @@ function inviteTab() {
   if (pending.length) h += `<div class="card table-wrap"><h2>Sent invites</h2><table class="hist mgr-table"><thead><tr><th scope="col">Agent</th><th scope="col">Contact</th><th scope="col">Manager</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${pending.map(inv => {
     const m = mgr.managers.find(x => x.id === inv.managerId);
     return `<tr><td><b>${esc(inv.first)} ${esc(inv.last)}</b>${courseTag(inv.course)}<div class="small">Sent ${esc(ago(inv.createdAt))}</div></td><td>${inv.phone ? `<div>${esc(inv.phone)}</div>` : ""}${inv.email ? `<div class="small">${esc(inv.email)}</div>` : ""}</td><td>${m ? esc(m.name) : "–"}</td>
-      <td>${inv.acceptedAt ? `<span class="status on">Started ${esc(ago(inv.acceptedAt))}</span>` : `<span class="status behind">Not started</span>`}</td>
+      <td>${inv.acceptedAt ? `<span class="status on">Started ${esc(ago(inv.acceptedAt))}</span>` : `<span class="status behind">Not started</span>`}${(() => { const dv = inv.devices || [], mx = mgr.maxDevices || 2; return `<div class="small" style="margin-top:6px" title="${esc(dv.map(d => d.label + " (set up " + ago(d.addedAt) + ")").join(", "))}">Devices: ${dv.length} of ${mx}${dv.length ? " · " + esc(dv.map(d => d.label).join(", ")) : ""}</div>${dv.length ? `<button class="linkbtn" data-idevreset="${esc(inv.token)}" data-iname="${esc(inv.first)}" type="button">Reset devices</button>` : ""}`; })()}</td>
       <td><div class="row" style="flex-wrap:nowrap"><button class="linkbtn" data-iresend="${esc(inv.token)}" data-iname="${esc(inv.first)}" type="button">Resend</button><button class="linkbtn" data-icopy="${esc(inv.token)}" type="button">Copy link</button><button class="linkbtn" data-iremove="${esc(inv.token)}" data-iname="${esc(inv.first + " " + inv.last)}" type="button">Remove</button></div><span class="small" data-icopied="${esc(inv.token)}" role="status"></span></td></tr>`;
   }).join("")}</tbody></table></div>`;
   return h;
@@ -5472,6 +5477,12 @@ function afterManagerRender() {
     if (mgr.last && mgr.last.token === b.dataset.iremove) mgr.last = null;
     mgrLoad();
   }));
+  document.querySelectorAll("[data-idevreset]").forEach(b => b.onclick = () => {
+    confirmModal("Reset " + b.dataset.iname + "'s devices?", "Their training stops working on the devices it's set up on now. The next device they open their link on is set up automatically, and a second one needs a code sent to their phone. Their progress is kept.", "Reset devices", async () => {
+      const msg = document.querySelector(`[data-icopied="${CSS.escape(b.dataset.idevreset)}"]`);
+      try { await mgrApi("/api/team/invite/devices/reset", { method: "POST", body: JSON.stringify({ token: b.dataset.idevreset }) }); if (msg) msg.textContent = "Devices reset"; mgrLoad(); } catch (e) { if (msg) msg.textContent = "Couldn't reset: " + e.message; }
+    });
+  });
   document.querySelectorAll("[data-iresend]").forEach(b => b.onclick = async () => {
     const msg = document.querySelector(`[data-icopied="${CSS.escape(b.dataset.iresend)}"]`); b.disabled = true;
     try { const j = await mgrApi("/api/team/invite/resend", { method: "POST", body: JSON.stringify({ token: b.dataset.iresend }) }); if (msg) msg.textContent = j.notified && j.notified.sent ? "Sent again" : j.notified && j.notified.reason === "not_set" ? "Texting isn't connected yet" : "Couldn't send"; }
@@ -5760,6 +5771,75 @@ async function handleInvite() {
     try { const r = await fetch("/api/invite?token=" + encodeURIComponent(store.invite.token)); if (r.ok) { const j = await r.json(); store.manager = j.manager || null; store.upline = j.upline || (j.manager ? [j.manager] : []); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} if (view.name === "home" || view.name === "help") render(); } } catch (e) {}
   }
 }
+/* Devices: the training works on up to 2 devices per agent. This device's id and key stay in this browser only
+   (never in the synced progress). The first device is set up automatically; another one needs a code sent to the agent. */
+const DEV_KEY = "vpa_device";
+function devLocal() { try { const d = JSON.parse(localStorage.getItem(DEV_KEY) || "null"); if (d && d.id) return d; } catch (e) {} const id = "dv-" + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join(""); const d = { id, key: "" }; try { localStorage.setItem(DEV_KEY, JSON.stringify(d)); } catch (e) {} return d; }
+function devSetKey(key) { const d = devLocal(); d.key = key; try { localStorage.setItem(DEV_KEY, JSON.stringify(d)); } catch (e) {} }
+function devLabel() {
+  const ua = navigator.userAgent || "";
+  const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "iPad" : /Android/.test(ua) ? (/Mobile/.test(ua) ? "Android phone" : "Android tablet") : /CrOS/.test(ua) ? "Chromebook" : /Macintosh|Mac OS X/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows PC" : /Linux/.test(ua) ? "Linux computer" : "Device";
+  const br = /Edg\//.test(ua) ? "Edge" : /CriOS|Chrome\//.test(ua) && !/Edg\//.test(ua) ? "Chrome" : /FxiOS|Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "";
+  return os + (br ? " · " + br : "");
+}
+let DEVGATE = null, DEVICES = null, devUi = { busy: false, sent: false, msg: "", err: false }, devRefresh = { busy: false, at: 0 };
+async function deviceCheck() {
+  if (!SYNC_ON || !(store.invite && store.invite.token)) return;
+  const d = devLocal();
+  try {
+    const r = await fetch("/api/invite/device", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: store.invite.token, device: d.id, key: d.key, label: devLabel() }) });
+    const j = await r.json().catch(() => ({}));
+    if (j.ok) { if (j.key) devSetKey(j.key); DEVGATE = null; DEVICES = { list: j.devices || [], max: j.max || 2 }; }
+    else if (j.need) { DEVGATE = j; DEVICES = { list: j.devices || [], max: j.max || 2 }; }
+  } catch (e) {}
+}
+const devAuth = () => { const d = devLocal(); return { device: d.id, deviceKey: d.key }; };
+function devListHTML(list, max) {
+  return `<ul class="dev-list">${list.map(x => `<li><span class="dev-ic">${/iPhone|Android phone/.test(x.label) ? "📱" : "💻"}</span><span><b>${esc(x.label)}</b>${x.current ? ' <span class="status on">This device</span>' : ""}<br><span class="small">Set up ${esc(ago(x.addedAt))}${x.lastSeen ? " · last used " + esc(ago(x.lastSeen)) : ""}</span></span></li>`).join("")}${Array.from({ length: Math.max(0, max - list.length) }, () => `<li class="dev-free"><span class="dev-ic">＋</span><span class="small">Open slot</span></li>`).join("")}</ul>`;
+}
+function devGateView() {
+  const g = DEVGATE, c = g.contact || {}, where = [c.phone ? "your phone ending " + c.phone : "", c.email || ""].filter(Boolean).join(" and ");
+  const who = store.name ? `<p class="small" style="margin-top:14px">This training belongs to <b>${esc(store.name)}</b>. Not you? Ask your manager for your own invite.</p>` : "";
+  const mgrCard = store.manager ? `<div class="card"><h2>Your manager</h2>${managerCard(store.manager, { actions: true })}</div>` : "";
+  if (g.need === "limit") return `<div class="page"><div class="eyebrow">Device limit reached</div><h1>Your training is already on ${g.max} devices</h1>
+    <p class="lead">Your training works on up to ${g.max} devices, like your phone and your computer. Both are already set up:</p>
+    <div class="card">${devListHTML(g.devices, g.max)}<p class="small" style="margin-top:12px">To use it on this device instead, ask your manager to <b>reset your devices</b>. Then open your link here again. Your progress is saved and comes with you.</p>${who}</div>${mgrCard}</div>`;
+  return `<div class="page"><div class="eyebrow">New device</div><h1>Set up this device</h1>
+    <p class="lead">Your training works on up to ${g.max} devices, like your phone and your computer. It's set up on ${g.devices.length} of ${g.max} so far:</p>
+    <div class="card">${devListHTML(g.devices, g.max)}</div>
+    <div class="card"><h2>Get your code</h2>
+      ${g.canSend ? `<p class="small">We'll text and email a 6-digit code to ${esc(where || "the phone and email on your invite")}.</p>
+      <button class="btn" type="button" data-devg="send" ${devUi.busy ? "disabled" : ""}>${devUi.sent ? "Send a new code" : "Text and email me a code"}</button>
+      ${devUi.sent ? `<div class="fld" style="margin-top:16px"><label for="devCode">Enter the 6-digit code</label><input id="devCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="123456" style="font-size:22px;letter-spacing:6px;max-width:220px"></div>
+      <button class="btn" type="button" data-devg="verify" ${devUi.busy ? "disabled" : ""}>Set up this device</button>` : ""}`
+      : `<p class="small">There's no phone or email on your invite, so we can't send a code. Ask your manager to reset your devices, then open your link here again.</p>`}
+      ${devUi.msg ? `<p class="small" role="status" style="margin-top:12px;color:${devUi.err ? "var(--bad, #b42318)" : "var(--good, #217a3b)"}">${esc(devUi.msg)}</p>` : ""}
+      ${who}
+    </div>${mgrCard}</div>`;
+}
+async function devGateAction(kind) {
+  const d = devLocal(), token = store.invite && store.invite.token; if (!token) return;
+  const typed = (($("#devCode") || {}).value || "").replace(/\D/g, "");
+  if (kind === "verify" && typed.length !== 6) { devUi = Object.assign(devUi, { err: true, msg: "Enter all 6 digits." }); render(); const ci = $("#devCode"); if (ci) ci.value = typed; return; }
+  devUi.busy = true; devUi.msg = ""; devUi.typed = typed; render();
+  try {
+    if (kind === "send") {
+      const r = await fetch("/api/invite/device/code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token, device: d.id }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.sent) devUi = { busy: false, sent: true, err: false, msg: "Code sent. It works for 10 minutes." };
+      else if (r.ok) devUi = { busy: false, sent: true, err: true, msg: "We couldn't send the code right now. Try again in a minute, or ask your manager." };
+      else devUi = { busy: false, sent: devUi.sent || j.error === "too_soon", err: true, msg: j.message || "Couldn't send a code. Try again." };
+    } else {
+      const code = typed;
+      const r = await fetch("/api/invite/device/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token, device: d.id, code, label: devLabel() }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) { devSetKey(j.key); DEVGATE = null; devUi = { busy: false, sent: false, msg: "", err: false }; await deviceCheck(); await pullState(false); await loadCredits(); view = { name: "home" }; render(); return; }
+      devUi = Object.assign(devUi, { busy: false, err: true, msg: j.message || "That code didn't work. Try again." });
+      if (j.error === "limit") await deviceCheck();
+    }
+  } catch (e) { devUi = Object.assign(devUi, { busy: false, err: true, msg: "Couldn't reach the server. Check your connection and try again." }); }
+  render();
+}
 /* Use on another device: a QR code to scan, the personal link to copy, and a button that texts/emails it to them. */
 function myCourseLink() { return store.invite && store.invite.token ? location.origin + location.pathname + "?invite=" + encodeURIComponent(store.invite.token) : ""; }
 let devSend = { busy: false, msg: "", err: false };
@@ -5768,10 +5848,11 @@ function devicesView() {
   if (!link) return `<div class="page"><h1>Use on another device</h1><div class="card"><p>This works for agents who joined with an invite link. Open the course from your invite text or email on the other device.</p></div></div>`;
   return `<div class="page"><div class="eyebrow">Your progress goes with you</div><h1>Use on another device</h1>
     <p class="lead">Open your training on your phone, a laptop or another computer, and pick up right where you left off. Everything you finish saves automatically.</p>
+    ${DEVICES ? `<div class="card"><h2>Your devices: ${DEVICES.list.length} of ${DEVICES.max}</h2><p class="small">Your training works on up to ${DEVICES.max} devices. The first time you open it on a new one, we'll text and email you a 6-digit code to set it up.</p>${devListHTML(DEVICES.list, DEVICES.max)}${DEVICES.list.length >= DEVICES.max ? `<p class="small" style="margin-top:12px;color:var(--bad, #b42318)"><b>Both slots are in use.</b> A new device won't open your training until your manager resets your devices.</p>` : ""}</div>` : ""}
     <div class="card dev-card">
       <div class="dev-qr"><div id="devQR" aria-label="QR code for your personal course link" role="img"></div></div>
       <div class="dev-steps"><h2>Scan with your phone</h2>
-        <ol><li>Open your phone's camera.</li><li>Point it at this code.</li><li>Tap the link that pops up. Your training opens with your progress.</li></ol>
+        <ol><li>Open your phone's camera.</li><li>Point it at this code.</li><li>Tap the link that pops up. The first time, enter the 6-digit code we text you. Your training opens with your progress.</li></ol>
       </div>
     </div>
     <div class="card"><h2>Send the link to yourself</h2>
@@ -5821,11 +5902,12 @@ function helpView() {
    ========================================================= */
 document.addEventListener("click", e => {
   const tt = e.target.closest("[data-tool]"); if (tt) { openTool(/^\d+$/.test(tt.dataset.tool) ? +tt.dataset.tool : tt.dataset.tool); return; }
-  const t = e.target.closest("[data-go],[data-dev],[data-q],[data-fam],[data-open],[data-exam],[data-pformat],#submitQuiz,#copyResult,#switchUser,#menuToggle,#checkDrill,#retryDrill,#buyCalls");
+  const t = e.target.closest("[data-go],[data-dev],[data-devg],[data-q],[data-fam],[data-open],[data-exam],[data-pformat],#submitQuiz,#copyResult,#switchUser,#menuToggle,#checkDrill,#retryDrill,#buyCalls");
   if (!t) return;
   if (t.id === "menuToggle") { const r = $("#rail"); r.classList.toggle("open"); t.textContent = r.classList.contains("open") ? "✕ Close" : "☰ Menu"; t.setAttribute("aria-expanded", r.classList.contains("open")); return; }
   if (t.closest("#nav") && $("#rail").classList.contains("open")) { $("#rail").classList.remove("open"); const mt = $("#menuToggle"); if (mt) { mt.textContent = "☰ Menu"; mt.setAttribute("aria-expanded", "false"); } }
   if (t.id === "switchUser") { confirmModal("Change name?", "Progress is saved in this browser under the current name. Changing the name keeps the progress but relabels it.", "Change name", () => { store.name = ""; save(); render(); }); return; }
+  if (t.dataset.devg) { devGateAction(t.dataset.devg); return; }
   if (t.dataset.dev === "send") { sendMyLink(); return; }
   if (t.dataset.dev === "copy") { const link = myCourseLink(); const done = () => { t.textContent = "Copied"; setTimeout(() => { t.textContent = "Copy link"; }, 1500); }; try { navigator.clipboard.writeText(link).then(done, () => { const i = t.parentElement.querySelector("input"); i.select(); document.execCommand("copy"); done(); }); } catch (e) {} return; }
   if (t.dataset.go) {
@@ -6072,7 +6154,7 @@ if (SYNC_ON && !store.name && !isManager() && !/[?&]invite=/.test(location.searc
 window.addEventListener("hashchange", () => { if (location.hash === "#cast" && view.name !== "call") { view = { name: "cast" }; render(); } });
 render();
 initCaps();
-Promise.resolve(handleInvite()).then(() => pullState(true)).then(() => { if (store.name && !/[?&]paid=/.test(location.search)) return loadCredits(); }).then(() => { if (accessLocked() || (view.name === "home" && CREDITS && CREDITS.access)) render(); }).catch(() => {});
+Promise.resolve(handleInvite()).then(() => deviceCheck()).then(() => { if (DEVGATE) { render(); return; } return pullState(true); }).then(() => { if (store.name && !/[?&]paid=/.test(location.search)) return loadCredits(); }).then(() => { if (accessLocked() || (view.name === "home" && CREDITS && CREDITS.access)) render(); }).catch(() => {});
 </script>
 </body>
 </html>

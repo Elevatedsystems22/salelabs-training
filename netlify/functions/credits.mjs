@@ -28,6 +28,7 @@ import { allowed, json } from "../lib/guard.mjs";
 import { authManager } from "../lib/auth.mjs";
 import { ALLOWANCE_DEFAULTS, ALLOWANCE_VERSION } from "../lib/allowance.mjs";
 import { fulfillAgency } from "../lib/agency.mjs";
+import { deviceOk } from "../lib/device.mjs";
 import { inviteMap, accountOrg, orgOf, orgIsTest, TEST_CALL_CENTS } from "../lib/org.mjs";
 
 const STRIPE = process.env.STRIPE_API_BASE || "https://api.stripe.com/v1";
@@ -75,9 +76,10 @@ const callsFor = k => k === "exam_tele" ? C.examTeleCalls : k === "exam_zoom" ? 
 function chicagoDay(d = new Date()) { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(d); }
 
 // One account per invited agent (by invite token); falls back to the browser's id for anyone without an invite.
-async function accountFor(uid, invite) {
+// An invited agent's calls only work from a device set up on their invite (up to 2; see lib/device.mjs). Returns "DEVICE" otherwise.
+async function accountFor(uid, invite, device, key) {
   invite = str(invite, 80); uid = str(uid, 80);
-  if (invite) { const inv = await getStore({ name: "invites", consistency: "strong" }).get(invite, { type: "json" }).catch(() => null); if (inv) return "inv_" + invite; }
+  if (invite) { const inv = await getStore({ name: "invites", consistency: "strong" }).get(invite, { type: "json" }).catch(() => null); if (inv) return deviceOk(inv, device, key) ? "inv_" + invite : "DEVICE"; }
   if (/^[A-Za-z0-9_-]{6,80}$/.test(uid)) return "uid_" + uid;
   return null;
 }
@@ -191,7 +193,8 @@ export default async (req) => {
 
   if (path === "/api/credits" && req.method === "GET") {
     if (owner) return json({ owner: true, payments: !!process.env.STRIPE_SECRET_KEY });
-    const acct = await accountFor(url.searchParams.get("uid"), url.searchParams.get("invite"));
+    const acct = await accountFor(url.searchParams.get("uid"), url.searchParams.get("invite"), url.searchParams.get("device"), url.searchParams.get("key"));
+    if (acct === "DEVICE") return json({ error: "device", message: "Set up this device first." }, 403);
     if (!acct) return json({ error: "bad_request" }, 400);
     await testPrice(acct);
     const a = await load(acct);
@@ -211,7 +214,7 @@ export default async (req) => {
   if (req.method === "POST" && ["/api/credits/use", "/api/credits/start", "/api/credits/refund", "/api/credits/checkout", "/api/credits/cancel"].includes(path)) {
     if (!allowed(req)) return json({ error: "forbidden" }, 403);
     let b; try { b = await req.json(); } catch (e) { return json({ error: "bad_request" }, 400); }
-    const acct = await accountFor(b.uid, b.invite); if (!acct) return json({ error: "bad_request" }, 400);
+    const acct = await accountFor(b.uid, b.invite, b.device, b.deviceKey); if (acct === "DEVICE") return json({ error: "device", message: "Set up this device first." }, 403); if (!acct) return json({ error: "bad_request" }, 400);
     await testPrice(acct);
 
     if (path === "/api/credits/use" || path === "/api/credits/start") {

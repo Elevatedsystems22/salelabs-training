@@ -76,3 +76,15 @@ export function managerWelcomeMsg({ first, last, phone, email, link, temp, reset
     email_parts: { preheader: reset ? "Your temporary password is inside." : "Your sign-in details are inside.", lead: [`Hi ${first},`, intro], creds: { email, temp }, tail: [after] }
   };
 }
+
+// A code to set up the training on a new device (phone or computer).
+export function deviceCodeMsg({ first, last, phone, email, code }) {
+  const lead = [`Hi ${first},`, `Your SaleLabs code to set up your training on a new device is ${code}. It works for 10 minutes.`, "Didn't ask for this? Someone may have your training link. Don't share the code, and let your manager know."];
+  return {
+    event: "device_code", role: "agent", first_name: first, last_name: last, full_name: `${first} ${last}`.trim(), phone, email, code,
+    sms_text: `Your SaleLabs code is ${code}. Enter it to set up your training on a new device. It works for 10 minutes. Don't share this code.`,
+    email_subject: `Your SaleLabs code: ${code}`,
+    email_body: lead.join("\n\n"),
+    email_parts: { preheader: `Your code is ${code}.`, lead }
+  };
+}
