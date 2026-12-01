@@ -85,6 +85,19 @@ export default async (req) => {
     for (let cur = byId[inv.managerId]; cur && !seen.has(cur.id) && upline.length < 8; cur = byId[cur.reportsTo]) { seen.add(cur.id); upline.push(cardOf(cur)); }
     return json({ invite: { token: inv.token, first: inv.first, last: inv.last, phone: inv.phone, email: inv.email }, manager: upline[0] || null, upline });
   }
+  // An agent sends their own invite link to their phone and email, to open the course on another device.
+  if (path === "/api/invite/send" && req.method === "POST") {
+    const b = await body(); const token = String((b && b.token) || "");
+    if (!TOKEN.test(token)) return json({ error: "bad_request" }, 400);
+    const inv = await invites.get(token, { type: "json" });
+    if (!inv) return json({ error: "not_found" }, 404);
+    if (!inv.phone && !inv.email) return json({ error: "no_contact", message: "There's no phone or email on your invite. Ask your manager to add one." }, 400);
+    const last = Date.parse(inv.selfSentAt || 0) || 0;
+    if (Date.now() - last < 5 * 60 * 1000) return json({ error: "too_soon", message: "We just sent it. Give it a minute, then check your texts and email." }, 429);
+    inv.selfSentAt = new Date().toISOString(); await invites.setJSON(token, inv);
+    const res = await sendInvite(inv);
+    return json({ sent: !!(res && res.sent), phone: inv.phone ? "…" + String(inv.phone).replace(/\D/g, "").slice(-4) : "", email: inv.email ? String(inv.email).replace(/^(.).*(@.*)$/, "$1•••$2") : "" });
+  }
   if (!path.startsWith("/api/team")) return json({ error: "not_found" }, 404);
   if (!process.env.MANAGER_CODE && !process.env.SESSION_SECRET) return json({ error: "missing_code", message: "MANAGER_CODE is not set in Netlify." }, 500);
 
@@ -262,4 +275,4 @@ export default async (req) => {
   return json({ error: "method_not_allowed" }, 405);
 };
 
-export const config = { path: ["/api/team", "/api/team/*", "/api/invite"] };
+export const config = { path: ["/api/team", "/api/team/*", "/api/invite", "/api/invite/*"] };

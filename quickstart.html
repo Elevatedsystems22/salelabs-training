@@ -867,6 +867,14 @@ tr.me-row td { background: var(--accent-soft); }
   .lobby-grid { grid-template-columns: 1fr; }
   .dash-head .row .btn, .lp-card .btn { width: 100%; justify-content: center; }
 }
+.card.dev-card { display: flex; flex-direction: row; gap: 28px; align-items: center; justify-content: flex-start; flex-wrap: wrap; text-align: left; }
+@media (max-width: 600px) { .card.dev-card { display: none; } }
+.dev-qr { background: #fff; border: 1px solid var(--line, #dde3ec); border-radius: 14px; padding: 12px; width: 212px; height: 212px; flex: none; }
+.dev-qr #devQR, .dev-qr svg { width: 100%; height: 100%; display: block; }
+.dev-steps { flex: 1; min-width: 220px; }
+.dev-steps ol { margin: 8px 0 0; padding-left: 20px; line-height: 1.8; }
+.dev-link { display: flex; gap: 8px; flex-wrap: wrap; }
+.dev-link input { flex: 1; min-width: 220px; font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line, #dde3ec); border-radius: 10px; background: var(--soft, #f3f6fa); color: inherit; }
 </style>
 </head>
 <body>
@@ -3242,6 +3250,7 @@ function renderRail() {
   {
   h += `<button class="navbtn main ${view.name === "history" || view.name === "results" ? "active" : ""}" data-go="history" type="button"><span class="badge">≡</span><span>My results</span><span></span></button>`;
   h += `<button class="navbtn main ${view.name === "help" ? "active" : ""}" data-go="help" type="button"><span class="badge">?</span><span>My team</span><span></span></button>`;
+  if (store.invite && store.invite.token) h += `<button class="navbtn main ${view.name === "devices" ? "active" : ""}" data-go="devices" type="button"><span class="badge">⇄</span><span>Use on another device</span><span></span></button>`;
   }
   if (isManager()) h += `<button class="navbtn main ${view.name === "manager" ? "active" : ""}" data-go="manager" type="button"><span class="badge">◎</span><span>Manager view</span><span></span></button>`;
   const sections = [];
@@ -3303,6 +3312,7 @@ function render() {
   else if (view.name === "results") main.innerHTML = resultsView(view.attempt);
   else if (view.name === "history") main.innerHTML = historyView();
   else if (view.name === "help") main.innerHTML = helpView();
+  else if (view.name === "devices") { main.innerHTML = devicesView(); drawDeviceQR(); }
   else if (view.name === "numbers") main.innerHTML = standaloneTop() + numbersView();
   else if (view.name === "docs") main.innerHTML = standaloneTop() + docsView();
   else if (view.name === "first25") main.innerHTML = standaloneTop() + first25View();
@@ -5750,6 +5760,49 @@ async function handleInvite() {
     try { const r = await fetch("/api/invite?token=" + encodeURIComponent(store.invite.token)); if (r.ok) { const j = await r.json(); store.manager = j.manager || null; store.upline = j.upline || (j.manager ? [j.manager] : []); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} if (view.name === "home" || view.name === "help") render(); } } catch (e) {}
   }
 }
+/* Use on another device: a QR code to scan, the personal link to copy, and a button that texts/emails it to them. */
+function myCourseLink() { return store.invite && store.invite.token ? location.origin + location.pathname + "?invite=" + encodeURIComponent(store.invite.token) : ""; }
+let devSend = { busy: false, msg: "", err: false };
+function devicesView() {
+  const link = myCourseLink();
+  if (!link) return `<div class="page"><h1>Use on another device</h1><div class="card"><p>This works for agents who joined with an invite link. Open the course from your invite text or email on the other device.</p></div></div>`;
+  return `<div class="page"><div class="eyebrow">Your progress goes with you</div><h1>Use on another device</h1>
+    <p class="lead">Open your training on your phone, a laptop or another computer, and pick up right where you left off. Everything you finish saves automatically.</p>
+    <div class="card dev-card">
+      <div class="dev-qr"><div id="devQR" aria-label="QR code for your personal course link" role="img"></div></div>
+      <div class="dev-steps"><h2>Scan with your phone</h2>
+        <ol><li>Open your phone's camera.</li><li>Point it at this code.</li><li>Tap the link that pops up. Your training opens with your progress.</li></ol>
+      </div>
+    </div>
+    <div class="card"><h2>Send the link to yourself</h2>
+      <p class="small">We'll text and email your personal link to the phone number and email on your invite.</p>
+      <button class="btn" type="button" data-dev="send" ${devSend.busy ? "disabled" : ""}>${devSend.busy ? "Sending…" : "Text and email me my link"}</button>
+      ${devSend.msg ? `<p class="small" role="status" style="margin-top:10px;color:${devSend.err ? "var(--bad, #b42318)" : "var(--good, #217a3b)"}">${esc(devSend.msg)}</p>` : ""}
+      <h2 style="margin-top:22px">Copy your link</h2>
+      <div class="dev-link"><input type="text" readonly value="${esc(link)}" aria-label="Your personal course link" onclick="this.select()"><button class="btn ghost" type="button" data-dev="copy">Copy link</button></div>
+      <p class="small" style="margin-top:12px">This link is just for you. Please don't share it: anyone with it can see and change your progress.</p>
+    </div>
+    <div class="card"><h2>Good to know</h2><p class="small">Practice calls work best on a computer with Chrome and a headset. On your phone you can read lessons, review your scores and run drills.</p></div>
+  </div>`;
+}
+let qrLoading = null;
+function drawDeviceQR() {
+  const box = document.getElementById("devQR"), link = myCourseLink(); if (!box || !link) return;
+  const draw = () => { try { const q = qrcode(0, "M"); q.addData(link); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) { box.innerHTML = '<p class="small">Couldn\'t draw the code. Use the buttons below instead.</p>'; } };
+  if (typeof qrcode === "function") return draw();
+  qrLoading = qrLoading || new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "/js/qrcode.js"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+  qrLoading.then(draw).catch(() => { box.innerHTML = '<p class="small">Couldn\'t load the code. Use the buttons below instead.</p>'; });
+}
+async function sendMyLink() {
+  devSend = { busy: true, msg: "", err: false }; render();
+  try {
+    const r = await fetch("/api/invite/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: store.invite.token }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.sent) devSend = { busy: false, err: false, msg: "Sent" + (j.phone || j.email ? " to " + [j.phone ? "your phone ending " + j.phone.replace("…", "") : "", j.email].filter(Boolean).join(" and ") : "") + ". Open it on your other device." };
+    else devSend = { busy: false, err: true, msg: j.message || "Couldn't send it right now. Use the QR code or copy the link instead." };
+  } catch (e) { devSend = { busy: false, err: true, msg: "Couldn't send it right now. Use the QR code or copy the link instead." }; }
+  render();
+}
 function helpView() {
   const up = (store.upline && store.upline.length) ? store.upline : (store.manager ? [store.manager] : []);
   const label = (m, i) => { const p = String(m.position || ""), full = (p.match(/\(([^)]+)\)/) || [])[1] || p; return i === 0 ? "Your manager" + (full ? " · " + full : "") : (full || "Upline"); };
@@ -5768,11 +5821,13 @@ function helpView() {
    ========================================================= */
 document.addEventListener("click", e => {
   const tt = e.target.closest("[data-tool]"); if (tt) { openTool(/^\d+$/.test(tt.dataset.tool) ? +tt.dataset.tool : tt.dataset.tool); return; }
-  const t = e.target.closest("[data-go],[data-q],[data-fam],[data-open],[data-exam],[data-pformat],#submitQuiz,#copyResult,#switchUser,#menuToggle,#checkDrill,#retryDrill,#buyCalls");
+  const t = e.target.closest("[data-go],[data-dev],[data-q],[data-fam],[data-open],[data-exam],[data-pformat],#submitQuiz,#copyResult,#switchUser,#menuToggle,#checkDrill,#retryDrill,#buyCalls");
   if (!t) return;
   if (t.id === "menuToggle") { const r = $("#rail"); r.classList.toggle("open"); t.textContent = r.classList.contains("open") ? "✕ Close" : "☰ Menu"; t.setAttribute("aria-expanded", r.classList.contains("open")); return; }
   if (t.closest("#nav") && $("#rail").classList.contains("open")) { $("#rail").classList.remove("open"); const mt = $("#menuToggle"); if (mt) { mt.textContent = "☰ Menu"; mt.setAttribute("aria-expanded", "false"); } }
   if (t.id === "switchUser") { confirmModal("Change name?", "Progress is saved in this browser under the current name. Changing the name keeps the progress but relabels it.", "Change name", () => { store.name = ""; save(); render(); }); return; }
+  if (t.dataset.dev === "send") { sendMyLink(); return; }
+  if (t.dataset.dev === "copy") { const link = myCourseLink(); const done = () => { t.textContent = "Copied"; setTimeout(() => { t.textContent = "Copy link"; }, 1500); }; try { navigator.clipboard.writeText(link).then(done, () => { const i = t.parentElement.querySelector("input"); i.select(); document.execCommand("copy"); done(); }); } catch (e) {} return; }
   if (t.dataset.go) {
     if (view.name === "call" && rp && !rp.ended) { confirmModal("Leave the call?", "Leaving now abandons this call without a grade.", "Leave call", () => { stopLive(); maybeRefund(rp); rp = null; view = { name: t.dataset.go, id: t.dataset.id }; render(); }); return; }
     if (t.dataset.pf) practiceFormat = t.dataset.pf;
