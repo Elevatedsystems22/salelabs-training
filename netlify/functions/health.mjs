@@ -47,6 +47,9 @@ async function runChecks() {
     // A restricted key that can only create checkouts may not be allowed to list them; that still means the key is live.
     c.payments = r.ok || r.status === 403 ? { ok: true, detail: "Stripe key accepted" + (process.env.STRIPE_WEBHOOK_SECRET ? ", webhook secret set" : ", but STRIPE_WEBHOOK_SECRET is missing") } : { ok: false, detail: "Stripe said HTTP " + r.status };
     if (!process.env.STRIPE_WEBHOOK_SECRET) c.payments.ok = false;
+    // Monthly plans: the key must be allowed to read and change subscriptions (renewal dates, cancelling).
+    const rs = await fetch((process.env.STRIPE_API_BASE || "https://api.stripe.com/v1") + "/subscriptions?limit=1", { headers: { authorization: "Bearer " + process.env.STRIPE_SECRET_KEY } });
+    c.subscriptions = rs.ok ? { ok: true, detail: "Key can manage monthly plans" } : { ok: false, detail: rs.status === 403 ? "Key isn't allowed to use Subscriptions (set Subscriptions to Write on the restricted key)" : "Stripe said HTTP " + rs.status };
   }
   c.texting = process.env.NOTIFY_WEBHOOK_URL ? { ok: true, detail: "Texting and email webhook is set" } : { ok: false, detail: "NOTIFY_WEBHOOK_URL is not set" };
   return c;
