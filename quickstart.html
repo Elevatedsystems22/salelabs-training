@@ -227,6 +227,12 @@ main { background: var(--bg) url("globe-faint.png") no-repeat right -140px botto
 .result-banner { border-width: 1.5px; border-radius: 16px; }
 input[type=text], textarea, select { border-width: 1.5px; border-radius: 12px; }
 .hero-logo { width: 56px; height: 56px; }
+/* SaleLabs brand: logo files are black, so flip them to white on the dark theme */
+.sl-word { display: block; height: 19px; width: auto; margin-bottom: 6px; }
+.sl-hero { display: block; width: 260px; max-width: 70%; height: auto; margin-bottom: 22px; }
+.brand .sl-name { font-size: 13.5px; font-weight: 700; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sl-brand { filter: invert(1); } }
+:root[data-theme="dark"] .sl-brand { filter: invert(1); }
 .lesson-fig { margin: 4px 0; display: flex; flex-direction: column; gap: 8px; }
 .lesson-fig img { width: 100%; height: auto; border-radius: 10px; display: block; box-shadow: 0 1px 2px rgba(16,40,80,.08), 0 4px 16px rgba(16,40,80,.08); }
 .lesson-fig .slide { box-shadow: 0 1px 2px rgba(16,40,80,.08), 0 4px 16px rgba(16,40,80,.08); border-radius: 10px; }
@@ -863,7 +869,7 @@ tr.me-row td { background: var(--accent-soft); }
 <div class="app">
   <aside class="rail" id="rail">
     <div class="brand">
-      <div class="brandrow"><img class="logo" src="globe.png" alt="" width="34" height="34"><div><div class="name">Virtual Presentation Academy</div>
+      <div class="brandrow"><div><img class="sl-word" src="/img/brand/salelabs-wordmark-black.svg" alt="SaleLabs" width="150" height="19"><div class="name sl-name">Virtual Training Academy</div>
       <div class="sub">6-Day Quick Start</div></div></div>
       <div class="progress"><div id="progFill" style="width:0%"></div></div>
       <div class="progress-label" id="progLabel"></div>
@@ -3252,9 +3258,9 @@ function render() {
 }
 
 function signInView() {
-  if (inviteState.loading) return `<div class="page"><img class="hero-logo" src="globe.png" alt=""><h1>Opening your invite…</h1></div>`;
+  if (inviteState.loading) return `<div class="page"><img class="sl-hero sl-brand" src="/img/brand/salelabs-logo-black.svg" alt="SaleLabs by Elevated Systems" width="260" height="65"><h1>Opening your invite…</h1></div>`;
   return `<div class="page">${inviteState.error ? `<div class="warn" role="alert"><b>Invite link problem</b>${esc(inviteState.error)}</div>` : ""}
-    <img class="hero-logo" src="globe.png" alt="">
+    <img class="sl-hero sl-brand" src="/img/brand/salelabs-logo-black.svg" alt="SaleLabs by Elevated Systems" width="260" height="65">
     <div class="eyebrow">Welcome</div>
     <h1>Learn to sell virtually, then prove it live.</h1>
     <p class="lead">Six days, ${qsReqCount()} short lessons: Zoom basics, the ADP phone call and its rebuttals, then the full presentation on Zoom or by phone. Every lesson is read it, say it, do it: you practice out loud with a realistic client instead of taking quizzes. To get certified, you pass two live calls with an AI family that pushes back with real objections: one phone presentation and one Zoom.</p>
@@ -3365,7 +3371,7 @@ function launchView() {
     : `<div class="lp-card locked" aria-disabled="true"><span class="lp-ic" aria-hidden="true">🔒</span><span class="lp-tag lock">Locked until you're certified</span><b>Live Call Clinic &amp; Presentation</b><span>Opens when you finish training: all ${qsReqCount()} lessons, plus one phone presentation and one Zoom exam call.</span><div class="lp-mini"><span><b>${n}/${qsReqCount()}</b> lessons</span><span><b>${exams}/2</b> exams</span></div><span class="lp-go muted">Keep training to unlock</span></div>`;
   const training = `<button class="lp-card ${cert ? "" : "primary"}" type="button" data-go="home" style="font:inherit;text-align:left"><span class="lp-ic" aria-hidden="true">🎓</span><span class="lp-tag">${cert ? "Train any time" : `${n} of ${qsReqCount()} lessons passed`}</span><b>Training Academy</b><span>${cert ? "Go back to any lesson, refresh a rebuttal, or practice a call with an AI family." : "Lessons, quizzes and practice calls with AI families, ending in your phone presentation and Zoom certification exams."}</span>${!cert ? `<span class="lp-bar"><span style="width:${Math.round(n / qsReqCount() * 100)}%"></span></span>` : ""}<span class="lp-go">${cert ? "Open training →" : next ? "Continue: " + esc(next.title) + " →" : "Open training →"}</span></button>`;
   return `<div class="lp">
-    <div class="lp-top"><div class="lp-brand"><img src="${ASSET_BASE}globe.png" alt="" width="34" height="34"><div><b>Virtual Presentation Academy</b><span>Globe Life Liberty National Division</span></div></div>
+    <div class="lp-top"><div class="lp-brand"><div><img class="sl-word sl-brand" src="/img/brand/salelabs-wordmark-black.svg" alt="SaleLabs" width="150" height="19"><span>Virtual Training Academy</span></div></div>
       <div class="lp-who">${esc(store.name)} · <button class="linkbtn" id="switchUser" type="button">Change</button></div></div>
     <div class="lp-body"><div class="eyebrow">${cert ? "Certified agent" : "Welcome"}</div><h1>${greet}, ${first}. Where are we headed?</h1>
       <div class="lp-grid">${cert ? live + training : training + live}</div>
