@@ -50,16 +50,18 @@ export default async (req) => {
     let b; try { b = await req.json(); } catch (e) { return json({ error: "bad_request" }, 400); }
     const p = { agencyName: str(b.agencyName, 80), ownerName: str(b.ownerName, 80), email: str(b.email, 120).toLowerCase(), phone: str(b.phone, 30), seats: Math.min(200, Math.max(1, parseInt(b.seats, 10) || 1)), createdAt: new Date().toISOString() };
     // Test mode ($1 seats) only works for the owner's own login.
+    // An individual agent buying one seat for themselves: no agency name or manager view, just their own invite link.
+    if (b.solo) { p.solo = true; p.seats = 1; p.agencyName = (p.ownerName || "Agent") + " (individual agent)"; }
     if (b.test) { if (!isOwner(await authManager(req).catch(() => null))) return json({ error: "owner_only", message: "Test mode only works when you're signed in as the owner in this browser." }, 403); p.test = true; }
     if (!p.agencyName || !p.ownerName || !EMAIL.test(p.email)) return json({ error: "bad_request", message: "Agency name, your name and a valid email are required." }, 400);
     // Someone on Brandon's own team can't open a separate agency under the same email.
     const mgrs = managersStore(), { blobs } = await mgrs.list();
     const all = (await Promise.all(blobs.map(x => mgrs.get(x.key, { type: "json" }).catch(() => null)))).filter(Boolean);
     const clash = all.find(m => String(m.email || "").toLowerCase() === p.email);
-    if (clash && !clash.org) return json({ error: "email_taken", message: "That email is already used by a manager on another team. Use a different email." }, 400);
+    if (clash && !clash.org && !p.solo) return json({ error: "email_taken", message: "That email is already used by a manager on another team. Use a different email." }, 400);
     const pending = randomBytes(12).toString("base64url");
     await pendingStore().setJSON(pending, p);
-    try { const s = await checkout(origin, { qty: p.seats, price: p.test ? TEST_SEAT_CENTS : await seatPrice(), meta: { type: "agency_new", pending, qty: p.seats, ...(p.test ? { test: 1 } : {}) }, email: p.email, back: p.test ? "/test" : "/agency" }); return json({ url: s.url }); }
+    try { const s = await checkout(origin, { qty: p.seats, price: p.test ? TEST_SEAT_CENTS : await seatPrice(), meta: { type: "agency_new", pending, qty: p.seats, ...(p.test ? { test: 1 } : {}), ...(p.solo ? { solo: 1 } : {}) }, email: p.email, back: p.test ? "/test" : "/agency" }); return json({ url: s.url }); }
     catch (e) { return json({ error: "stripe_error", message: e.message }, 502); }
   }
 
@@ -73,7 +75,7 @@ export default async (req) => {
       let temp = "";
       const pid = session.metadata && session.metadata.pending;
       if (r.type === "agency_new" && pid) { const p = await pendingStore().get(pid, { type: "json" }).catch(() => null); if (p && p.temp && !p.shown) { temp = p.temp; await pendingStore().setJSON(pid, { ...p, shown: true, temp: "" }); } }
-      return json({ ok: true, type: r.type, name: r.name, seats: r.seats, added: r.added, email: r.email || "", notified: !!r.notified, temp, signIn: origin + "/#manager" });
+      return json({ ok: true, type: r.type, name: r.name, seats: r.seats, added: r.added, email: r.email || "", notified: !!r.notified, temp, signIn: origin + "/#manager", ...(r.type === "solo" ? { link: r.link, first: r.first } : {}) });
     } catch (e) { return json({ error: "stripe_error", message: e.message }, 502); }
   }
 

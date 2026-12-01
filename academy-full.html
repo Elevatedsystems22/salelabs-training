@@ -4064,6 +4064,7 @@ async function allowStart(kind, extra) {
   if (creditsBusy) return null; creditsBusy = true;
   const go = async allowPaid => { try { return await creditPost("/api/credits/start", Object.assign({ kind, allowPaid }, extra || {})); } catch (e) { return null; } };
   let res = await go(false); creditsBusy = false;
+  if (res && res.status === 403 && res.j && res.j.error === "invite_required") { await confirmAsk(res.j.message, "Go to the signup page?"); location.href = "/agency?invite_only=1"; return null; }
   if (!res || res.status >= 500 || (res.status !== 402 && !(res.j && res.j.ok))) return { useId: null, used: "offline" };
   if (res.j) CREDITS = Object.assign(CREDITS || {}, res.j);
   if (res.status !== 402) return { useId: res.j.useId, used: res.j.used };
@@ -5697,6 +5698,8 @@ if (WANT_ACADEMY) view = { name: "home" };
 if (location.hash && location.hash !== "#cast" && location.hash !== "#manager") { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
 /* Certified agents go straight to the live Call Clinic & Presentation (Home on that page brings them back here) */
 if (CLINIC_ON && view.name === "launch" && !location.hash && store.name && certified()) { try { const h = document.referrer || ""; if (!/presentation\.html/.test(h)) location.replace(TOOL_URL); } catch (e) {} }
+/* Invite-only: a new visitor with no invite link and no manager sign-in goes to the signup page, where owners and agents can buy a seat. */
+if (SYNC_ON && !store.name && !isManager() && !/[?&]invite=/.test(location.search) && !/^#(manager|cast)/.test(location.hash || "")) location.replace("/agency?invite_only=1");
 window.addEventListener("hashchange", () => { if (location.hash === "#cast" && view.name !== "call") { view = { name: "cast" }; render(); } });
 render();
 initCaps();

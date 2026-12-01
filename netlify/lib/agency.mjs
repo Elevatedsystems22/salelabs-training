@@ -4,7 +4,7 @@ import { getStore } from "@netlify/blobs";
 import { randomBytes } from "node:crypto";
 import { hashPw, managersStore } from "./auth.mjs";
 import { agenciesStore } from "./org.mjs";
-import { notify, managerWelcomeMsg } from "./notify.mjs";
+import { notify, managerWelcomeMsg, agentInviteMsg } from "./notify.mjs";
 
 export const pendingStore = () => getStore({ name: "agencypending", consistency: "strong" });
 const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
@@ -33,6 +33,20 @@ export async function fulfillAgency(session, origin) {
   // New agency: create the agency, then its owner's manager login with a temporary password.
   const p = await pendingStore().get(str(md.pending, 80), { type: "json" }).catch(() => null);
   if (!p) return { ok: false };
+  if (p.solo) {
+    // One agent buying their own seat: a one-seat private space and an invite link straight into the 6-day course.
+    const id = slug(p.ownerName) + "-solo-" + randomBytes(3).toString("hex"), token = randomBytes(12).toString("base64url");
+    const [first, ...rest] = String(p.ownerName).split(" "), last = rest.join(" ") || "";
+    const org = { id, name: p.agencyName, ownerId: "", solo: true, seats: 1, seatsUsed: 1, createdAt: new Date().toISOString(), purchases: [paid], ...(p.test ? { test: true } : {}), contact: { name: p.ownerName, email: p.email, phone: p.phone } };
+    await ag.setJSON("org/" + id, org);
+    await getStore({ name: "invites", consistency: "strong" }).setJSON(token, { token, first, last, phone: p.phone, email: p.email, managerId: "", course: "6day", org: id, invitedBy: "self-purchase", createdAt: new Date().toISOString(), acceptedAt: "", uid: "" });
+    const link = origin + "/?invite=" + encodeURIComponent(token);
+    const notified = await notify(agentInviteMsg({ first, last, phone: p.phone, email: p.email, link }));
+    const res = { type: "solo", org: id, name: org.name, first, link, email: p.email, notified: !!notified.sent };
+    await ag.setJSON(mark, res);
+    await pendingStore().setJSON(str(md.pending, 80), { ...p, fulfilled: true, org: id });
+    return { ok: true, ...res };
+  }
   const mgrs = managersStore(), { blobs } = await mgrs.list();
   const all = (await Promise.all(blobs.map(b => mgrs.get(b.key, { type: "json" }).catch(() => null)))).filter(Boolean);
   const clash = all.find(m => String(m.email || "").toLowerCase() === p.email);

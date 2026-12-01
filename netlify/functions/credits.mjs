@@ -169,6 +169,11 @@ export default async (req) => {
       const kind = path === "/api/credits/use" ? "practice" : (KINDS.includes(b.kind) ? b.kind : null);
       if (!kind) return json({ error: "bad_kind" }, 400);
       if (owner) return json({ ok: true, used: "owner", owner: true });
+      // The course is invite-only: a brand-new visitor with no invite, no manager sign-in and no history here can't start AI sessions.
+      if (acct.startsWith("uid_")) {
+        const a0 = await load(acct), known = (a0.uses && a0.uses.length) || (a0.purchases && a0.purchases.length) || a0.paid || a0.learnReps;
+        if (!known && !(req.headers.get("authorization") && await authManager(req).catch(() => null))) return json({ error: "invite_required", message: "This training is for invited agents. Ask your manager for your invite link, or buy your own seat at salelabs.elevatedsystems.site/agency." }, 403);
+      }
       const lead = LEADS.includes(b.lead) ? b.lead : null, format = str(b.format, 10);
       if (kind === "practice" && !lead) return json({ error: "bad_lead" }, 400);
       const a = await load(acct); a.used = a.used || {}; a.spent = a.spent || {};
