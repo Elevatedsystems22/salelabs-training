@@ -228,6 +228,9 @@ main { background: var(--bg) url("globe-faint.png") no-repeat right -140px botto
 input[type=text], textarea, select { border-width: 1.5px; border-radius: 12px; }
 .hero-logo { width: 56px; height: 56px; }
 /* SaleLabs brand: logo files are black, so flip them to white on the dark theme */
+.access-strip { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--accent-soft); border-radius: 12px; padding: 10px 16px; margin-bottom: 16px; font-size: 14px; }
+.access-strip.acc-warn { background: var(--warn-soft); }
+.price-big { font-size: 32px; font-weight: 800; margin: 4px 0 6px; } .price-big span { font-size: 14px; font-weight: 500; color: var(--muted); }
 .sl-word { display: block; height: 19px; width: auto; margin-bottom: 6px; }
 .sl-side { display: block; width: 180px; max-width: 100%; height: auto; margin-bottom: 10px; }
 .sl-hero { display: block; width: 260px; max-width: 70%; height: auto; margin-bottom: 22px; }
@@ -3233,6 +3236,8 @@ function render() {
   renderRail();
   const main = $("#main");
   if (view.name === "cast") { main.innerHTML = castView(); bindCast(); return; }
+  // Training access has run out: the course waits behind an extend / monthly plan page (managers and results stay open).
+  if (accessLocked() && !["manager", "results"].includes(view.name)) { main.innerHTML = expiredView(); bindAccess(); main.scrollTop = 0; return; }
   if (view.name === "manager") { main.innerHTML = managerView(); afterManagerRender(); main.scrollTop = 0; return; }
   if (!store.name) { main.innerHTML = signInView(); bindSignIn(); return; }
   if (rpl && rpl.phase === "run" && view.name !== "roleplay") { rplStopAudio(); rpl.phase = "setup"; }
@@ -3258,6 +3263,7 @@ function render() {
   else if (view.name === "sched") main.innerHTML = standaloneTop() + schedView();
   else if (view.name === "standings") main.innerHTML = standaloneTop() + standingsView();
   else if (view.name === "cast") { main.innerHTML = castView(); bindCast(); }
+  bindAccess();
   main.scrollTop = 0;
 }
 
@@ -3398,6 +3404,7 @@ function homeView() {
   else if (n === qsReqCount()) cta = `<div class="card"><h2>You're ready for the final exam</h2><p>${lastExam ? (examPassed("tele") ? "Phone presentation exam: passed. " : "") + (examPassed("zoom") ? "Zoom exam: passed. " : "") : ""}Pass one phone presentation call and one Zoom call to get certified.</p><div class="row"><button class="btn" data-go="exam" type="button">Start the live exam</button><button class="btn secondary" data-go="practice" type="button">Practice first</button></div></div>`;
   else cta = `<div class="card"><div class="row spread"><div><h2>${n === 0 ? "Start with lesson 1" : "Next up"}</h2><p class="small">${esc(next.section)} · about ${next.minutes} minutes to read, then practice it out loud</p></div><button class="btn" data-go="module" data-id="${next.id}" type="button">${n === 0 ? "Begin" : "Continue"}: ${esc(next.title)}</button></div></div>`;
   return `<div class="page wide">
+    ${accessStrip()}
     ${isManager() ? `<div class="mgr-banner"><span>Manager mode: every practice call and exam is unlocked for you in this tab.</span><button class="linkbtn" data-go="manager" type="button">Open manager view</button></div>` : ""}
     ${store.invite && !store.welcomed ? `<div class="result-banner pass"><div class="big">Welcome to the team, ${esc(store.invite.first)}!</div><p>${store.manager ? esc(store.manager.name) + " set up your training. " : ""}Work through the lessons in order. Each one unlocks practice calls with an AI family, and you finish by passing one phone presentation and one Zoom exam call.</p><div><button class="btn small" type="button" onclick="store.welcomed=true;save();render()">Let's go</button></div></div>` : ""}
     <div class="dash-head"><div><h1>${greet}, ${esc(store.name.split(" ")[0])}</h1><p class="small" style="font-size:15px">Day ${day} · ${certified() ? "Certified" : `Aim to certify by ${target}`}</p></div>
@@ -4091,6 +4098,7 @@ async function allowStart(kind, extra) {
   if (res.status !== 402) return { useId: res.j.useId, used: res.j.used };
   const j = res.j, label = KIND_LABEL[kind] || "session";
   const why = j.reason === "daily" ? `You've used today's free ${label}s. They reset at midnight.` : j.reason === "lead" ? `You've used your free ${esc(extra && extra.lead || "")} practice calls.` : `You've used the free ${label}s included with your training.`;
+  if (j.error === "expired") { render(); return null; }
   if (j.error === "confirm_paid") {
     const learn = kind === "roleplay" || kind === "drill";
     const ok = await confirmAsk(why, learn ? `Use 1 of your ${j.paid} purchased calls for ${j.learnPackReps} more role-plays and drills?` : `Use ${j.need} of your ${j.paid} purchased call${j.paid === 1 ? "" : "s"} for this ${label}?`, "Yes, use " + (j.need === 1 ? "1 call" : j.need + " calls"));
@@ -4153,12 +4161,45 @@ function buyCallsModal(fam, why) {
     catch (e) { $("#bMsg", wrap).textContent = "Couldn't open checkout. Check your connection."; }
     go.disabled = false; }; }
 }
+/* ---------- Training access: 15 days per seat, then extend or go monthly (paid by the agent) ---------- */
+const centsUsd = c => "$" + (c / 100).toFixed(2).replace(/\.00$/, "");
+function accessLocked() { return creditsOn() && !isManager() && CREDITS && CREDITS.access && CREDITS.access.expired; }
+function accessStrip() {
+  if (!creditsOn() || isManager() || !CREDITS || !CREDITS.access) return "";
+  const a = CREDITS.access, d = new Date(a.until).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (a.plan === "monthly") return `<div class="access-strip"><span>📅 <b>Monthly plan</b> · ${a.cancelAt ? `ends ${d}` : `renews ${d}`}</span>${a.cancelAt ? "" : `<button class="linkbtn" id="accCancel" type="button">Cancel plan</button>`}</div>`;
+  if (a.daysLeft > 5) return "";
+  return `<div class="access-strip acc-warn"><span>⏳ <b>${a.daysLeft} day${a.daysLeft === 1 ? "" : "s"}</b> of training access left (until ${d}).</span><span><button class="linkbtn" data-acc="extend" type="button">Add ${a.extendDays} days · ${centsUsd(a.extendPrice)}</button> · <button class="linkbtn" data-acc="monthly" type="button">Go monthly · ${centsUsd(a.monthlyPrice)}/mo</button></span></div>`;
+}
+function expiredView() {
+  const a = CREDITS.access;
+  return `<div class="page"><div class="eyebrow">Training access</div><h1>Your ${a.plan === "monthly" ? "monthly plan has ended" : `${a.accessDays}-day training access has ended`}</h1>
+    <p class="lead">Your progress, scores and certificate are all saved. Pick an option to keep training.</p>
+    <div class="fam-grid">
+      <div class="card"><h2>Add ${a.extendDays} days</h2><p class="price-big">${centsUsd(a.extendPrice)}<span> one time</span></p><p class="small">${a.extendDays} more days of the full course, with more free AI practice calls, role-plays and exam tries.</p><button class="btn" data-acc="extend" type="button">Add ${a.extendDays} days</button></div>
+      <div class="card"><h2>Monthly plan</h2><p class="price-big">${centsUsd(a.monthlyPrice)}<span> a month</span></p><p class="small">Train any time: every lesson, including the optional lead types, plus free daily practice calls, role-plays and exam tries. Cancel any time.</p><button class="btn" data-acc="monthly" type="button">Start monthly plan</button></div>
+    </div><p class="small" id="accMsg" role="status"></p>
+    <p class="small">Questions? Ask your manager, or call or text Brandon at 251-725-4263.</p></div>`;
+}
+function bindAccess() {
+  document.querySelectorAll("[data-acc]").forEach(b => b.onclick = async () => {
+    const msg = $("#accMsg"); b.disabled = true; if (msg) msg.textContent = "Opening checkout…";
+    try { const r = await creditPost("/api/credits/checkout", { type: b.dataset.acc, returnUrl: location.origin + location.pathname });
+      if (r.j && r.j.url) { location.href = r.j.url; return; } const t = (r.j && r.j.message) || "Couldn't open checkout. Try again."; if (msg) msg.textContent = t; else alert(t); }
+    catch (e) { if (msg) msg.textContent = "Couldn't reach the server. Check your connection."; }
+    b.disabled = false; });
+  const c = $("#accCancel"); if (c) c.onclick = async () => {
+    if (!await confirmAsk("Cancel your monthly plan?", "You keep access until the end of the month you've paid for. Your progress stays saved.")) return;
+    const r = await creditPost("/api/credits/cancel", {}); if (r.j && r.j.access) { CREDITS = Object.assign(CREDITS || {}, r.j); render(); } else alert((r.j && r.j.message) || "Couldn't cancel right now. Try again.");
+  };
+}
 /* Back from Stripe: add the calls (the webhook usually already has) and say so. */
 (function () {
   const m = /[?&]paid=(cs_[A-Za-z0-9_]+)/.exec(location.search); if (!m || /[?&]agency=seats/.test(location.search)) return;
-  try { history.replaceState(null, "", location.pathname + "#practice"); } catch (e) {}
+  try { history.replaceState(null, "", location.pathname); } catch (e) {}
   const tryConfirm = async n => {
     try { const r = await fetch("/api/credits/confirm?session_id=" + m[1]), j = await r.json();
+      if (j.ok && (j.type === "extend" || j.type === "monthly")) { CREDITS = Object.assign(CREDITS || {}, j); view = { name: "home" }; render(); const until = new Date(j.access.until).toLocaleDateString(undefined, { month: "long", day: "numeric" }); setTimeout(() => confirmModal("Payment received", j.type === "monthly" ? `Your monthly plan is active. It renews on ${until}.` : `Your training access now runs through ${until}.`, "Keep training", () => {}), 300); return; }
       if (j.ok) { CREDITS = Object.assign(CREDITS || {}, j); view = { name: "practice" }; render(); setTimeout(() => confirmModal("Payment received", `Your practice calls are ready. You have ${j.paid} purchased call${j.paid === 1 ? "" : "s"}.`, "Start practicing", () => {}), 300); return; }
       if (j.pending && n < 5) return setTimeout(() => tryConfirm(n + 1), 2000);
     } catch (e) { if (n < 5) return setTimeout(() => tryConfirm(n + 1), 2000); }
@@ -5917,7 +5958,7 @@ if (SYNC_ON && !store.name && !isManager() && !/[?&]invite=/.test(location.searc
 window.addEventListener("hashchange", () => { if (location.hash === "#cast" && view.name !== "call") { view = { name: "cast" }; render(); } });
 render();
 initCaps();
-handleInvite();
+Promise.resolve(handleInvite()).then(() => { if (store.name && !/[?&]paid=/.test(location.search)) return loadCredits(); }).then(() => { if (accessLocked() || (view.name === "home" && CREDITS && CREDITS.access)) render(); }).catch(() => {});
 </script>
 </body>
 </html>

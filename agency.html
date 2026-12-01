@@ -170,6 +170,7 @@ footer { padding: 30px 0 50px; color: var(--muted); font-size: 13px; }
         <tr><td><b>Free AI practice</b></td><td>Lesson role-plays and objection drills every day, plus free practice calls with an AI family.</td></tr>
         <tr><td><b>Certification exams</b></td><td>Two free tries a day at the phone presentation exam and the Zoom exam, within the seat's AI allowance.</td></tr>
         <tr><td><b>Manager view</b></td><td>Invite agents, track progress and call scores, add managers, and get texts and emails sent for you.</td></tr>
+        <tr><td><b>Training access</b></td><td>15 days from the agent's first day, plenty for the 6-day course. Agents who need more can add 7 days for $15 or keep training on a $29.99 monthly plan, paid by the agent.</td></tr>
         <tr><td><b>Extra practice</b></td><td>Agents who want more than the included allowance can buy extra practice calls themselves, so your cost stays fixed at the seat price.</td></tr>
       </tbody>
     </table>
@@ -213,7 +214,7 @@ footer { padding: 30px 0 50px; color: var(--muted); font-size: 13px; }
     const agent = w === "agent";
     $("agencyRow").hidden = agent; $("seatsRow").hidden = agent;
     $("priceNote").textContent = agent ? "for your own seat, one time" : "per agent, one time";
-    $("buyIntro").textContent = agent ? "Your full 6-day training: lessons, AI practice calls and both certification exams. No agency needed." : "Each seat is one agent's full training. Buy what you need now and add seats anytime from your manager view.";
+    $("buyIntro").textContent = agent ? "Your full 6-day training with 15 days of access: lessons, AI practice calls and both certification exams. No agency needed." : "Each seat is one agent's full training. Buy what you need now and add seats anytime from your manager view.";
     $("emailLabel").textContent = agent ? "Email" : "Email (your sign-in)";
     $("afterNote").textContent = agent ? "You'll pay on Stripe's secure page. Your personal training link arrives by text and email right after." : "You'll pay on Stripe's secure page. Your sign-in link and temporary password arrive by text and email right after.";
     if (typeof upd === "function") upd(); };

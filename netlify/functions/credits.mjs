@@ -51,8 +51,21 @@ async function loadCfg() {
   }
   C.callPriceCents = Math.max(50, Math.round(C.callPriceCents)); C.minCalls = Math.max(1, Math.round(C.minCalls)); C.learnPackReps = Math.max(1, Math.round(C.learnPackReps));
 }
-const budget = b => b === "learn" ? C.budgetLearn : b === "practice" ? C.budgetPractice : C.budgetExam;
-const daily = k => ({ practice: C.dailyPractice, exam_tele: C.dailyExamTele, exam_zoom: C.dailyExamZoom, roleplay: C.dailyRoleplay, drill: C.dailyDrill })[k];
+// The monthly plan has its own (smaller) allowance, reset every billing period; extensions add a little to each bucket.
+const monthly = a => !!(a && a.access && a.access.plan === "monthly");
+const budget = (b, a) => monthly(a) ? (b === "learn" ? C.monthBudgetLearn : b === "practice" ? C.monthBudgetPractice : C.monthBudgetExam)
+  : (b === "learn" ? C.budgetLearn : b === "practice" ? C.budgetPractice : C.budgetExam) + ((a && a.bonus && a.bonus[b]) || 0);
+const daily = (k, a) => monthly(a) ? ({ practice: C.monthDailyPractice, exam_tele: C.monthDailyExamTele, exam_zoom: C.monthDailyExamZoom, roleplay: C.monthDailyRoleplay, drill: C.monthDailyDrill })[k]
+  : ({ practice: C.dailyPractice, exam_tele: C.dailyExamTele, exam_zoom: C.dailyExamZoom, roleplay: C.dailyRoleplay, drill: C.dailyDrill })[k];
+const DAY = 864e5;
+// A seat's access clock starts the first time the agent is seen (accounts from before this started on the day it went live).
+function ensureAccess(a) { if (!a.access) { a.access = { start: Date.now(), until: Date.now() + C.accessDays * DAY, plan: "seat" }; return true; } return false; }
+const expired = a => !!(a.access && Date.now() > a.access.until);
+function accessInfo(a) {
+  const x = a.access || { until: Date.now() + C.accessDays * DAY, plan: "seat" };
+  return { plan: x.plan || "seat", until: x.until, daysLeft: Math.max(0, Math.ceil((x.until - Date.now()) / DAY)), expired: Date.now() > x.until, cancelAt: x.cancelAt || 0,
+    accessDays: C.accessDays, extendDays: C.extendDays, extendPrice: C.extendPriceCents, monthlyPrice: C.monthlyPriceCents };
+}
 const est = (k, format) => k === "practice" ? (format === "dial" ? C.estDial : C.estCall) : ({ exam_tele: C.estExamTele, exam_zoom: C.estExamZoom, roleplay: C.estRoleplay, drill: C.estDrill })[k];
 const callsFor = k => k === "exam_tele" ? C.examTeleCalls : k === "exam_zoom" ? C.examZoomCalls : 1;
 
@@ -73,16 +86,16 @@ function today(a) { const d = chicagoDay(); if (!a.day || a.day.date !== d) a.da
 function summary(a) {
   const t = today(a), spent = a.spent || {};
   const free = {}; LEADS.forEach(l => free[l] = Math.max(0, C.freePerLead - ((a.used || {})[l] || 0)));
-  const todayLeft = {}; KINDS.forEach(k => todayLeft[k] = Math.max(0, daily(k) - (t[k] || 0)));
-  const budgetLeft = {}; ["learn", "practice", "exam"].forEach(b => budgetLeft[b] = Math.max(0, Math.round((budget(b) - (spent[b] || 0)) * 100) / 100));
+  const todayLeft = {}; KINDS.forEach(k => todayLeft[k] = Math.max(0, daily(k, a) - (t[k] || 0)));
+  const budgetLeft = {}; ["learn", "practice", "exam"].forEach(b => budgetLeft[b] = Math.max(0, Math.round((budget(b, a) - (spent[b] || 0)) * 100) / 100));
   return { free, freePerLead: C.freePerLead, paid: a.paid || 0, learnReps: a.learnReps || 0, todayLeft, budgetLeft,
-    daily: Object.fromEntries(KINDS.map(k => [k, daily(k)])), budgetTotal: C.budgetLearn + C.budgetPractice + C.budgetExam, calls: { practice: 1, exam_tele: C.examTeleCalls, exam_zoom: C.examZoomCalls, learn: 1 }, learnPackReps: C.learnPackReps,
+    daily: Object.fromEntries(KINDS.map(k => [k, daily(k, a)])), budgetTotal: budget("learn", a) + budget("practice", a) + budget("exam", a), access: accessInfo(a), calls: { practice: 1, exam_tele: C.examTeleCalls, exam_zoom: C.examZoomCalls, learn: 1 }, learnPackReps: C.learnPackReps,
     price: C.callPriceCents, min: C.minCalls, payments: !!process.env.STRIPE_SECRET_KEY };
 }
 /* Decide how a start is paid for. Returns { mode, credits } or { error reason, need }. */
 function decide(a, kind, lead, format) {
   const t = today(a), b = BUCKET[kind], spent = (a.spent || {})[b] || 0, cost = est(kind, format);
-  const dayOk = (t[kind] || 0) < daily(kind), budgetOk = spent + cost <= budget(b) + 1e-9;
+  const dayOk = (t[kind] || 0) < daily(kind, a), budgetOk = spent + cost <= budget(b, a) + 1e-9;
   const leadOk = kind !== "practice" || ((a.used || {})[lead] || 0) < C.freePerLead;
   if (dayOk && budgetOk && leadOk) return { mode: "free", cost };
   const reason = !leadOk ? "lead" : !budgetOk ? "budget" : "daily";
@@ -105,15 +118,34 @@ async function stripe(path, form) {
 async function credit(session) {
   if (!session || session.payment_status !== "paid") return { ok: false };
   const md = session.metadata || {}, acct = str(md.account, 120), qty = Math.min(500, Math.max(0, parseInt(md.qty, 10) || 0));
-  if (!acct || !qty) return { ok: false };
+  if (!acct || (!qty && md.type !== "extend" && md.type !== "monthly")) return { ok: false };
   const mark = "session/" + session.id;
-  if (await db().get(mark).catch(() => null)) return { ok: true, already: true, acct };
+  if (await db().get(mark).catch(() => null)) return { ok: true, already: true, acct, type: md.type || "calls" };
   await db().set(mark, acct);
-  const a = await load(acct);
+  const a = await load(acct); ensureAccess(a);
+  if (md.type === "extend") {
+    // More days on their seat, plus a little more free AI time in each bucket.
+    a.access.until = Math.max(a.access.until, Date.now()) + C.extendDays * DAY; a.access.plan = a.access.plan || "seat";
+    a.bonus = a.bonus || {}; ["learn", "practice", "exam"].forEach(b => a.bonus[b] = (a.bonus[b] || 0) + C.extendBudget);
+    a.purchases = [{ at: Date.now(), type: "extend", days: C.extendDays, cents: session.amount_total || 0, session: session.id }, ...(a.purchases || [])].slice(0, 100);
+    await save(acct, a); return { ok: true, acct, type: "extend" };
+  }
+  if (md.type === "monthly") {
+    await startPeriod(a, session.subscription, Date.now() + 31 * DAY);
+    a.purchases = [{ at: Date.now(), type: "monthly", cents: session.amount_total || 0, session: session.id }, ...(a.purchases || [])].slice(0, 100);
+    await save(acct, a); return { ok: true, acct, type: "monthly" };
+  }
   a.paid = (a.paid || 0) + qty;
   a.purchases = [{ at: Date.now(), qty, cents: session.amount_total || 0, session: session.id }, ...(a.purchases || [])].slice(0, 100);
   await save(acct, a);
-  return { ok: true, acct, qty };
+  return { ok: true, acct, qty, type: "calls" };
+}
+// A new monthly billing period: access until the period ends (plus a day of grace), and a fresh monthly allowance.
+async function startPeriod(a, subId, fallbackEnd) {
+  let end = fallbackEnd;
+  if (subId) { try { const sub = await stripe("/subscriptions/" + subId); const pe = sub.current_period_end || (sub.items && sub.items.data && sub.items.data[0] && sub.items.data[0].current_period_end); if (pe) end = pe * 1000; } catch (e) {} }
+  a.access = { ...(a.access || {}), plan: "monthly", sub: subId || (a.access && a.access.sub) || "", until: Math.max((a.access && a.access.until) || 0, end + DAY), cancelAt: 0 };
+  a.spent = {}; a.used = {}; a.day = { date: chicagoDay(), counts: {} };
 }
 function verifyStripe(payload, header, secret) {
   const parts = Object.fromEntries(String(header || "").split(",").map(p => p.split("=")).filter(p => p.length === 2).map(([k, v]) => [k.trim(), v.trim()]));
@@ -137,6 +169,17 @@ export default async (req) => {
       const obj = ev.data && ev.data.object, type = obj && obj.metadata && obj.metadata.type;
       if (type === "agency_new" || type === "seats") await fulfillAgency(obj, url.origin); else await credit(obj);
     }
+    // Monthly plan renewals and cancellations (add invoice.paid and customer.subscription.deleted to the Stripe webhook).
+    if (ev.type === "invoice.paid" || ev.type === "invoice.payment_succeeded") {
+      const inv = ev.data.object || {}, line = ((inv.lines || {}).data || [])[0] || {};
+      const md = (inv.subscription_details && inv.subscription_details.metadata) || (inv.parent && inv.parent.subscription_details && inv.parent.subscription_details.metadata) || line.metadata || {};
+      const acct = str(md.account, 120), subId = inv.subscription || (inv.parent && inv.parent.subscription_details && inv.parent.subscription_details.subscription) || "";
+      if (acct && inv.billing_reason !== "subscription_create") { const a = await load(acct); await startPeriod(a, subId, ((line.period && line.period.end) || 0) * 1000 || Date.now() + 31 * DAY); await save(acct, a); }
+    }
+    if (ev.type === "customer.subscription.deleted") {
+      const sub = ev.data.object || {}, acct = str((sub.metadata || {}).account, 120);
+      if (acct) { const a = await load(acct); if (a.access) { a.access.plan = "seat"; a.access.sub = ""; a.access.cancelAt = 0; await save(acct, a); } }
+    }
     return json({ received: true });
   }
 
@@ -148,18 +191,20 @@ export default async (req) => {
     const acct = await accountFor(url.searchParams.get("uid"), url.searchParams.get("invite"));
     if (!acct) return json({ error: "bad_request" }, 400);
     await testPrice(acct);
-    return json(summary(await load(acct)));
+    const a = await load(acct);
+    if (acct.startsWith("inv_") && ensureAccess(a)) await save(acct, a);
+    return json(summary(a));
   }
 
   if (path === "/api/credits/confirm" && req.method === "GET") {
     if (!process.env.STRIPE_SECRET_KEY) return json({ error: "payments_off" }, 503);
     const id = str(url.searchParams.get("session_id"), 200);
     if (!/^cs_[A-Za-z0-9_]+$/.test(id)) return json({ error: "bad_request" }, 400);
-    try { const r = await credit(await stripe("/checkout/sessions/" + id)); if (!r.ok) return json({ ok: false, pending: true }); return json({ ok: true, ...summary(await load(r.acct)), added: r.already ? 0 : r.qty }); }
+    try { const r = await credit(await stripe("/checkout/sessions/" + id)); if (!r.ok) return json({ ok: false, pending: true }); return json({ ok: true, ...summary(await load(r.acct)), added: r.already ? 0 : (r.qty || 0), type: r.type }); }
     catch (e) { return json({ error: "stripe_error", message: e.message }, 502); }
   }
 
-  if (req.method === "POST" && ["/api/credits/use", "/api/credits/start", "/api/credits/refund", "/api/credits/checkout"].includes(path)) {
+  if (req.method === "POST" && ["/api/credits/use", "/api/credits/start", "/api/credits/refund", "/api/credits/checkout", "/api/credits/cancel"].includes(path)) {
     if (!allowed(req)) return json({ error: "forbidden" }, 403);
     let b; try { b = await req.json(); } catch (e) { return json({ error: "bad_request" }, 400); }
     const acct = await accountFor(b.uid, b.invite); if (!acct) return json({ error: "bad_request" }, 400);
@@ -177,6 +222,10 @@ export default async (req) => {
       const lead = LEADS.includes(b.lead) ? b.lead : null, format = str(b.format, 10);
       if (kind === "practice" && !lead) return json({ error: "bad_lead" }, 400);
       const a = await load(acct); a.used = a.used || {}; a.spent = a.spent || {};
+      ensureAccess(a);
+      // Access has run out: managers keep going; agents extend or join the monthly plan.
+      const isMgr = !!(req.headers.get("authorization") && await authManager(req).catch(() => null));
+      if (expired(a) && !isMgr) { await save(acct, a); return json({ error: "expired", kind, ...summary(a) }, 402); }
       const d = decide(a, kind, lead, format);
       if (d.error) return json({ error: "no_credits", reason: d.reason, need: d.need, kind, ...summary(a) }, 402);
       // Purchased calls are only spent after the agent says yes in the course.
@@ -204,8 +253,29 @@ export default async (req) => {
       await save(acct, a);
       return json({ ok: true, ...summary(a) });
     }
+    if (path === "/api/credits/cancel") {
+      // Stop the monthly plan at the end of the period they've paid for.
+      const a = await load(acct);
+      if (!a.access || a.access.plan !== "monthly" || !a.access.sub) return json({ error: "no_plan" }, 400);
+      try { const sub = await stripe("/subscriptions/" + a.access.sub, { cancel_at_period_end: "true" }); a.access.cancelAt = (sub.cancel_at || Math.round(a.access.until / 1000)) * 1000; await save(acct, a); return json({ ok: true, ...summary(a) }); }
+      catch (e) { return json({ error: "stripe_error", message: "Couldn't cancel right now: " + e.message }, 502); }
+    }
     if (path === "/api/credits/checkout") {
       if (!process.env.STRIPE_SECRET_KEY) return json({ error: "payments_off", message: "Card payments aren't set up yet. Ask your manager." }, 503);
+      if (b.type === "extend" || b.type === "monthly") {
+        const back0 = str(b.returnUrl, 500); let base0; try { base0 = new URL(back0); if (base0.origin !== url.origin) throw 0; } catch (e) { base0 = new URL(url.origin + "/"); }
+        const ret0 = base0.origin + base0.pathname;
+        const common = { "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "usd", "metadata[account]": acct, "metadata[type]": b.type, client_reference_id: acct.slice(0, 200),
+          success_url: ret0 + "?paid={CHECKOUT_SESSION_ID}", cancel_url: ret0 };
+        try {
+          const s = b.type === "extend"
+            ? await stripe("/checkout/sessions", { ...common, mode: "payment", "line_items[0][price_data][unit_amount]": String(C.extendPriceCents),
+                "line_items[0][price_data][product_data][name]": `SaleLabs - Virtual Training Academy: ${C.extendDays} more days`, "line_items[0][price_data][product_data][description]": `${C.extendDays} more days of training access, with more free AI practice` })
+            : await stripe("/checkout/sessions", { ...common, mode: "subscription", "line_items[0][price_data][unit_amount]": String(C.monthlyPriceCents), "line_items[0][price_data][recurring][interval]": "month",
+                "line_items[0][price_data][product_data][name]": "SaleLabs - Virtual Training Academy: Monthly", "subscription_data[metadata][account]": acct, "subscription_data[metadata][type]": "monthly" });
+          return json({ url: s.url });
+        } catch (e) { return json({ error: "stripe_error", message: e.message }, 502); }
+      }
       const qty = Math.min(200, Math.max(C.minCalls, parseInt(b.qty, 10) || 0));
       const back = str(b.returnUrl, 500); let base;
       try { base = new URL(back); if (!/^https?:$/.test(base.protocol)) throw 0; } catch (e) { base = new URL(url.origin + "/"); }
