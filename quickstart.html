@@ -889,6 +889,8 @@ tr.me-row td { background: var(--accent-soft); }
    ASSET_BASE: link to the folder holding globe.png and the slides folder, ending in "/"
    ========================================================= */
 const TOOL_URL = "presentation.html";
+// The live Call Clinic & Presentation (home hub, Go live link, numbers, standings, documents) is switched off for now. Set to true to bring it back.
+const CLINIC_ON = false;
 const ASSET_BASE = "";
 if (ASSET_BASE) document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll('img[src="globe.png"]').forEach(i => i.src = ASSET_BASE + "globe.png");
@@ -3181,8 +3183,8 @@ function renderRail() {
   const inLesson = ["module", "quiz", "drill", "roleplay", "zoomsim", "scenario"].includes(view.name) || (view.name === "objdrill" && view.id !== "free");
   const callsTotal = store.callCount || store.attempts.length;
   const cert = certified();
-  let h = `<button class="navbtn main" data-go="launch" type="button"><span class="badge">⌂</span><span>Home</span><span></span></button>`;
-  if (cert) h += `<a class="navbtn main golive" href="${TOOL_URL}"><span class="badge">▶</span><span>Go to live presentation</span><span class="count">→</span></a>`;
+  let h = !CLINIC_ON ? "" : `<button class="navbtn main" data-go="launch" type="button"><span class="badge">⌂</span><span>Home</span><span></span></button>`;
+  if (cert && CLINIC_ON) h += `<a class="navbtn main golive" href="${TOOL_URL}"><span class="badge">▶</span><span>Go to live presentation</span><span class="count">→</span></a>`;
   h += `<button class="navbtn main ${view.name === "home" ? "active" : ""}" data-go="home" type="button"><span class="badge">▦</span><span>Dashboard</span><span></span></button>`;
   h += `<button class="navbtn main ${inLesson ? "active" : ""}" data-go="module" data-id="${next.id}" type="button"><span class="badge">▤</span><span>Lessons</span><span class="count">${n}/${qsReqCount()}</span></button>`;
   h += `<button class="navbtn main ${view.name === "practice" ? "active" : ""}" data-go="practice" type="button"><span class="badge">▶</span><span>Practice calls</span><span class="count">${callsTotal || ""}</span></button>`;
@@ -3225,6 +3227,7 @@ function renderRail() {
    RENDER: MAIN VIEWS
    ========================================================= */
 function render() {
+  if (!CLINIC_ON && ["launch", "docs", "first25", "sched", "numbers", "standings"].includes(view.name)) view = { name: "home" };
   document.querySelector(".app").classList.toggle("in-call", view.name === "call");
   document.querySelector(".app").classList.toggle("launch-mode", ["launch", "docs", "first25", "sched", "numbers", "standings"].includes(view.name) && !!store.name);
   renderRail();
@@ -5907,7 +5910,7 @@ if ((location.hash || "") === "#manager") view = { name: "manager" };
 if (WANT_ACADEMY) view = { name: "home" };
 if (location.hash && location.hash !== "#cast" && location.hash !== "#manager") { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
 /* Certified agents go straight to the live Call Clinic & Presentation (Home on that page brings them back here) */
-if (view.name === "launch" && !location.hash && store.name && certified()) { try { const h = document.referrer || ""; if (!/presentation\.html/.test(h)) location.replace(TOOL_URL); } catch (e) {} }
+if (CLINIC_ON && view.name === "launch" && !location.hash && store.name && certified()) { try { const h = document.referrer || ""; if (!/presentation\.html/.test(h)) location.replace(TOOL_URL); } catch (e) {} }
 window.addEventListener("hashchange", () => { if (location.hash === "#cast" && view.name !== "call") { view = { name: "cast" }; render(); } });
 render();
 initCaps();
