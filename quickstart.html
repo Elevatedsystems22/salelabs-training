@@ -2588,7 +2588,7 @@ function dialPresenter(f) {
 const STORE_KEY = "vpa_qs1";
 let store = { name: "", quiz: {}, drill: {}, reviewLock: {}, attempts: [] };
 try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); if (s) store = Object.assign(store, s); } catch (e) {}
-function save() { store.lastActive = new Date().toISOString(); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} if (typeof scheduleSync === "function") scheduleSync(); }
+function save() { store.lastActive = new Date().toISOString(); store.updatedAt = Date.now(); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} if (typeof scheduleSync === "function") scheduleSync(); }
 /* Manager notifications. Once the course runs on your own site, set NOTIFY_WEBHOOK to a GoHighLevel
    "Inbound Webhook" workflow URL (or a Firebase function). Every event below is posted there; the workflow
    texts/emails the manager. Pages hosted on claude.ai can't reach outside sites, so this stays off here. */
@@ -2697,8 +2697,54 @@ function scheduleSync() {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
     try { fetch("/api/progress", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ snapshot: progressSnapshot() }), keepalive: true }).catch(() => {}); } catch (e) {}
+    pushState();
   }, 2000);
 }
+/* Progress follows the agent across devices: the whole saved course is kept on the server under their invite.
+   Newest save wins. A device that just opened the invite link starts at updatedAt 0, so it loads the saved progress
+   instead of overwriting it. */
+const syncToken = () => (store.invite && store.invite.token) || "";
+let pushing = false, pushAgain = false;
+async function pushState() {
+  if (!SYNC_ON || !syncToken() || !store.updatedAt) return;
+  if (pushing) { pushAgain = true; return; }
+  pushing = true;
+  try {
+    const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: syncToken(), key: STORE_KEY, state: store, updatedAt: store.updatedAt }) });
+    const j = await r.json().catch(() => ({}));
+    if (j.stale) await pullState(true);
+  } catch (e) {}
+  pushing = false;
+  if (pushAgain) { pushAgain = false; pushState(); }
+}
+const SYNC_BUSY = ["call", "practice", "roleplay", "grading", "drill", "objdrill", "cast", "exam", "zoomsim", "scenario", "quiz"];
+async function pullState(rerender) {
+  if (!SYNC_ON || !syncToken()) return false;
+  try {
+    const r = await fetch("/api/sync?token=" + encodeURIComponent(syncToken()) + "&key=" + STORE_KEY, { cache: "no-store" });
+    if (!r.ok) return false;
+    const j = await r.json();
+    // A device with no save time yet (fresh, or progress from before sync existed) keeps whichever copy has more progress.
+    const weight = st => { try { return JSON.stringify([st.quiz, st.drill, st.attempts, st.roleplay, st.objMastery, st.objDrill, st.scen, st.zoomSim, st.refAct, st.reviewLock, st.callCount]).length; } catch (e) { return 0; } };
+    const remoteWins = j.state && (store.updatedAt ? j.updatedAt > store.updatedAt : weight(j.state) >= weight(store));
+    if (!store.updatedAt && j.state && !remoteWins) { store.updatedAt = Date.now(); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} pushState(); return false; }
+    if (remoteWins) {
+      const keepInvite = store.invite, keepMgr = store.manager, keepUp = store.upline;
+      store = Object.assign({ name: "", quiz: {}, drill: {}, reviewLock: {}, attempts: [] }, j.state);
+      if (keepInvite && keepInvite.token === syncToken()) { store.invite = keepInvite; if (keepMgr !== undefined) store.manager = keepMgr; if (keepUp) store.upline = keepUp; }
+      store.updatedAt = j.updatedAt;
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+      if (rerender) render();
+      return true;
+    }
+    if (!j.state && store.name) { if (!store.updatedAt) { store.updatedAt = Date.now(); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} } pushState(); }
+    else if (j.state && j.updatedAt < (store.updatedAt || 0)) pushState();
+  } catch (e) {}
+  return false;
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && !SYNC_BUSY.includes(view.name) && !rp) pullState(true);
+});
 if (store.name) setTimeout(scheduleSync, 1500);
 
 
@@ -5695,6 +5741,7 @@ async function handleInvite() {
       if (!store.joinedAt) store.joinedAt = new Date().toISOString();
       if (!sameInvite) store.welcomed = false;
       save();
+      if (!sameInvite) { store.updatedAt = 0; try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} }
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
       if (view.name !== "cast") view = { name: "home" };
     } catch (e) { inviteState.error = e.message; }
@@ -5970,7 +6017,7 @@ if (SYNC_ON && !store.name && !isManager() && !/[?&]invite=/.test(location.searc
 window.addEventListener("hashchange", () => { if (location.hash === "#cast" && view.name !== "call") { view = { name: "cast" }; render(); } });
 render();
 initCaps();
-Promise.resolve(handleInvite()).then(() => { if (store.name && !/[?&]paid=/.test(location.search)) return loadCredits(); }).then(() => { if (accessLocked() || (view.name === "home" && CREDITS && CREDITS.access)) render(); }).catch(() => {});
+Promise.resolve(handleInvite()).then(() => pullState(true)).then(() => { if (store.name && !/[?&]paid=/.test(location.search)) return loadCredits(); }).then(() => { if (accessLocked() || (view.name === "home" && CREDITS && CREDITS.access)) render(); }).catch(() => {});
 </script>
 </body>
 </html>
