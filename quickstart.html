@@ -3470,9 +3470,9 @@ function homeView() {
   return `<div class="page wide">
     ${accessStrip()}
     ${isManager() ? `<div class="mgr-banner"><span>Manager mode: every practice call and exam is unlocked for you in this tab.</span><button class="linkbtn" data-go="manager" type="button">Open manager view</button></div>` : ""}
-    ${store.invite && !store.welcomed ? `<div class="result-banner pass"><div class="big">Welcome to the team, ${esc(store.invite.first)}!</div><p>${store.manager ? esc(store.manager.name) + " set up your training. " : ""}Work through the lessons in order. Each one unlocks practice calls with an AI family, and you finish by passing one phone presentation and one Zoom exam call.</p><div><button class="btn small" type="button" onclick="store.welcomed=true;save();render()">Let's go</button></div></div>` : ""}
+    ${store.invite && !store.welcomed ? `<div class="result-banner pass"><div class="big">Welcome to the team, ${esc(store.invite.first)}!</div><p>${store.manager ? esc(store.manager.name) + " set up your training. " : ""}Work through the lessons in order. Each one unlocks practice calls with an AI family, and you finish by passing one phone presentation and one Zoom exam call.</p><div><button class="btn" type="button" data-go="module" data-id="${next.id}" onclick="store.welcomed=true;save()">${n === 0 ? "Start lesson 1" : "Continue: " + esc(next.title)} →</button></div></div>` : ""}
     <div class="dash-head"><div><h1>${greet}, ${esc(store.name.split(" ")[0])}</h1><p class="small" style="font-size:15px">Day ${day} · ${certified() ? "Certified" : `Aim to certify by ${target}`}</p></div>
-      <button class="btn" data-go="practice" type="button">Start a practice call</button></div>
+      ${n > 0 || certified() || isManager() ? `<button class="btn secondary" data-go="practice" type="button">Start a practice call</button>` : ""}</div>
     ${cta}
     <div class="stats">
       <div class="stat"><span class="k">Lessons passed</span><span class="v">${n}<small>/${qsReqCount()}</small></span></div>
