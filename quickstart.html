@@ -918,7 +918,7 @@ const MODULES = [
   /* ================= GETTING STARTED ================= */
   {
     id: "s01", section: "Start Here", title: "Phone Presentation or Zoom", minutes: 3,
-    summary: "There are two ways we present: Phone presentation (phone only, no screen shared) and Zoom (on video with your screen shared). Know which one you're running before you dial.",
+    summary: "There are two ways we present: a phone presentation (phone only, no screen shared) and Zoom (on video with your screen shared). Know which one you're running before you dial.",
     blocks: [
       { h: "The two presentation formats" },
       { list: ["<b>Phone presentation:</b> the whole presentation happens on the phone. Nothing is shared, so your words have to paint every picture.", "<b>Zoom:</b> you get the client onto a Zoom call and share your screen, so they see each slide as you present it."] },
@@ -928,8 +928,8 @@ const MODULES = [
       { tip: "Whatever the format, every call goes the same way after the opening: rapport with F.O.R.M., then the presentation." }
     ],
     quiz: [
-      { q: "What are our two presentation formats?", options: ["Phone presentation (nothing shared) and Zoom (screen shared)", "Term and Whole", "Morning and evening", "Pre-Submit and ADP Referral"], a: 0, why: "Phone presentation has no screen shared; Zoom shares your screen." },
-      { q: "On a phone presentation, what does the client see?", options: ["Your slides", "Nothing; you describe everything out loud", "The eApp", "A PDF you email first"], a: 1, why: "No screen is shared on phone presentation." },
+      { q: "What are our two presentation formats?", options: ["Phone presentation (phone only) and Zoom (screen shared)", "Term and Whole", "Morning and evening", "Pre-Submit and ADP Referral"], a: 0, why: "A phone presentation has no screen shared; Zoom shares your screen." },
+      { q: "On a phone presentation, what does the client see?", options: ["Your slides", "Nothing; you describe everything out loud", "The eApp", "A PDF you email first"], a: 1, why: "No screen is shared on a phone presentation." },
       { q: "Which presentation type gives you the most room for rapport?", options: ["Now presentation", "Appointment", "Phone presentation only", "None"], a: 1, why: "Appointments allow longer rapport; Now presentations need quicker engagement." },
       { q: "Where do you choose the format, type and lead type before the call?", options: ["On the Setup screen of your presentation tool", "In the eApp", "You don't", "In a text to the client"], a: 0, why: "The tool's Setup screen fills in the script for you." },
       { q: "What do both formats have in common after the opening?", options: ["Rapport with F.O.R.M., then the presentation", "They skip rapport", "They start with the close", "Nothing"], a: 0, why: "Every call builds rapport first." }
@@ -1129,7 +1129,7 @@ const MODULES = [
     drill: { prompt: "Tasha Johnson just picked up for your 6:30 PM Zoom appointment (Pre-Submit lead). Say your opening, word for word as you would on the call.", elements: ["Greets the client by name", "Says their own name", "References the scheduled appointment time", "States what the appointment is for (the lead type / life insurance info)", "Says they sent the Zoom link and asks the client to confirm they received it"] }
   },
   {
-    id: "s02t", section: "Presenting by Phone or Zoom", title: "Phone Presentations: Presenting Without a Screen", minutes: 4,
+    id: "s02t", section: "Presenting by Phone or Zoom", title: "Phone Presentation: Presenting Without a Screen", minutes: 4,
     summary: "On the phone the client can't see a single slide. Your words, your pace and your check-ins carry the whole presentation.",
     blocks: [
       { h: "Paint the picture" },
@@ -1149,7 +1149,7 @@ const MODULES = [
       { q: "What do you do right after saying both premiums at the close?", options: ["Keep talking to fill the silence", "Stop talking and wait for their answer", "Repeat the benefits", "Offer a discount"], a: 1, why: "Let them answer." },
       { q: "Why pause after important numbers on the phone?", options: ["To give them time to take it in and respond", "To check your email", "It's required by law", "To end the call"], a: 0, why: "They can't re-read a slide, so give the number room." }
     ],
-    drill: { prompt: "Phone presentation call, no screen shared. Explain Income Protection to Tasha out loud, without referring to any slide.", elements: ["Does not refer to a screen or slide (no “as you can see”)", "Explains the family still has bills after the paycheck stops", "Says most families can't afford to lose even one paycheck", "Recommends at least 1 to 2 years of income protection", "Checks understanding (e.g. “Does that make sense?”)"] }
+    drill: { prompt: "Phone presentation, no screen shared. Explain Income Protection to Tasha out loud, without referring to any slide.", elements: ["Does not refer to a screen or slide (no “as you can see”)", "Explains the family still has bills after the paycheck stops", "Says most families can't afford to lose even one paycheck", "Recommends at least 1 to 2 years of income protection", "Checks understanding (e.g. “Does that make sense?”)"] }
   },
   {
     id: "s02z", section: "Presenting by Phone or Zoom", title: "Zoom: Sharing Your Screen the Right Way", minutes: 3,
@@ -3769,7 +3769,7 @@ function familyPickView(mode) {
   if (SITE_MODE) setTimeout(loadVoiceModel, 0);
   const exam = mode === "exam";
   const intro = exam
-    ? `<p class="lead">To get certified you pass two live calls: one <b>phone presentation</b> call (phone only, nothing shared) and one <b>Zoom</b> call (on video, sharing your screen). Each exam picks a family at random, with no temperature meter and no rebuttal cheat sheet.</p>`
+    ? `<p class="lead">To get certified you pass two live calls: one <b>phone presentation</b> (phone only, nothing shared) and one <b>Zoom</b> call (on video, sharing your screen). Each exam picks a family at random, with no temperature meter and no rebuttal cheat sheet.</p>`
     : `<p class="lead">Talk out loud to an AI family. They push back, and you get a score with coaching when you hang up. Each family unlocks once you finish the lessons for their lead type.</p>`;
   let h = `<div class="page wide"><div class="eyebrow">${exam ? "Final exam" : "Practice"}</div><h1>${exam ? "Live AI family exam" : "Practice calls"}</h1>${intro}`;
   if (isManager()) h += `<div class="mgr-banner"><span>Manager mode: all calls unlocked in this tab.</span></div>`;
@@ -4285,7 +4285,7 @@ function startCall(fam, mode, format) {
 function lobbyView() {
   const f = rp.fam; const r = RECAP[f.id];
   return `<div class="meet lobby"><div class="lobby-card">
-    <div class="msmall">${rp.mode === "exam" ? "FINAL EXAM" : "PRACTICE"} · ${rp.dial ? "FIRST CALL (DIALING THE LEAD)" : rp.format === "tele" ? "PHONE PRESENTATION (NOTHING SHARED)" : "ZOOM APPOINTMENT"}</div>
+    <div class="msmall">${rp.mode === "exam" ? "FINAL EXAM" : "PRACTICE"} · ${rp.dial ? "FIRST CALL (DIALING THE LEAD)" : rp.format === "tele" ? "PHONE PRESENTATION (PHONE ONLY)" : "ZOOM APPOINTMENT"}</div>
     <h2>${esc(f.name)}</h2>
     <div class="lobby-grid">
       <div><span>When</span><b>${rp.dial ? "Right now. They aren't expecting your call." : esc(f.format.replace("Zoom appointment", rp.format === "tele" ? "Phone appointment" : "Zoom appointment"))}</b></div>
@@ -4332,7 +4332,7 @@ function joinMeeting() {
 }
 function goLive() {
   rp.phase = "live"; rp.started = Date.now(); rp.lastActivity = Date.now();
-  rp.msgs.push({ who: "system", text: rp.dial ? `First call. Lead: ${DIAL_FAM[rp.fam.id].lead}. ${DIAL_FAM[rp.fam.id].card} ${rp.fam.speakers[0]} just picked up the phone.` : rp.format === "tele" ? `Phone presentation call. Lead type: ${rp.fam.leadType}. ${rp.fam.card} ${rp.fam.speakers[0]} just picked up the phone.` : `${rp.fam.format}. Lead type: ${rp.fam.leadType}. ${rp.fam.card} The family just joined the video call.` });
+  rp.msgs.push({ who: "system", text: rp.dial ? `First call. Lead: ${DIAL_FAM[rp.fam.id].lead}. ${DIAL_FAM[rp.fam.id].card} ${rp.fam.speakers[0]} just picked up the phone.` : rp.format === "tele" ? `Phone presentation. Lead type: ${rp.fam.leadType}. ${rp.fam.card} ${rp.fam.speakers[0]} just picked up the phone.` : `${rp.fam.format}. Lead type: ${rp.fam.leadType}. ${rp.fam.card} The family just joined the video call.` });
   rerenderCall();
   const g = rp.format === "tele" ? (TELE_GREETINGS[rp.fam.id] || [[rp.fam.speakers[0], "Hello?"]]) : (GREETINGS[rp.fam.id] || [[rp.fam.speakers[0], "Hi, can you hear us?"]]);
   setTimeout(() => { if (rp && !rp.ended) familySays(g.map(([speaker, text]) => ({ speaker, text }))); }, 700);
@@ -4517,7 +4517,7 @@ Decide whether a real person in this household would cut in right now: confused 
     ? `The agent has gone quiet for about 15 seconds after your last line. Write 1 short, natural check-in line (for example asking if they're still there${rp.format === "tele" ? " or if the call dropped" : " or if the screen froze"}). Then the #STATE line.`
     : `Respond to the agent's latest words as the family.`;
   const fmt = rp.format === "tele"
-    ? `FORMAT: TELESALES PHONE CALL. You are on the phone${f.speakers.length > 1 ? " on speaker together" : ""}. You CANNOT see anything: no video, no slides, no screen. If the agent says "as you can see", "on your screen", "this slide" or asks if you can see something, be honestly confused ("Uh, I can't see anything, we're on the phone") and lower mood a little. You understand numbers and ideas only when the agent says them clearly; if they rush through numbers, ask them to repeat.`
+    ? `FORMAT: PHONE PRESENTATION (PHONE CALL). You are on the phone${f.speakers.length > 1 ? " on speaker together" : ""}. You CANNOT see anything: no video, no slides, no screen. If the agent says "as you can see", "on your screen", "this slide" or asks if you can see something, be honestly confused ("Uh, I can't see anything, we're on the phone") and lower mood a little. You understand numbers and ideas only when the agent says them clearly; if they rush through numbers, ask them to repeat.`
     : `FORMAT: ZOOM VIDEO CALL. ${rp.video && f.speakers.length > 1 ? `${camPerson(f)} is on camera. ${f.speakers.filter(n => n !== camPerson(f)).join(" and ")} is in the room with the camera pointed away, so they can hear everything and jump in, but the agent can't see them.` : "You are on camera together on one device."}${rp.video && rp.scene ? `\nWHAT THE AGENT SEES ON YOUR VIDEO: ${rp.scene} You are really there. Keep everything you say consistent with this setting (where you are, what's around you, what you're wearing) and never describe a place that contradicts it. Mention things in the room naturally only when it fits.` : ""} [SCREEN: ...] lines tell you which slide the agent is sharing; you can see it.`;
   return `${fmt}
 
@@ -4827,7 +4827,7 @@ FAMILY (hidden from the agent): ${f.name}
 ${f.profile}
 Objections the family was told to raise: ${(rp.objections || f.objections).join(" | ")}
 Quote: Option 1 $${f.quote.opt1}/mo (Final Expense $30,000, inflation built in), Option 2 $${f.quote.opt2}/mo (Final Expense $15,000, the 'can't afford' adjustment). Family max budget $${f.budget.max}/mo.
-FORMAT: ${rp.format === "tele" ? "TELESALES (phone only, nothing shared). The agent must describe each slide in words, check in often (\"Does that make sense?\"), say numbers slowly, and must NOT refer to a screen or slide (\"as you can see\"). Score this inside company, benefits and conduct." : "ZOOM (video, screen shared). The agent should build rapport before sharing, share the right slide at the right time, and confirm the family can see it."}
+FORMAT: ${rp.format === "tele" ? "PHONE PRESENTATION (phone only, nothing shared). The agent must describe each slide in words, check in often (\"Does that make sense?\"), say numbers slowly, and must NOT refer to a screen or slide (\"as you can see\"). Score this inside company, benefits and conduct." : "ZOOM (video, screen shared). The agent should build rapport before sharing, share the right slide at the right time, and confirm the family can see it."}
 OUTCOME: ${rp.decision}${rp.decisionNote ? " (" + rp.decisionNote + ")" : ""}. Call length: ${Math.round(rp.duration / 60)} min. ${rp.format === "tele" ? "Steps the agent marked in order" : "Slides shared in order"}: ${rp.shared.map(i => STEPS[i]).join(" > ") || "none"}.
 
 ${(rp.interrupts || []).length ? `PLANNED INTERRUPTIONS (the family cut in mid-presentation on purpose): ${rp.interrupts.map(x => `on "${x.slide}" ${x.who || "the family"} cut in (${x.hint})`).join("; ")}.
@@ -5963,7 +5963,7 @@ const QS_NEW = {
     summary: "Zoom is our main way to present, and a phone presentation is the backup. Most trouble on a live call happens in the first two minutes, while the client is trying to join. Here's how to get them on fast.",
     blocks: [
       { h: "Pick the format before you dial" },
-      { list: ["<b>Zoom:</b> the main way we present. They see each slide while you talk.", "<b>Phone presentation (nothing shared):</b> the backup, for when video isn't available or convenient. You describe every slide out loud."] },
+      { list: ["<b>Zoom:</b> the main way we present. They see each slide while you talk.", "<b>Phone presentation (phone only):</b> the backup, for when video isn't available or convenient. You describe every slide out loud."] },
       { h: "Walk them in, step by step" },
       { list: ["Stay on the phone the whole time. Don't hang up until they can see and hear you.", "Text the link while you're still talking: <i>\"I just sent you a text with a link. Go ahead and tap it for me.\"</i>", "On a phone, they may need to install the Zoom app or tap <b>Join</b>, then allow the microphone and camera. Tell them what they'll see before they see it.", "Once they're in, admit them, and confirm: <i>\"Can you see and hear me okay on your end?\"</i> Then hang up the phone call."] },
       { say: "I just texted you a link. Go ahead and tap it for me and it'll pull right up. If it asks to use your microphone and camera, just tap Allow.", tag: "Say it like this" },
