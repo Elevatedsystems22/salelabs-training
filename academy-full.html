@@ -1726,12 +1726,16 @@ function rpVariety(fs) {
   const mean = st.reduce((a, b) => a + b, 0) / st.length, sd = Math.sqrt(st.reduce((a, b) => a + (b - mean) ** 2, 0) / st.length);
   return { sd, score: Math.round(Math.max(20, Math.min(100, 30 + (sd - 1) * 35))) };
 }
+// Reading pace: most people read aloud at 150 to 170 words a minute. Full marks anywhere from 140 to 190.
+const PACE_LO = 140, PACE_HI = 190, PACE_AIM = 160;
 function rpScoreLine(m) {
   const S = rpWords(m.text), H = m.heard;
   const al = rpAlign(S, H), acc = S.length ? al.lcs / S.length : 1;
   const out = { acc, accScore: Math.round(Math.max(0, Math.min(1, (acc - 0.5) / 0.45)) * 100), hit: al.hit, words: S.length };
-  const dur = (m.tLast - m.tFirst) / 1000;
-  if (S.length >= 8 && dur >= 2 && H.length >= 6) { out.wpm = Math.round(H.length / (dur / 60)); const d = out.wpm < 155 ? 155 - out.wpm : out.wpm > 195 ? out.wpm - 195 : 0; out.paceScore = Math.max(0, Math.round(100 - d * 2.5)); }
+  // Pace: the recognizer delivers its first batch of words a beat after the agent starts, so those words were spoken
+  // before the clock started. Count only the words that arrived after it, over the time between first and last word.
+  const dur = (m.tLast - m.tFirst) / 1000, counted = H.length - (m.n1 || 0);
+  if (S.length >= 8 && dur >= 2 && counted >= 5) { out.wpm = Math.round(counted / (dur / 60)); const d = out.wpm < PACE_LO ? PACE_LO - out.wpm : out.wpm > PACE_HI ? out.wpm - PACE_HI : 0; out.paceScore = Math.max(0, Math.round(100 - d * 2.5)); }
   out.hes = m.hes || 0; out.flowScore = Math.max(0, 100 - out.hes * 25);
   const v = rpVariety(m.pitch || []); if (v && S.length >= 8) { out.sd = v.sd; out.varScore = v.score; }
   out.dead = m.dead || 0;
@@ -1741,8 +1745,8 @@ function rpScoreLine(m) {
   const missed = S.filter((w, i) => !al.hit[i]);
   out.tips = [];
   if (acc < 0.85 && missed.length) out.tips.push(`Missed words: “${missed.slice(0, 8).join(" ")}${missed.length > 8 ? "…" : ""}”`);
-  if (out.wpm && out.wpm > 195) out.tips.push(`Too fast (${out.wpm} words a minute). Aim for about 175 so they can follow.`);
-  if (out.wpm && out.wpm < 155) out.tips.push(`A little slow (${out.wpm} words a minute). Aim for about 175.`);
+  if (out.wpm && out.wpm > PACE_HI) out.tips.push(`Too fast (${out.wpm} words a minute). Aim for about ${PACE_AIM} so they can follow.`);
+  if (out.wpm && out.wpm < PACE_LO) out.tips.push(`A little slow (${out.wpm} words a minute). Aim for about ${PACE_AIM}.`);
   if (out.hes) out.tips.push(`Stalled ${out.hes} time${out.hes > 1 ? "s" : ""} mid-sentence. Read a few words ahead.`);
   if (out.varScore != null && out.varScore < 60) out.tips.push(`Flat delivery. Let your voice rise and fall, and smile while you talk.`);
   if (out.dead) out.tips.push(`${out.dead.toFixed(1)} seconds of dead air before you came in.`);
@@ -1772,7 +1776,7 @@ function roleplayView(id) {
     const plan = rpBuild(id, r.lead, r.type);
     const agentN = plan.steps.filter(s => s.who === "agent").length;
     h += `<p class="lead">Read the script out loud like you're on the phone. You can read it right off the screen; what's graded is how it sounds. When you finish a line, ${esc(RP_LEADS[r.lead].client)} answers, then you read the next one.</p>
-      <div class="card"><h2>How you're graded</h2><div class="rp-crit"><div><b>Accuracy</b><span>Say the script's words</span></div><div><b>Pace</b><span>130–175 words a minute</span></div><div><b>Flow</b><span>No stalls mid-sentence</span></div><div><b>Dead air</b><span>Come right back in</span></div><div><b>Vocal variety</b><span>Not monotone</span></div></div><p class="small">Pass with 80 or better and at least 80% of the words.</p></div>
+      <div class="card"><h2>How you're graded</h2><div class="rp-crit"><div><b>Accuracy</b><span>Say the script's words</span></div><div><b>Pace</b><span>${PACE_LO}–${PACE_HI} words a minute</span></div><div><b>Flow</b><span>No stalls mid-sentence</span></div><div><b>Dead air</b><span>Come right back in</span></div><div><b>Vocal variety</b><span>Not monotone</span></div></div><p class="small">Pass with 80 or better and at least 80% of the words.</p></div>
       <div class="card"><h2>Set up the call</h2>
       ${leads.length > 1 ? `<div class="row"><span class="small"><b>Lead type:</b></span>${leads.map(k => `<button class="chip ${r.lead === k ? "on" : ""}" data-rplead="${k}" type="button" aria-pressed="${r.lead === k}">${esc(RP_LEADS[k].name)}</button>`).join("")}</div>` : `<p><b>Lead type:</b> ${esc(RP_LEADS[r.lead].name)}</p>`}
       ${rpWantsType(id) ? `<div class="row"><span class="small"><b>${pres ? "Call type" : "They"}:</b></span>${(pres ? [["appointment", "Appointment"], ["now", "Now presentation"]] : [["book", "Book the appointment"], ["now", "Start now"]]).map(([k, l]) => `<button class="chip ${(r.type === k || (!pres && k === "book" && r.type === "appointment")) ? "on" : ""}" data-rptype="${k === "book" ? "appointment" : k}" type="button">${l}</button>`).join("")}</div>` : ""}
@@ -1799,7 +1803,7 @@ function roleplayView(id) {
     const tile = (l, v, sub) => `<div class="stat"><span class="stat-l">${l}</span><b>${v == null ? "–" : v}</b><span class="small">${sub || ""}</span></div>`;
     const bad = g.lines.map((s, k) => ({ s, k, text: r.lines[k].text })).filter(x => x.s.score < 80 || x.s.tips.length).sort((a, b) => a.s.score - b.s.score).slice(0, 6);
     h += `<div class="result-banner ${g.pass ? "pass" : "fail"}"><div class="row spread"><div class="big">${g.pass ? "Passed" : "Not yet"}</div><div class="big">${g.overall}</div></div><p>${g.pass ? "That sounded like a real call. Keep the same pace and energy on the phone." : g.rawAcc < 80 ? `You said ${g.rawAcc}% of the script's words. You need 80% and an overall 80 to pass.` : "Close. Work on the lines below, then run it again."}</p></div>
-      <div class="stats">${tile("Accuracy", g.rawAcc + "%", "of the script's words")}${tile("Pace", g.wpm ? g.wpm + " wpm" : null, "aim for about 175")}${tile("Flow", g.flow, "stalls cost points")}${tile("Vocal variety", g.variety, g.variety == null ? "mic level unavailable" : "pitch movement")}${tile("Dead air", g.deadN, "times you waited 3s+")}</div>
+      <div class="stats">${tile("Accuracy", g.rawAcc + "%", "of the script's words")}${tile("Pace", g.wpm ? g.wpm + " wpm" : null, "aim for about " + PACE_AIM)}${tile("Flow", g.flow, "stalls cost points")}${tile("Vocal variety", g.variety, g.variety == null ? "mic level unavailable" : "pitch movement")}${tile("Dead air", g.deadN, "times you waited 3s+")}</div>
       ${bad.length ? `<div class="card"><h2>Lines to work on</h2>${bad.map(x => `<div class="rp-fix"><div class="row spread"><span class="small">${esc(x.text.slice(0, 140))}${x.text.length > 140 ? "…" : ""}</span><span class="pill ${x.s.score >= 80 ? "pass" : "fail"}">${x.s.score}</span></div><ul>${x.s.tips.map(t => `<li>${esc(t)}</li>`).join("") || "<li>Read it again with a little more energy.</li>"}</ul></div>`).join("")}</div>` : ""}
       <div class="row"><button class="btn" id="rplAgain" type="button">Run it again</button>${g.pass && MODULES[i + 1] ? `<button class="btn secondary" data-go="module" data-id="${MODULES[i + 1].id}" type="button">Next: ${esc(MODULES[i + 1].title)}</button>` : ""}<button class="btn secondary" data-go="module" data-id="${id}" type="button">Back to the lesson</button></div>`;
   }
@@ -1855,13 +1859,13 @@ function rplHeard(text, final) {
   const now = Date.now(), before = c.heard.length;
   c.heard = c.finals.concat(fresh);
   if (c.heard.length > before) {
-    if (!c.tFirst) { c.tFirst = now; if (c.afterLead && r.leadEnd) { const gap = (now - r.leadEnd) / 1000 - 0.6; if (gap > 3) c.dead = gap; } }
+    if (!c.tFirst) { c.tFirst = now; c.n1 = c.heard.length; if (c.afterLead && r.leadEnd) { const gap = (now - r.leadEnd) / 1000 - 0.6; if (gap > 3) c.dead = gap; } }
     else if (c.lastWord && now - c.lastWord > 1500 && r.ptr < rpWords(c.text).length - 1) c.hes++;
     c.lastWord = now; c.tLast = now; r.heardAny = true;
   }
   if (final) { c.finals = c.finals.concat(fresh); c.uttUsed = 0; }
   const S = rpWords(c.text); r.ptr = rpPointer(S, c.heard);
-  const dur = (c.tLast - c.tFirst) / 1000; r.liveWpm = dur > 3 ? Math.round(c.heard.length / (dur / 60)) : 0;
+  const dur = (c.tLast - c.tFirst) / 1000, cnt = c.heard.length - (c.n1 || 0); r.liveWpm = dur > 3 && cnt >= 5 ? Math.round(cnt / (dur / 60)) : 0;
   // Reached the end of the line while still talking (next line is also theirs): carry the extra words over.
   const nxt = r.steps[r.i + 1];
   if (r.ptr >= S.length && nxt && nxt.who === "agent" && !final) {
@@ -1887,7 +1891,7 @@ async function rplAudioStart() {
   } catch (e) { r.an = null; }
 }
 function rplAudioStop() { const r = rpl; if (!r) return; if (r.anTimer) clearInterval(r.anTimer); if (r.an) { try { r.an.stream.getTracks().forEach(t => t.stop()); r.an.ctx.close(); } catch (e) {} } r.an = null; }
-function rplFinishLine() { const r = rpl, c = r.cur; if (!c) return; r.lines.push({ text: c.text, heard: c.heard.slice(), tFirst: c.tFirst, tLast: c.tLast, hes: c.hes, dead: c.dead || 0, pitch: c.pitch.slice() }); r.cur = null; }
+function rplFinishLine() { const r = rpl, c = r.cur; if (!c) return; r.lines.push({ text: c.text, heard: c.heard.slice(), tFirst: c.tFirst, tLast: c.tLast, n1: c.n1 || 0, hes: c.hes, dead: c.dead || 0, pitch: c.pitch.slice() }); r.cur = null; }
 function rplAdvance(manual) {
   const r = rpl; if (!r || r.phase !== "run") return; const s = r.steps[r.i];
   if (s && s.who === "agent") { rplFinishLine(); rplNextStep(); }
@@ -2678,7 +2682,7 @@ function rpSnapshot() {
   const lasts = done.map(id => Object.assign({ id }, all[id].last || {})).sort((a, b) => (b.at || "").localeCompare(a.at || ""));
   const avg = k => { const xs = lasts.map(x => x[k]).filter(v => typeof v === "number"); return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null; };
   const acc = avg("acc"), wpm = avg("wpm"), flow = avg("flow"), variety = avg("variety");
-  const weak = acc != null && acc < 85 ? "Skips words" : wpm != null && wpm > 195 ? "Talks too fast" : flow != null && flow < 80 ? "Stalls mid-sentence" : variety != null && variety < 60 ? "Monotone" : wpm != null && wpm < 155 ? "Reads too slowly" : "";
+  const weak = acc != null && acc < 85 ? "Skips words" : wpm != null && wpm > PACE_HI ? "Talks too fast" : flow != null && flow < 80 ? "Stalls mid-sentence" : variety != null && variety < 60 ? "Monotone" : wpm != null && wpm < PACE_LO ? "Reads too slowly" : "";
   const l = lasts[0];
   return { passed: ids.filter(id => all[id] && all[id].pass).length, total: ids.length, tries: done.reduce((n, id) => n + (all[id].tries || 0), 0), acc, wpm, weak,
     last: { title: modTitle(l.id), score: l.overall || 0, pass: !!(all[l.id] && all[l.id].pass), at: l.at || "" } };
