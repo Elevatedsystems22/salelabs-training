@@ -1487,7 +1487,7 @@ const slides = [
         <h1>🎓 Step 19: College Education</h1>${img("gGkFgwe", "College Education")}
         <h2>Introduce and Explain the Benefit</h2>
         <div class="script-block"><p>"${line("Okay, the next slide discusses the importance of your children's college education. Can you see that?", "Okay, next I want to talk about the importance of your children's college education.")}</p>
-        <p>Most children rely on their parents to attend college, whether they help financially or by simply co-signing student loans. A college education can affect future generations of your family. ${line("As the slide shows, the", "The")} current average cost of a 2 to 6 year college education is between $25,000 and $116,000."</p></div>
+        <p>Most children rely on their parents to attend college, whether that means helping pay for it or simply co-signing student loans. A college education can affect future generations of your family. ${line("As the slide shows, the", "The")} current average cost of a 2- to 6-year college education is between $25,000 and $116,000."</p></div>
         <h2>Recap the Benefit</h2>${img("a4blatc", "College Education recap")}
         <div class="script-block"><p>"${line("You will see here that we've", "We've")} provided <span class="ph">$(amount)</span> of coverage for ${nm("kids")}."</p>
         <h3>Tie Down</h3><p>"It probably goes without saying how important that is, right?"</p><p class="instruction">*Get a verbal yes*</p><p>"Why is this benefit important to you?"</p></div>
@@ -1715,8 +1715,8 @@ function startClientScreen() {
    ===================================================================== */
 const CHILD_AD = `This policy also provides $1,000 for each child as well.`;
 const FL_CHIP = `Florida: children are covered for $2,000 each.`;
-const BANK_Q = `Ok. Now to qualify for our programs and rates with us, you would need to bank locally with a traditional bank or credit union… Who do you bank with?`;
-const ADP_BANK = `Along with your free benefits today you also have the same opportunities that {sponsor} did because they banked locally. Do you also bank with a credit union or traditional bank in your area?`;
+const BANK_Q = `OK. Now to qualify for our programs and rates with us, you would need to bank locally with a traditional bank or credit union… Who do you bank with?`;
+const ADP_BANK = `Along with your free benefits today, you also have the same opportunities that {sponsor} did because they banked locally. Do you also bank with a credit union or traditional bank in your area?`;
 const BANK_ASK = [{ label: "Has a local bank", go: "@close", set: { bank: true } }, { label: "No local bank", go: "@close", set: { bank: false } }];
 const MARRIED_ASK = (married, single) => [{ label: "Married", go: married, set: { married: true } }, { label: "Not married", go: single, set: { married: false } }];
 const SPOUSE_ASK = next => [{ label: "Spouse is home", go: next, set: { spouseHome: true } }, { label: "Spouse not home", go: next, set: { spouseHome: false } }];
@@ -1737,13 +1737,13 @@ const DIAL_LEADS = {
         nodes: {
             intro_new: { say: [`Hey, {client}! My name is {agent}. I'm reaching out because {sponsor} gifted you a $3,000 no-cost insurance policy through my company, Globe Life. They took advantage of this free coverage and figured you would too. This is at no cost to you; it's simply a gift from {sponsor} to you.`, `It's just my job to set it up for you. Are you married?`],
                 chips: ["Excited voice. You're delivering a gift."], ask: MARRIED_ASK("married", "kids_single") },
-            intro_aged: { say: [`Hey {client}! My name is {agent}, and I'm getting back to you about that no-cost life insurance your {rel}, {sponsor}, gave you a while back. I'm showing you never claimed yours, and the company has me circling back to make sure it gets set up for you.`, `It's pretty simple to knock out. Are you married?`],
+            intro_aged: { say: [`Hey, {client}! My name is {agent}, and I'm getting back to you about that no-cost life insurance your {rel}, {sponsor}, gave you a while back. I'm showing you never claimed yours, and the company has me circling back to make sure it gets set up for you.`, `It's pretty simple to knock out. Are you married?`],
                 chips: ["Own that it was a while ago. Unclaimed is your reason to call."], ask: MARRIED_ASK("married", "kids_single") },
-            married: { say: [`Ok great! This will cover your spouse for $3,000 as well.`, `Is your spouse there with you now?`], ask: SPOUSE_ASK("kids") },
+            married: { say: [`OK, great! This will cover your spouse for $3,000 as well.`, `Is your spouse there with you now?`], ask: SPOUSE_ASK("kids") },
             kids: { say: [`Perfect! Any kids under 18?`], ask: KIDS_ASK("kids_yes", "kids_no") },
             kids_single: { say: [`Any kids under 18?`], ask: KIDS_ASK("kids_yes", "kids_no") },
-            kids_yes: { say: [`Ok perfect! ${CHILD_AD}`, ADP_BANK], chips: [FL_CHIP], ask: BANK_ASK },
-            kids_no: { say: [`Ok, no worries. This will just cover you for $3,000.`, ADP_BANK], ask: BANK_ASK }
+            kids_yes: { say: [`OK, perfect! ${CHILD_AD}`, ADP_BANK], chips: [FL_CHIP], ask: BANK_ASK },
+            kids_no: { say: [`OK, no worries. This will just cover you for $3,000.`, ADP_BANK], ask: BANK_ASK }
         },
         rebuttals: {
             new: [
@@ -1775,12 +1775,12 @@ const DIAL_LEADS = {
         ],
         benefits: ["Free benefits for showing interest in the company", "Position it as congratulations on their application", "Free benefits first, then quotes"],
         nodes: {
-            intro_new: { say: [`Hey {client}, this is {agent} calling from Globe Life about an application you started online with us. Has anyone reached out to set up your free benefits yet?`], ask: [{ label: "Yes, someone did", go: "howlong" }, { label: "No", go: "looking" }] },
-            intro_aged: { say: [`Hey {client}, my name is {agent}, and I'm getting back to you about that life insurance request with Globe Life that you sent in a while ago.`, `Did someone set up your free benefits? It says on my end that you never got them, and the company has me circling back to make sure it gets set up for you.`], ask: [{ label: "Yes, someone did", go: "howlong" }, { label: "No", go: "looking" }] },
-            howlong: { say: [`Ok great! How long ago was it?`], ask: [{ label: "Less than a year", go: "recent" }, { label: "More than a year", go: "overyear" }] },
-            recent: { say: [`Ok perfect. Did they take care of everything for you? Is there anything I can do while we're on the phone?`], ask: [{ label: "They want help", go: "married_q" }, { label: "All set", go: "@end" }] },
-            overyear: { say: [`Ok, well since it's been over a year, we need to renew your no-cost benefits and also make sure you don't have any gaps in your coverage.`, `Are you married?`], ask: MARRIED_ASK("spouse", "kids") },
-            looking: { say: [`Perfect. Now, were you looking for coverage on yourself, your family, or someone else?`, `Ok great! The company wanted me to reach out to congratulate you first! Because of your interest in our company or products, they are giving you some free benefits. After we set up your free benefits, we can also look into any additional information or coverage you need.`, `It only takes a few minutes to get everything set up. Are you married?`],
+            intro_new: { say: [`Hey, {client}, this is {agent} calling from Globe Life about an application you started online with us. Has anyone reached out to set up your free benefits yet?`], ask: [{ label: "Yes, someone did", go: "howlong" }, { label: "No", go: "looking" }] },
+            intro_aged: { say: [`Hey, {client}, my name is {agent}, and I'm getting back to you about that life insurance request with Globe Life that you sent in a while ago.`, `Did someone set up your free benefits? It says on my end that you never got them, and the company has me circling back to make sure it gets set up for you.`], ask: [{ label: "Yes, someone did", go: "howlong" }, { label: "No", go: "looking" }] },
+            howlong: { say: [`OK, great! How long ago was it?`], ask: [{ label: "Less than a year", go: "recent" }, { label: "More than a year", go: "overyear" }] },
+            recent: { say: [`OK, perfect. Did they take care of everything for you? Is there anything I can do while we're on the phone?`], ask: [{ label: "They want help", go: "married_q" }, { label: "All set", go: "@end" }] },
+            overyear: { say: [`OK, well since it's been over a year, we need to renew your no-cost benefits and also make sure you don't have any gaps in your coverage.`, `Are you married?`], ask: MARRIED_ASK("spouse", "kids") },
+            looking: { say: [`Perfect. Now, were you looking for coverage on yourself, your family, or someone else?`, `OK, great! The company wanted me to reach out to congratulate you first! Because of your interest in our company or products, they are giving you some free benefits. After we set up your free benefits, we can also look into any additional information or coverage you need.`, `It only takes a few minutes to get everything set up. Are you married?`],
                 chips: ["Wait for their answer after the first line."], ask: MARRIED_ASK("spouse", "kids") },
             married_q: { say: [`Are you married?`], ask: MARRIED_ASK("spouse", "kids") },
             spouse: { say: [`Is your spouse there with you as well?`], ask: SPOUSE_ASK("kids") },
@@ -1788,8 +1788,8 @@ const DIAL_LEADS = {
             bank: { say: [BANK_Q], ask: BANK_ASK }
         },
         rebuttals: { all: [
-            ["“I don't know what you're talking about.”", `I can't tell you how many times I get this. That was your address, right? Ok, so you probably started this request at some point, either scrolling or just doing some research, and didn't give it a second thought… Either way, the only reason I'm reaching out is that you never claimed the no-cost insurance policy you're entitled to for simply showing interest in our company, and it's my job to set it up for you. It's pretty simple and we can knock this out really quick. Are you home now?`, "Verify the address first. It kills the skepticism."],
-            ["“I'm just looking for quotes.”", `Ok, so to get you what you're looking for, I'll need to get your no-cost insurance set up first, and then I can generate those quotes and see what you qualify for. That way, whether or not we can cover you or meet your budget, you didn't waste your time…. So, to get started, let's verify the spelling of your first name.`, "Verify the name on the lead."],
+            ["“I don't know what you're talking about.”", `I can't tell you how many times I get this. That was your address, right? OK, so you probably started this request at some point, either scrolling or just doing some research, and didn't give it a second thought… Either way, the only reason I'm reaching out is that you never claimed the no-cost insurance policy you're entitled to for simply showing interest in our company, and it's my job to set it up for you. It's pretty simple and we can knock this out really quick. Are you home now?`, "Verify the address first. It kills the skepticism."],
+            ["“I'm just looking for quotes.”", `OK, so to get you what you're looking for, I'll need to get your no-cost insurance set up first, and then I can generate those quotes and see what you qualify for. That way, whether or not we can cover you or meet your budget, you didn't waste your time…. So, to get started, let's verify the spelling of your first name.`, "Verify the name on the lead."],
             ["“I already got it taken care of.”", `Great! So which one of our no-cost insurance benefits did you get set up with us?`],
             ["“I can't talk right now.”", `Makes sense. That's actually why I'm calling: to get a good time to get this knocked out with you. What time are you and your spouse home from work… later this evening or tomorrow?`, "Find out their after-work routine."]
         ] }
@@ -1806,7 +1806,7 @@ const DIAL_LEADS = {
         ],
         benefits: ["$3,000 for the member (accidental)", "$3,000 for the spouse (accidental)", "$1,000 for each child under 18 ($2,000 in Florida)", "No medical exam", "Coverage starts immediately"],
         nodes: {
-            intro: { say: [`Hey {client}, my name is {agent}. I'm reaching out because you had some coverage with our parent company, Globe Life.`, `I'm not calling to collect any premiums or anything. In fact, I'm calling because the company is giving you some no-cost coverage for being a former policyholder. This will give you some protection until everything is situated.`, `Was the coverage too expensive, or did you happen to change banks?`],
+            intro: { say: [`Hey, {client}, my name is {agent}. I'm reaching out because you had some coverage with our parent company, Globe Life.`, `I'm not calling to collect any premiums or anything. In fact, I'm calling because the company is giving you some no-cost coverage for being a former policyholder. This will give you some protection until everything is situated.`, `Was the coverage too expensive, or did you happen to change banks?`],
                 ask: [{ label: "Too expensive", go: "r_expensive" }, { label: "Changed banks", go: "r_banks" }, { label: "Found cheaper insurance", go: "r_cheaper" }, { label: "Didn't have a policy", go: "r_nopolicy" }] },
             r_expensive: { say: [`I completely understand. It can be pretty expensive, especially if you have too much or the wrong coverage. The good news is that the company is giving you some free benefits at no cost!`, `Are you married?`], chips: ["Note it: “too expensive” usually comes back at the close as “I can't afford it.”"], ask: MARRIED_ASK("spouse", "kids") },
             r_banks: { say: [`I gotcha! That happens all the time. The good news is that the company is giving you some free benefits at no cost!`, `Are you married?`], ask: MARRIED_ASK("spouse", "kids") },
@@ -1826,7 +1826,7 @@ const DIAL_LEADS = {
     },
     policy: {
         name: "Policy Owner", tool: "pos", versions: false,
-        about: "A current Globe Life - Liberty National policyholder. You're calling to service the policy and renew the free benefits they get every year.",
+        about: "A current Globe Life Liberty National policyholder. You're calling to service the policy and renew the free benefits they get every year.",
         tips: [
             "Position the call as an important policy verification.",
             "Stress that correct records mean a claim gets paid quickly to the right person.",
@@ -1835,10 +1835,10 @@ const DIAL_LEADS = {
         ],
         benefits: ["Annual no-cost Accidental Death benefit renewal", "Free policy review and beneficiary update", "Coverage gap check"],
         nodes: {
-            intro: { say: [`Hey {client}, this is {agent} with your insurance company, Globe Life - Liberty National.`, `I was calling to see when the last time was that you spoke with someone about your policies? We want to make sure that if a claim were made, everything on the account is correct and it's received quickly by the right person.`],
+            intro: { say: [`Hey, {client}, this is {agent} with your insurance company, Globe Life Liberty National.`, `I was calling to see when the last time was that you spoke with someone about your policies. We want to make sure that if a claim were made, everything on the account is correct and it's received quickly by the right person.`],
                 ask: [{ label: "Over a year", go: "overyear" }, { label: "Less than a year", go: "recent" }] },
-            overyear: { say: [`Ok, well I'm glad I called. As a policyholder, you're entitled to some free benefits every year. Since it's been over a year, we need to renew those free benefits along with checking over everything.`], chips: ["Verify their address and beneficiary on file."], ask: [{ label: "Continue", go: "@close" }] },
-            recent: { say: [`Ok, awesome. Glad someone has reached out already. Did they happen to renew the no-cost benefits you're entitled to as a policyholder while they were there?`], ask: [{ label: "Yes, renewed", go: "renewed" }, { label: "No, needs renewal", go: "renew" }] },
+            overyear: { say: [`OK, well I'm glad I called. As a policyholder, you're entitled to some free benefits every year. Since it's been over a year, we need to renew those free benefits along with checking over everything.`], chips: ["Verify their address and beneficiary on file."], ask: [{ label: "Continue", go: "@close" }] },
+            recent: { say: [`OK, awesome. Glad someone has reached out already. Did they happen to renew the no-cost benefits you're entitled to as a policyholder while they were there?`], ask: [{ label: "Yes, renewed", go: "renewed" }, { label: "No, needs renewal", go: "renew" }] },
             renewed: { say: [`Perfect! Just to make sure everything is still current, have there been any changes in your family situation, address, or beneficiary information since your last review?`], ask: [{ label: "Continue", go: "@close" }] },
             renew: { say: [`No problem, that's exactly why I'm calling. Let's get those benefits renewed for you and make sure everything else is up to date. This will only take a few minutes.`], ask: [{ label: "Continue", go: "@close" }] }
         },
@@ -1853,13 +1853,13 @@ const DIAL_LEADS = {
 };
 /* Shared ending for every lead: start a Now presentation, or book the appointment. */
 const DIAL_SHARED = {
-    now: { say: [`Ok great! Give me one second for my computer to catch up.`], chips: ["Start the presentation and go straight into rapport (F.O.R.M.)."] },
+    now: { say: [`OK, great! Give me one second for my computer to catch up.`], chips: ["Start the presentation and go straight into rapport (F.O.R.M.)."] },
     book_time: { say: [`What time will you be home later today for me to give you a call back?`], chips: ["Give the 2 closest options.", "Ask about their evening routine. It builds rapport."], input: { key: "time", label: "Appointment day and time", ph: "e.g. Today 6:30 pm" } },
     book_spouse: { say: [`Will your spouse be home as well?`], chips: ["Book a time when both will be home."] },
     book_email: { say: [`What's a good email address for you?`], chips: ["Have them spell it."], input: { key: "email", label: "Email", ph: "name@example.com" } },
-    book_confirm: { say: [`Ok, {client}, if I'm booking an appointment with you, then I'm telling another family I'm not available at that time. Are you sure this will be a good time for you?`] },
-    book_bye: { say: [`Ok, I'll see you {time}. Have a great day!`] },
-    end: { say: [`Ok, well like I said, my name is {agent}. If you ever need anything, feel free to call. Hope you have a great day!`] }
+    book_confirm: { say: [`OK, {client}, if I'm booking an appointment with you, then I'm telling another family I'm not available at that time. Are you sure this will be a good time for you?`] },
+    book_bye: { say: [`OK, I'll see you {time}. Have a great day!`] },
+    end: { say: [`OK, well like I said, my name is {agent}. If you ever need anything, feel free to call. Hope you have a great day!`] }
 };
 if (/netlify\.app$|salelabs\.site$/.test(location.hostname)) document.documentElement.classList.add("nb-safe");
 

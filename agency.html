@@ -116,7 +116,7 @@ footer { padding: 30px 0 50px; color: var(--muted); font-size: 13px; }
     <div class="card" id="buyCard" style="scroll-margin-top:90px">
       <div class="who" role="group" aria-label="Who's buying"><button type="button" data-who="owner" aria-pressed="true">I run an agency</button><button type="button" data-who="agent" aria-pressed="false">I'm an agent</button></div>
       <div class="price"><b id="seatPrice">$75</b><span id="priceNote">per agent, one time</span></div>
-      <p class="small" id="buyIntro">Each seat is one agent's full training. Buy what you need now and add seats anytime from your manager view.</p>
+      <p class="small" id="buyIntro">Each seat is one agent's full training. Buy what you need now and add seats any time from your manager view.</p>
       <form id="f" novalidate>
         <div id="agencyRow"><label for="agencyName">Agency name</label><input id="agencyName" autocomplete="organization" required></div>
         <div class="row2">
@@ -214,7 +214,7 @@ footer { padding: 30px 0 50px; color: var(--muted); font-size: 13px; }
     const agent = w === "agent";
     $("agencyRow").hidden = agent; $("seatsRow").hidden = agent;
     $("priceNote").textContent = agent ? "for your own seat, one time" : "per agent, one time";
-    $("buyIntro").textContent = agent ? "Your full 6-day training with 15 days of access: lessons, AI practice calls and both certification exams. No agency needed." : "Each seat is one agent's full training. Buy what you need now and add seats anytime from your manager view.";
+    $("buyIntro").textContent = agent ? "Your full 6-day training with 15 days of access: lessons, AI practice calls and both certification exams. No agency needed." : "Each seat is one agent's full training. Buy what you need now and add seats any time from your manager view.";
     $("emailLabel").textContent = agent ? "Email" : "Email (your sign-in)";
     $("afterNote").textContent = agent ? "You'll pay on Stripe's secure page. Your personal training link arrives by text and email right after." : "You'll pay on Stripe's secure page. Your sign-in link and temporary password arrive by text and email right after.";
     if (typeof upd === "function") upd(); };
