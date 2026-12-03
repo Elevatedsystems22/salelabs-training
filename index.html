@@ -3309,9 +3309,8 @@ function render() {
 }
 
 function signInView() {
-  if (inviteState.loading) return `<div class="page"><img class="sl-hero sl-brand" src="/img/brand/salelabs-logo-black.svg" alt="SaleLabs by Elevated Systems" width="260" height="65"><h1>Opening your invite…</h1></div>`;
+  if (inviteState.loading) return `<div class="page"><h1>Opening your invite…</h1></div>`;
   return `<div class="page">${inviteState.error ? `<div class="warn" role="alert"><b>Invite link problem</b>${esc(inviteState.error)}</div>` : ""}
-    <img class="sl-hero sl-brand" src="/img/brand/salelabs-logo-black.svg" alt="SaleLabs by Elevated Systems" width="260" height="65">
     <div class="eyebrow">Welcome</div>
     <h1>Learn to sell virtually, then prove it live.</h1>
     <p class="lead">${MODULES.length} short modules take you from your first phone call to the close: dialing each lead type, phone rebuttals, booking the appointment, then the full presentation by phone or Zoom. Pass each quiz at ${PASS_QUIZ}% to unlock the next. To get certified, you pass two live calls with an AI family that pushes back with real objections: one Telesales and one Zoom.</p>
