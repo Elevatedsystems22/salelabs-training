@@ -1363,8 +1363,8 @@ const slides = [
             <p>The client must buy you first, the company second, and then the products. It cannot go in any other order.</p>
         </div>
         <h3>💡 The F.O.R.M. Method</h3>
-        <p><strong>👨‍👩‍👧‍👦 Family:</strong> So, are you from this area? Does your family live nearby? What family do you have in this area?</p><p class="instruction">These are potential referral sources to collect later.</p>
-        <p><strong>💼 Occupation:</strong> How long have you been at your job? What exactly do you do there?</p><p class="instruction">People like to talk about their work. Show genuine interest.</p>
+        <p><strong>👨‍👩‍👧‍👦 Family:</strong> So, are you from this area? <em>(wait for the answer)</em> Does your family live nearby? <em>(wait)</em> What family do you have in this area?</p><p class="instruction">One question at a time. These are potential referral sources to collect later.</p>
+        <p><strong>💼 Occupation:</strong> How long have you been at your job? <em>(wait for the answer)</em> What exactly do you do there?</p><p class="instruction">People like to talk about their work. Show genuine interest.</p>
         <p><strong>🎯 Recreation:</strong> What do you do for fun?</p><p class="instruction">Discover hobbies for common ground and referral sources.</p>
         <p><strong>🤝 Me:</strong> Share commonalities like living in the same area, knowing the same people, or similar hobbies.</p><p class="instruction">Don't dominate the conversation. Share briefly, then hand it back.</p>
         <div class="script-block"><p><strong>⚠️ Remember:</strong> Don't make it an interrogation. Follow F.O.R.M. naturally.</p></div>` },
@@ -1877,8 +1877,11 @@ let cmSize = +(lsGet("glp_cm_size") || 30);
 
 /* Step 2 has its own beats: the F.O.R.M. questions. */
 slides[2].beats = () => [
-    { label: "Rapport · Family", say: `"So, are you from this area? Does your family live nearby? What family do you have around here?"`, chips: ["Spend 8 to 10 minutes on rapport before you start. Watch the clock up top.", "Every name is a future referral. Press N to jot it down."] },
-    { label: "Rapport · Occupation", say: `"How long have you been at your job? What exactly do you do there?"`, chips: ["People like to talk about their work. Show real interest."] },
+    { label: "Rapport · Family 1 of 3", say: `"So, are you from this area?"`, chips: ["Ask one question, then wait for the answer. React to what they say before the next one.", "Spend 8 to 10 minutes on rapport before you start. Watch the clock up top."] },
+    { label: "Rapport · Family 2 of 3", say: `"Does your family live nearby?"`, chips: ["Wait for the answer."] },
+    { label: "Rapport · Family 3 of 3", say: `"What family do you have around here?"`, chips: ["Every name is a future referral. Press N to jot it down."] },
+    { label: "Rapport · Occupation 1 of 2", say: `"How long have you been at your job?"`, chips: ["Wait for the answer."] },
+    { label: "Rapport · Occupation 2 of 2", say: `"What exactly do you do there?"`, chips: ["People like to talk about their work. Show real interest."] },
     { label: "Rapport · Recreation", say: `"What do you do for fun?"`, chips: ["Listen for hobbies you share."] },
     { label: "Rapport · Me", say: `Share something you have in common: the same area, people you both know, a similar hobby.`, chips: ["Share briefly, then hand it back to them.", tele() ? "On the phone: smile while you talk and react to what they say." : "Don't share your screen yet."] }
 ];
