@@ -3056,6 +3056,7 @@ function sttAudioCtx() {
 }
 // Safari only lets audio start after a tap or key press, so wake the audio engine on the first one.
 ["pointerdown", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, () => { try { sttAudioCtx(); } catch (e) {} }, { capture: true, passive: true }));
+const STT_KEYTERMS = ["Globe Life", "Liberty National", "Globe Life Liberty National Division", "Accidental Death", "no-cost", "beneficiary", "final expense", "final expenses", "Whole Life", "Term Life", "Income Protection", "Mortgage Protection", "Make Tomorrow Better", "child safe kit", "policyholders", "premium", "underwriting", "credit union", "Customer and State Entry", "Pre-Submit", "ADP", "Policy Owner", "Globe Lapsed", "referral", "F.O.R.M.", "Texas Rangers", "Dallas Cowboys", "Los Angeles Lakers", "Atlanta Braves", "Tasha", "Marcus", "Jaylen", "Danielle", "Aubree", "Earl", "Linda", "Ray", "Angie", "Travis", "Johnson", "Whitaker", "Delgado", "Boone", "Brooks", "Mobile", "Daphne", "Fairhope", "Saraland", "Prichard", "Theodore", "Dauphin Island", "Pensacola", "Ingalls", "AM/NS Calvert"]; // words agents say a lot; ElevenLabs listens harder for them (max 100 terms, 1,000 characters)
 function elevenDict() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.WebSocket || !(window.AudioContext || window.webkitAudioContext)) return null;
   const cbs = { partial: [], final: [], state: [] };
@@ -3094,6 +3095,7 @@ function elevenDict() {
   const connect = async () => {
     const my = ++gen, tk = await getToken(); if (my !== gen || !want) return;
     const q = new URLSearchParams({ model_id: tk.model, token: tk.token, audio_format: "pcm_16000", language_code: "en", commit_strategy: "vad", vad_silence_threshold_secs: "0.7" });
+    STT_KEYTERMS.forEach(t => q.append("keyterms", t));
     await new Promise((res, rej) => {
       const w = new WebSocket("wss://api.elevenlabs.io/v1/speech-to-text/realtime?" + q.toString()); ws = w; let opened = false;
       const to = setTimeout(() => { if (!opened) { try { w.close(); } catch (e) {} rej(Object.assign(new Error("timeout"), { code: "network" })); } }, 8000);
