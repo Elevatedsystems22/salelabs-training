@@ -1808,7 +1808,7 @@ function roleplayView(id) {
       ${leads.length > 1 ? `<div class="row"><span class="small"><b>Lead type:</b></span>${leads.map(k => `<button class="chip ${r.lead === k ? "on" : ""}" data-rplead="${k}" type="button" aria-pressed="${r.lead === k}">${esc(RP_LEADS[k].name)}</button>`).join("")}</div>` : `<p><b>Lead type:</b> ${esc(RP_LEADS[r.lead].name)}</p>`}
       ${rpWantsType(id) ? `<div class="row"><span class="small"><b>${pres ? "Call type" : "They"}:</b></span>${(pres ? [["appointment", "Appointment"], ["now", "Now presentation"]] : [["book", "Book the appointment"], ["now", "Start now"]]).map(([k, l]) => `<button class="chip ${(r.type === k || (!pres && k === "book" && r.type === "appointment")) ? "on" : ""}" data-rptype="${k === "book" ? "appointment" : k}" type="button">${l}</button>`).join("")}</div>` : ""}
       <p class="small">You'll be talking to <b>${esc(RP_LEADS[r.lead].family)}</b>. This run covers: ${plan.segs.map((s, k) => k === plan.segs.length - 1 ? `<b>${esc(s)} (new)</b>` : esc(s)).join(" → ")}. That's ${agentN} lines for you to read.</p>
-      ${dictApi ? "" : `<div class="warn"><b>Your browser can't hear you</b>Role-plays need the microphone. Use Chrome on a computer or an Android phone.</div>`}
+      ${dictApi ? "" : `<div class="warn"><b>Your browser can't hear you</b>Role-plays need the microphone. Try another browser, like Chrome, Safari or Edge.</div>`}
       <p class="small">🎧 Headphones help: the lead's voice won't get picked up as yours.</p>
       <div class="row"><button class="btn" id="rplStart" type="button" ${dictApi ? "" : "disabled"}>Start the role-play</button><button class="btn secondary" data-go="module" data-id="${id}" type="button">Back to the lesson</button><button class="linkbtn" data-go="mictest" type="button">Test your mic</button></div></div>`;
   } else if (r.phase === "run") {
@@ -1981,7 +1981,7 @@ function objDrillView(id) {
     if (!lesson) h += `<div class="card"><h2>Pick your drill</h2><div class="row"><span class="small"><b>Type:</b></span>${[["phone", "Phone objections"], ["pres", "Presentation objections"]].map(([k, l]) => `<button class="chip ${cfg.track === k ? "on" : ""}" data-odtrack="${k}" type="button" aria-pressed="${cfg.track === k}">${l}</button>`).join("")}</div>
       ${cfg.track === "phone" ? `<div class="row"><span class="small"><b>Lead type:</b></span>${[["all", "All"]].concat(RP_LEAD_ORDER.map(k => [k, RP_LEADS[k].name])).map(([k, l]) => `<button class="chip ${r.lead === k ? "on" : ""}" data-odlead="${k}" type="button" aria-pressed="${r.lead === k}">${l}</button>`).join("")}</div>` : ""}</div>`;
     h += `<div class="card"><h2>${lesson ? "Objections in this drill" : "Your objections"}</h2><div class="od-grid">${pool.map(o => { const b = mast[o.id]; return `<div class="od-chip ${b == null ? "" : b >= OBJ_PASS ? "good" : "low"}"><span>${esc(o.obj)}</span><b>${b == null ? "–" : b}</b></div>`; }).join("")}</div>
-      ${dictApi ? "" : `<div class="warn"><b>Your browser can't hear you</b>Objection drills need the microphone. Use Chrome on a computer or an Android phone.</div>`}
+      ${dictApi ? "" : `<div class="warn"><b>Your browser can't hear you</b>Objection drills need the microphone. Try another browser, like Chrome, Safari or Edge.</div>`}
       <div class="row"><button class="btn" id="odStart" type="button" ${dictApi ? "" : "disabled"}>Start</button>${lesson ? `<button class="btn secondary" data-go="module" data-id="${id}" type="button">Back to the lesson</button>` : ""}</div></div>`;
   } else if (r.phase === "rep" || r.phase === "grading" || r.phase === "review") {
     const rep = r.reps[r.k], L = RP_LEADS[rep.leadKey], g = rep.grade;
@@ -3011,6 +3011,117 @@ function webSpeechDict() {
   };
 }
 
+/* Speech-to-text that works in every browser (Chrome, Safari, Edge, Firefox, iPhone, iPad): the mic is recorded here,
+   turned into 16 kHz audio and streamed to ElevenLabs Scribe with a single-use pass from /api/stt/token (the API key
+   stays in Netlify). Words come back as "partial" (still changing) and "committed" (final) text. If ElevenLabs isn't
+   set up or can't be reached, Chrome and Edge fall back to their built-in recognition. Same start/stop/onPartial/onFinal/
+   onState shape as webSpeechDict, so the calls, role-plays, drills and mic test don't care which one is running. */
+let sttCtx = null;
+function sttAudioCtx() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  if (!sttCtx || sttCtx.state === "closed") sttCtx = new AC();
+  if (sttCtx.state === "suspended") sttCtx.resume().catch(() => {});
+  return sttCtx;
+}
+// Safari only lets audio start after a tap or key press, so wake the audio engine on the first one.
+["pointerdown", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, () => { try { sttAudioCtx(); } catch (e) {} }, { capture: true, passive: true }));
+function elevenDict() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.WebSocket || !(window.AudioContext || window.webkitAudioContext)) return null;
+  const cbs = { partial: [], final: [], state: [] };
+  const emit = (k, v) => cbs[k].forEach(f => { try { f(v); } catch (e) {} });
+  let want = false, ws = null, stream = null, src = null, proc = null, pending = "", fails = 0, retryTimer = null, troubled = false, nextTok = null, gen = 0;
+  const getToken = async () => {
+    if (nextTok && Date.now() - nextTok.at < 10 * 60 * 1000) { const t = nextTok; nextTok = null; return t; }
+    nextTok = null;
+    const r = await fetch("/api/stt/token", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok || !j.token) { const er = new Error(j.reason || "unavailable"); er.code = "stt_unavailable"; throw er; }
+    return { token: j.token, model: j.model || "scribe_v3_live", at: Date.now() };
+  };
+  const prefetch = () => { if (!nextTok) getToken().then(t => { nextTok = t; }).catch(() => {}); };
+  const flush = () => { const t = pending.trim(); pending = ""; if (t) emit("final", { text: t }); };
+  const b64 = i16 => { const u8 = new Uint8Array(i16.buffer); let bin = ""; for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(bin); };
+  const toPcm16k = (f32, rate) => {
+    const ratio = rate / 16000, n = Math.floor(f32.length / ratio), out = new Int16Array(n);
+    for (let i = 0; i < n; i++) { const a = Math.floor(i * ratio), b = Math.min(f32.length, Math.floor((i + 1) * ratio)); let sum = 0; for (let k = a; k < b; k++) sum += f32[k]; const v = Math.max(-1, Math.min(1, sum / Math.max(1, b - a))); out[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
+    return out;
+  };
+  const releaseMic = () => { try { proc && proc.disconnect(); src && src.disconnect(); } catch (e) {} try { stream && stream.getTracks().forEach(t => t.stop()); } catch (e) {} proc = src = stream = null; };
+  const closeSocket = () => { const w = ws; ws = null; if (!w) return; w.onclose = w.onerror = w.onmessage = null; try { if (w.readyState === 1) w.send(JSON.stringify({ message_type: "input_audio_chunk", audio_base_64: "", commit: true })); } catch (e) {} setTimeout(() => { try { w.close(); } catch (e) {} }, 400); };
+  const openMic = async () => {
+    if (stream && stream.getAudioTracks().some(t => t.readyState === "live")) return;
+    releaseMic();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const ctx = sttAudioCtx(); if (ctx.state === "suspended") { try { await ctx.resume(); } catch (e) {} }
+    src = ctx.createMediaStreamSource(stream); proc = ctx.createScriptProcessor(4096, 1, 1);
+    proc.onaudioprocess = e => { if (!ws || ws.readyState !== 1) return; try { ws.send(JSON.stringify({ message_type: "input_audio_chunk", audio_base_64: b64(toPcm16k(e.inputBuffer.getChannelData(0), ctx.sampleRate)) })); } catch (err) {} };
+    src.connect(proc); proc.connect(ctx.destination); // ScriptProcessor only runs while connected; it outputs silence
+    stream.getAudioTracks().forEach(t => t.addEventListener("ended", () => { if (want) { troubled = true; emit("state", { state: "trouble", reason: "no_mic" }); } }));
+  };
+  const connect = async () => {
+    const my = ++gen, tk = await getToken(); if (my !== gen || !want) return;
+    const q = new URLSearchParams({ model_id: tk.model, token: tk.token, audio_format: "pcm_16000", language_code: "en", commit_strategy: "vad", vad_silence_threshold_secs: "0.7", enable_logging: "false" });
+    await new Promise((res, rej) => {
+      const w = new WebSocket("wss://api.elevenlabs.io/v1/speech-to-text/realtime?" + q.toString()); ws = w; let opened = false;
+      const to = setTimeout(() => { if (!opened) { try { w.close(); } catch (e) {} rej(Object.assign(new Error("timeout"), { code: "network" })); } }, 8000);
+      w.onopen = () => { opened = true; clearTimeout(to); MIC.lastStartAt = Date.now(); fails = 0; if (troubled) troubled = false; emit("state", { state: "listening", reason: "ok" }); prefetch(); res(); };
+      w.onmessage = ev => {
+        let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        const t = m.message_type || "";
+        if (t === "partial_transcript") { MIC.lastResultAt = Date.now(); pending = String(m.text || ""); if (pending.trim()) emit("partial", { text: pending.trim() }); }
+        else if (t === "committed_transcript") { MIC.lastResultAt = Date.now(); pending = ""; const x = String(m.text || "").trim(); if (x) emit("final", { text: x }); }
+        else if (/error|exceeded|limited|overflow|exhausted/i.test(t)) { MIC.errors++; MIC.lastError = t + (m.error ? ": " + m.error : ""); }
+      };
+      w.onerror = () => { MIC.errors++; MIC.lastError = MIC.lastError || "socket_error"; };
+      w.onclose = ev => {
+        clearTimeout(to); if (ws === w) ws = null; flush();
+        if (!opened) { rej(Object.assign(new Error("closed " + ev.code), { code: ev.code === 1008 ? "stt_unavailable" : "network" })); return; }
+        if (!want) { emit("state", { state: "idle" }); return; }
+        // Dropped mid-call (network blip, session limit, long silence): reconnect with a fresh pass.
+        fails++; MIC.restarts++;
+        if (fails > 1) { troubled = true; emit("state", { state: "trouble", reason: "network" }); }
+        clearTimeout(retryTimer);
+        if (fails > 6) { want = false; releaseMic(); emit("state", { state: "idle", reason: "lost" }); return; }
+        retryTimer = setTimeout(() => { if (want) connect().catch(() => { if (want && ws === null) w.onclose && w.onclose({ code: 0 }); }); }, Math.min(4000, 250 * fails));
+      };
+    });
+  };
+  return {
+    engine: "elevenlabs",
+    async start() {
+      clearTimeout(retryTimer); want = true; fails = 0; pending = "";
+      try { await openMic(); }
+      catch (e) { want = false; const er = new Error("denied"); er.code = (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) ? "not_granted" : "no_mic"; emit("state", { state: "idle", reason: er.code }); throw er; }
+      if (ws && ws.readyState <= 1) return;
+      try { await connect(); }
+      catch (e) { want = false; releaseMic(); throw e; }
+    },
+    stop() { want = false; gen++; clearTimeout(retryTimer); flush(); closeSocket(); releaseMic(); emit("state", { state: "idle" }); return Promise.resolve(); },
+    onPartial(f) { cbs.partial.push(f); }, onFinal(f) { cbs.final.push(f); }, onState(f) { cbs.state.push(f); }
+  };
+}
+/* Uses ElevenLabs when it's set up, otherwise (or if it can't connect) Chrome/Edge's built-in recognition. */
+function hybridDict() {
+  const el = elevenDict(), ws = webSpeechDict();
+  if (!el) return ws; if (!ws) return el;
+  const cbs = { partial: [], final: [], state: [] };
+  let active = el, elOff = false;
+  for (const d of [el, ws]) for (const k of ["partial", "final", "state"]) d["on" + k[0].toUpperCase() + k.slice(1)](v => { if (d === active) cbs[k].forEach(f => { try { f(v); } catch (e) {} }); });
+  return {
+    get engine() { return active === el ? "elevenlabs" : "browser"; },
+    async start() {
+      if (!elOff) {
+        active = el;
+        try { return await el.start(); }
+        catch (e) { if (e && (e.code === "not_granted" || e.code === "no_mic")) throw e; if (e && e.code === "stt_unavailable") elOff = true; }
+      }
+      active = ws; return ws.start();
+    },
+    stop() { return active.stop(); },
+    onPartial(f) { cbs.partial.push(f); }, onFinal(f) { cbs.final.push(f); }, onState(f) { cbs.state.push(f); }
+  };
+}
+
 /* =========================================================
    VIDEO FAMILIES (Anam). Fill in an avatar and voice for each person,
    or pick them on the casting page: add #cast to the course address.
@@ -3249,7 +3360,7 @@ function bindCast() {
 
 async function initCaps() {
   if (!window.claude || typeof window.claude.use !== "function") {
-    if (/^https?:$/.test(location.protocol)) { SITE_MODE = true; sampleFn = siteSample(); dictApi = webSpeechDict(); wireDict(); }
+    if (/^https?:$/.test(location.protocol)) { SITE_MODE = true; sampleFn = siteSample(); dictApi = hybridDict(); wireDict(); }
     render(); return;
   }
   try { sampleFn = await window.claude.use("sample"); } catch (e) { sampleFn = null; }
@@ -3264,7 +3375,7 @@ const MIC_MSG = {
   no_mic: "We can't reach your microphone. Check that your headset is plugged in, and close other apps that use the mic, like Zoom or Teams.",
   network: "Speech recognition lost its connection for a moment. Reconnecting… If this keeps happening, check your internet or VPN.",
   lost: "We stopped hearing your microphone.",
-  not_granted: "Chrome is blocking your microphone. Click the icon at the left of the address bar, set Microphone to Allow, then reload."
+  not_granted: "Your browser is blocking the microphone. Click the icon at the left of the address bar (in Safari: Safari → Settings for This Website), set Microphone to Allow, then reload."
 };
 let micWarnTimer = null;
 function micWarn(state, reason) {
@@ -5981,7 +6092,7 @@ function supportView() {
       ${supportUi.err ? `<p class="small" role="alert" style="margin-top:10px;color:var(--bad, #b42318)">${esc(supportUi.err)}</p>` : ""}
       <p class="small" style="margin-top:14px">We also send a few details that help us fix it: your browser, your device and any microphone errors. Nothing from your calls is included.</p>
     </div>
-    ${guess === "mic" ? `<div class="card"><h2>Mic trouble?</h2><p class="small">Try <button class="linkbtn" data-go="mictest" type="button">Test your mic</button> first. It shows which mic Chrome is using and lists the most common fixes.</p></div>` : ""}
+    ${guess === "mic" ? `<div class="card"><h2>Mic trouble?</h2><p class="small">Try <button class="linkbtn" data-go="mictest" type="button">Test your mic</button> first. It shows which mic your browser is using and lists the most common fixes.</p></div>` : ""}
   </div>`;
 }
 async function supportSend() {
@@ -5998,7 +6109,7 @@ async function supportSend() {
   render();
   if (!supportUi.done) { const ta = $("#supText"); if (ta) ta.value = text; }
 }
-/* Test your mic: shows which mic Chrome is using, a live sound meter, and what the speech recognition hears. */
+/* Test your mic: shows which mic the browser is using, a live sound meter, and what the speech recognition hears. */
 let mt = null;
 function micTestView() {
   return `<div class="page"><div class="eyebrow">Before your calls</div><h1>Test your mic</h1>
@@ -6010,12 +6121,12 @@ function micTestView() {
       <h2 style="margin-top:18px">What we hear</h2><div class="mt-words" id="mtWords">${mt && mt.words ? esc(mt.words) : '<span class="small">Your words show up here.</span>'}</div>
       <p class="small" id="mtVerdict" role="status"></p></div>
     <div class="card"><h2>If it's not working</h2><ul class="mt-tips">
-      <li><b>Use Google Chrome</b> on a computer. Safari and Firefox don't support the practice calls.${callBrowser() ? ` <button class="linkbtn" type="button" data-go="browser">How to switch to Chrome</button>` : ""}</li>
+      ${STT_OK === false ? `<li><b>Use Google Chrome</b> on a computer. Safari and Firefox don't support the practice calls.${callBrowser() ? ` <button class="linkbtn" type="button" data-go="browser">How to switch to Chrome</button>` : ""}</li>` : `<li><b>Any browser works:</b> Chrome, Safari, Edge or Firefox, on a computer, iPhone or iPad. A computer with a headset works best.</li>`}
       <li><b>Use a wired or USB headset</b> if you can. Bluetooth headsets (like AirPods) often drop out or switch to a low-quality mic during calls.</li>
       <li><b>Wrong mic?</b> If the name above isn't your headset, change your computer's default mic: on Windows, Settings → System → Sound → Input. On a Mac, System Settings → Sound → Input. Then reload this page.</li>
-      <li><b>Close other apps that use the mic,</b> like Zoom, Teams or another Chrome tab with a call open.</li>
-      <li><b>Allow the mic:</b> click the icon at the left of the address bar and set Microphone to Allow.</li>
-      <li><b>On a work laptop or VPN?</b> Speech recognition runs through Google. If words keep cutting out, try without the VPN or on another network.</li>
+      <li><b>Close other apps that use the mic,</b> like Zoom, Teams or another browser tab with a call open.</li>
+      <li><b>Allow the mic:</b> click the icon at the left of the address bar and set Microphone to Allow. In Safari, open Safari → Settings for This Website → Microphone → Allow.</li>
+      <li><b>On a work laptop or VPN?</b> If words keep cutting out, try without the VPN or on another network.</li>
     </ul><p class="small" style="margin-top:12px">Still not working? <button class="linkbtn" data-go="support" type="button">Report a problem</button> and we'll help.</p></div></div>`;
 }
 async function micTestStart() {
@@ -6123,7 +6234,9 @@ function callBrowser() {
   return "";
 }
 let browserRetry = null, browserFrom = null;
-function needChrome(retry) { if (callBrowserOk || !callBrowser()) return false; browserRetry = retry; browserFrom = view; view = { name: "browser" }; render(); return true; }
+let STT_OK = null; // live transcription (ElevenLabs) set up? null until we know
+if (/^https?:$/.test(location.protocol)) fetch("/api/stt/status").then(r => r.json()).then(j => { STT_OK = !!j.ok; }).catch(() => { STT_OK = false; });
+function needChrome(retry) { if (STT_OK !== false || callBrowserOk || !callBrowser()) return false; browserRetry = retry; browserFrom = view; view = { name: "browser" }; render(); return true; }
 function browserView() {
   const b = callBrowser(), link = myCourseLink(), phone = /iPhone or iPad/.test(b);
   return `<div class="page"><div class="eyebrow">Before your call</div><h1>Practice calls need Google Chrome</h1>
@@ -6160,7 +6273,7 @@ function devicesView() {
       <div class="dev-link"><input type="text" readonly value="${esc(link)}" aria-label="Your personal course link" onclick="this.select()"><button class="btn ghost" type="button" data-dev="copy">Copy link</button></div>
       <p class="small" style="margin-top:12px">This link is just for you. Please don't share it: anyone with it can see and change your progress.</p>
     </div>
-    <div class="card"><h2>Good to know</h2><p class="small">Practice calls work best on a computer with Chrome and a headset. On your phone you can read lessons, review your scores and run drills.</p></div>
+    <div class="card"><h2>Good to know</h2><p class="small">Practice calls work best on a computer with a headset. On your phone you can read lessons, review your scores and run drills.</p></div>
   </div>`;
 }
 let qrLoading = null;
