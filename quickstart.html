@@ -1846,6 +1846,7 @@ function bindRoleplay() {
 }
 document.addEventListener("keydown", e => { if (e.code === "Space" && view.name === "roleplay" && rpl && rpl.phase === "run" && !/INPUT|TEXTAREA|SELECT|BUTTON/.test((e.target && e.target.tagName) || "")) { e.preventDefault(); rplAdvance(true); } });
 async function rplStart() {
+  if (needChrome(rplStart)) return;
   const gate = await allowStart("roleplay"); if (!gate) return;
   const r = rpl, plan = rpBuild(r.mod, r.lead, r.type);
   Object.assign(r, { phase: "run", steps: plan.steps, i: -1, lines: [], cur: null, leadEnd: 0, ended: false });
@@ -2018,6 +2019,7 @@ function bindObjDrill() {
 }
 document.addEventListener("keydown", e => { if (e.code === "Space" && view.name === "objdrill" && od && od.phase === "rep" && od.listening && !/INPUT|TEXTAREA|SELECT|BUTTON/.test((e.target && e.target.tagName) || "")) { e.preventDefault(); objEndAnswer(); } });
 async function objStart() {
+  if (needChrome(objStart)) return;
   const r = od, cfg = Object.assign({}, r.cfg); if (!OBJ_LESSON[r.id] && r.lead !== "all" && cfg.track === "phone") cfg.leads = [r.lead];
   r.reps = objPlan(cfg); r.k = 0;
   if (!r.reps.length) return;
@@ -3379,6 +3381,7 @@ function render() {
   else if (view.name === "history") main.innerHTML = historyView();
   else if (view.name === "help") main.innerHTML = helpView();
   else if (view.name === "support") { main.innerHTML = supportView(); const sb = $("#supSend"); if (sb) sb.onclick = supportSend; const sa = $("#supAnother"); if (sa) sa.onclick = () => { supportUi = { busy: false, done: false, err: "" }; render(); }; }
+  else if (view.name === "browser") { main.innerHTML = browserView(); const bb = $("#browserBack"); if (bb) bb.onclick = () => { view = browserFrom || { name: "home" }; render(); }; const th = $("#tryHere"); if (th) th.onclick = () => { callBrowserOk = true; const f = browserRetry; browserRetry = null; view = browserFrom || { name: "home" }; render(); if (f) f(); }; }
   else if (view.name === "mictest") { main.innerHTML = micTestView(); const b = $("#mtToggle"); if (b) b.onclick = () => { if (mt && mt.on) { micTestStop(); render(); } else micTestStart(); }; }
   else if (view.name === "devices") { main.innerHTML = devicesView(); drawDeviceQR(); if (!devRefresh.busy && Date.now() - devRefresh.at > 5000) { devRefresh.busy = true; deviceCheck().then(() => { devRefresh = { busy: false, at: Date.now() }; if (view.name === "devices") render(); }); } }
   else if (view.name === "numbers") main.innerHTML = standaloneTop() + numbersView();
@@ -4339,6 +4342,7 @@ function bindAccess() {
 })();
 
 function startCall(fam, mode, format) {
+  if (needChrome(() => startCall(fam, mode, format))) return;
   if (!callOpen(fam, format) || (mode !== "exam" && format !== "dial" && !practiceUnlocked() && !isManager())) { view = { name: mode === "exam" ? "exam" : "practice" }; render(); return; }
   rp = { fam, mode, format: format || "zoom", phase: "lobby", msgs: [], shared: [], current: null, sharing: false, quoteShown: false, mood: 45, decision: "none", decisionNote: "",
     sound: true, headphones: true, pause: "short", typing: !dictApi, panel: window.innerWidth > 1100 ? "presenter" : null,
@@ -6006,7 +6010,7 @@ function micTestView() {
       <h2 style="margin-top:18px">What we hear</h2><div class="mt-words" id="mtWords">${mt && mt.words ? esc(mt.words) : '<span class="small">Your words show up here.</span>'}</div>
       <p class="small" id="mtVerdict" role="status"></p></div>
     <div class="card"><h2>If it's not working</h2><ul class="mt-tips">
-      <li><b>Use Google Chrome</b> on a computer. Safari and Firefox don't support the practice calls.</li>
+      <li><b>Use Google Chrome</b> on a computer. Safari and Firefox don't support the practice calls.${callBrowser() ? ` <button class="linkbtn" type="button" data-go="browser">How to switch to Chrome</button>` : ""}</li>
       <li><b>Use a wired or USB headset</b> if you can. Bluetooth headsets (like AirPods) often drop out or switch to a low-quality mic during calls.</li>
       <li><b>Wrong mic?</b> If the name above isn't your headset, change your computer's default mic: on Windows, Settings → System → Sound → Input. On a Mac, System Settings → Sound → Input. Then reload this page.</li>
       <li><b>Close other apps that use the mic,</b> like Zoom, Teams or another Chrome tab with a call open.</li>
@@ -6108,6 +6112,32 @@ async function devGateAction(kind) {
   render();
 }
 /* Use on another device: a QR code to scan, the personal link to copy, and a button that texts/emails it to them. */
+/* Practice calls listen through Chrome's speech recognition. Safari (Mac, iPhone, iPad) and Firefox say they support it but
+   hear little or nothing, so before a call we explain that and help the agent move to Chrome with their own link. */
+let callBrowserOk = false;
+function callBrowser() {
+  const ua = navigator.userAgent || "";
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "an iPhone or iPad";
+  if (/Firefox\/|FxiOS/.test(ua)) return "Firefox";
+  if (/Safari\//.test(ua) && !/Chrome\/|CriOS|Edg\//.test(ua)) return "Safari";
+  return "";
+}
+let browserRetry = null, browserFrom = null;
+function needChrome(retry) { if (callBrowserOk || !callBrowser()) return false; browserRetry = retry; browserFrom = view; view = { name: "browser" }; render(); return true; }
+function browserView() {
+  const b = callBrowser(), link = myCourseLink(), phone = /iPhone or iPad/.test(b);
+  return `<div class="page"><div class="eyebrow">Before your call</div><h1>Practice calls need Google Chrome</h1>
+    <p class="lead">You're using ${esc(b)}. It can't hear you reliably during calls, so your words may not show up or may cut out. Open the training in Google Chrome${phone ? " on a computer" : ""} instead. Your progress comes with you.</p>
+    <div class="card"><h2>How to switch</h2><ol class="mt-tips" style="padding-left:20px">
+      ${link ? `<li><b>Get your personal link.</b> Copy it, or we'll text and email it to you.
+        <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><input readonly value="${esc(link)}" aria-label="Your personal link" onclick="this.select()" style="flex:1;min-width:220px;padding:10px 12px;border:1px solid var(--line,#d0d7e2);border-radius:10px;font:inherit;font-size:14px;background:#fff"><button class="btn secondary" type="button" data-dev="copy">Copy link</button><button class="btn" type="button" data-dev="send" ${devSend.busy ? "disabled" : ""}>${devSend.busy ? "Sending…" : "Text and email it to me"}</button></div>
+        ${devSend.msg ? `<p class="small" role="status" style="margin-top:6px;color:${devSend.err ? "var(--bad,#b42318)" : "inherit"}">${esc(devSend.msg)}</p>` : ""}</li>`
+        : `<li><b>Find your invite text or email</b> from your manager.</li>`}
+      <li><b>Open that link in Google Chrome</b>${phone ? " on your computer" : ""}. Don't type the website address yourself. Your personal link is what brings your progress with you.</li>
+      <li><b>Enter the 6-digit code</b> we text you. Chrome counts as one of your 2 devices.</li>
+    </ol>${b === "Safari" ? `<p class="small" style="margin-top:10px">Don't have Chrome? Download it free at google.com/chrome, then open your link in it.</p>` : ""}</div>
+    <div class="row" style="gap:8px"><button class="btn secondary" type="button" id="browserBack">Back</button><button class="linkbtn" type="button" id="tryHere">Try the call here anyway</button></div></div>`;
+}
 function myCourseLink() { return store.invite && store.invite.token ? location.origin + location.pathname + "?invite=" + encodeURIComponent(store.invite.token) : ""; }
 let devSend = { busy: false, msg: "", err: false };
 function devicesView() {

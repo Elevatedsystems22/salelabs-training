@@ -113,6 +113,21 @@ export default async (req) => {
     }
     return json({ error: "not_found" }, 404);
   }
+  // An agent who opened the site without their link (a new browser, a typed address) asks for it again by email or phone.
+  // The link only ever goes to the email and phone already on the invite, and the answer is the same whether or not we found one.
+  if (path === "/api/invite/find" && req.method === "POST") {
+    const b = await body(); const raw = String((b && b.contact) || "").trim().slice(0, 120);
+    const email = /@/.test(raw) ? raw.toLowerCase() : "", digits = email ? "" : raw.replace(/\D/g, "").slice(-10);
+    if (!email && digits.length !== 10) return json({ error: "bad_request", message: "Enter the email or 10-digit phone number your manager used for your invite." }, 400);
+    const done = json({ ok: true, message: "If that matches an agent in the training, we just texted and emailed the personal link. Open it in Google Chrome." });
+    const rows = (await allJSON(invites)).filter(i => i && i.token && (email ? String(i.email || "").toLowerCase() === email : String(i.phone || "").replace(/\D/g, "").slice(-10) === digits));
+    const inv = rows.sort((x, y) => String(y.createdAt || "").localeCompare(String(x.createdAt || "")))[0];
+    if (!inv) return done;
+    if (Date.now() - (Date.parse(inv.selfSentAt || 0) || 0) < 5 * 60 * 1000) return done;
+    inv.selfSentAt = new Date().toISOString(); await invites.setJSON(inv.token, inv);
+    await sendInvite(inv);
+    return done;
+  }
   // An agent sends their own invite link to their phone and email, to open the course on another device.
   if (path === "/api/invite/send" && req.method === "POST") {
     const b = await body(); const token = String((b && b.token) || "");

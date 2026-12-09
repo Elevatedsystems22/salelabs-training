@@ -220,7 +220,19 @@ footer { padding: 30px 0 50px; color: var(--muted); font-size: 13px; }
     if (typeof upd === "function") upd(); };
   document.querySelectorAll("[data-who]").forEach(b => b.onclick = () => setWho(b.dataset.who));
   // Sent here from the course without an invite.
-  if (/[?&]invite_only=1/.test(location.search)) { document.querySelector(".hero > div").insertAdjacentHTML("afterbegin", `<div class="notice" role="status">The training is for invited agents. If you're on a team, ask your manager for your invite link. Or buy your own seat: pick <b>I'm an agent</b>.</div>`); }
+  if (/[?&]invite_only=1/.test(location.search)) {
+    document.querySelector(".hero > div").insertAdjacentHTML("afterbegin", `<div class="notice" role="status" id="findBox" style="margin-bottom:16px">
+      <b>Already in the training?</b> Your progress is saved. Opening the website address on a new browser or computer doesn't know who you are, so use your personal link. Enter the email or phone number from your invite and we'll text and email it to you.
+      <form id="findF" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="findC" aria-label="Email or phone number" placeholder="Email or phone number" autocomplete="email" style="flex:1;min-width:200px;padding:10px 12px;border-radius:8px;border:1px solid #c9d2e0;font:inherit"><button id="findGo" type="submit" style="padding:10px 16px;border-radius:8px;border:0;background:#1d4ed8;color:#fff;font:inherit;font-weight:600;cursor:pointer">Send my link</button></form>
+      <p id="findMsg" role="status" style="margin:8px 0 0"></p>
+      <p style="margin:10px 0 0;font-size:.92em">New here? The training is for invited agents. Ask your manager for your invite link, or buy your own seat on the right: pick <b>I'm an agent</b>.</p></div>`);
+    $("findF").addEventListener("submit", async e => {
+      e.preventDefault(); const go = $("findGo"), msg = $("findMsg"); go.disabled = true; go.textContent = "Sending…"; msg.textContent = "";
+      try { const r = await fetch("/api/invite/find", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ contact: $("findC").value }) }); const j = await r.json().catch(() => ({})); msg.textContent = j.message || "Couldn't send it right now. Try again in a minute."; }
+      catch (err) { msg.textContent = "Couldn't send it right now. Try again in a minute."; }
+      go.disabled = false; go.textContent = "Send my link";
+    });
+  }
   let price = 7500;
   const money = c => "$" + (c / 100).toFixed(2).replace(/\.00$/, "");
   const upd = () => { const n = who === "agent" ? 1 : Math.max(1, Math.min(200, parseInt($("seats").value, 10) || 1)); $("total").textContent = money(n * price); };
