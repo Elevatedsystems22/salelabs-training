@@ -6280,6 +6280,34 @@ function callBrowser() {
   return "";
 }
 let browserRetry = null, browserFrom = null;
+/* New-version check: tabs left open for hours keep running old code after a fix ships. Every 5 minutes, and when the tab
+   comes back into view, compare this page's fingerprint (ETag) with the live one. If it changed: reload right away when the
+   agent comes back to the tab and isn't in the middle of something; otherwise show a small bar with a Reload button. */
+(function () {
+  if (!/^https?:$/.test(location.protocol)) return;
+  let base = null, stale = false;
+  const busy = () => { try { return (typeof rp !== "undefined" && rp && !rp.ended) || ["call", "roleplay", "objdrill", "drill", "quiz", "exam", "zoomsim", "scenario"].includes(view && view.name); } catch (e) { return true; } };
+  const bar = () => {
+    if (document.getElementById("updBar")) return;
+    const d = document.createElement("div"); d.id = "updBar"; d.setAttribute("role", "status");
+    d.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#0f2a5c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:12px;align-items:center;font-size:14px;max-width:calc(100% - 24px)";
+    d.innerHTML = 'A newer version of the training is ready. Your progress is saved. <button type="button" style="background:#fff;color:#0f2a5c;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer">Reload</button>';
+    d.querySelector("button").onclick = () => location.reload();
+    document.body.appendChild(d);
+  };
+  const check = async (returning) => {
+    try {
+      const r = await fetch(location.pathname || "/", { method: "HEAD", cache: "no-store" }); const e = r.headers.get("etag");
+      if (!e) return; if (!base) { base = e; return; }
+      if (e !== base) stale = true;
+      if (!stale) return;
+      if (returning && !busy()) { location.reload(); return; }
+      bar();
+    } catch (err) {}
+  };
+  check(false); setInterval(() => check(false), 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(true); });
+})();
 let STT_OK = null; // live transcription (ElevenLabs) set up? null until we know
 if (/^https?:$/.test(location.protocol)) fetch("/api/stt/status").then(r => r.json()).then(j => { STT_OK = !!j.ok; }).catch(() => { STT_OK = false; });
 function needChrome(retry) { if (STT_OK !== false || callBrowserOk || !callBrowser()) return false; browserRetry = retry; browserFrom = view; view = { name: "browser" }; render(); return true; }
