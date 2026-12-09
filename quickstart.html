@@ -1872,15 +1872,15 @@ function rplNextStep() {
 }
 function rplPrefetch() { const r = rpl; const nx = r.steps.slice(r.i + 1).find(s => s.who === "lead"); if (nx && !nx.audioP && EL.ok && EL.cast[nx.speaker]) nx.audioP = elFetch(nx.text, EL.cast[nx.speaker]); }
 function rplSay(s, done) {
-  const r = rpl; r.leadSpeaking = true; let fin = false;
-  const end = () => { if (fin) return; fin = true; r.leadSpeaking = false; r.audio = null; setTimeout(done, 250); };
+  const r = rpl; r.leadSpeaking = true; let fin = false; echoSay(s.text, true);
+  const end = () => { if (fin) return; fin = true; echoDone(s.text); r.leadSpeaking = false; r.audio = null; setTimeout(done, 250); };
   setTimeout(() => { if (rpl === r) { r.leadShown = true; render(); } }, 200);
   const synthIt = () => { if (!synth) { setTimeout(end, 600 + words(s.text) * 330); return; } try { const u = new SpeechSynthesisUtterance(s.text); const v = pickVoice(s.speaker, []); if (v) u.voice = v; u.onend = end; u.onerror = end; synth.speak(u); setTimeout(end, 3000 + words(s.text) * 600); } catch (e) { end(); } };
   if (EL.ok && EL.cast[s.speaker]) {
     (s.audioP || elFetch(s.text, EL.cast[s.speaker])).then(url => { if (!url) return synthIt(); const au = new Audio(url); r.audio = au; au.onended = end; au.onerror = end; au.play().catch(synthIt); setTimeout(end, 4000 + words(s.text) * 700); });
   } else synthIt();
 }
-function rplStopAudio() { const r = rpl; if (!r) return; if (r.tick) clearInterval(r.tick); r.tick = null; if (r.cueTimer) clearTimeout(r.cueTimer); try { r.audio && r.audio.pause(); } catch (e) {} try { synth && synth.cancel(); } catch (e) {} if (dictApi) dictApi.stop().catch(() => {}); r.listening = false; rplAudioStop(); }
+function rplStopAudio() { echoDone(); const r = rpl; if (!r) return; if (r.tick) clearInterval(r.tick); r.tick = null; if (r.cueTimer) clearTimeout(r.cueTimer); try { r.audio && r.audio.pause(); } catch (e) {} try { synth && synth.cancel(); } catch (e) {} if (dictApi) dictApi.stop().catch(() => {}); r.listening = false; rplAudioStop(); }
 // Speech recognition feeds words here. Partial text grows until the pause that makes it final.
 function rplHeard(text, final) {
   const r = rpl; if (!r || r.phase !== "run") return;
@@ -2027,7 +2027,7 @@ async function objStart() {
   r.reps = objPlan(cfg); r.k = 0;
   if (!r.reps.length) return;
   const gate = await allowStart("drill"); if (!gate) return;
-  try { await dictApi.start(); dictApi.stop().catch(() => {}); } catch (e) { refundCredit(gate); alert("The microphone didn't start. Allow the mic for this site and try again."); return; }
+  try { const ms = await navigator.mediaDevices.getUserMedia({ audio: true }); ms.getTracks().forEach(t => t.stop()); } catch (e) { refundCredit(gate); alert("The microphone didn't start. Allow the mic for this site and try again."); return; }
   if (EL.status === "idle") initEleven();
   objRep();
 }
@@ -2038,7 +2038,7 @@ function objRep() {
   objSay(L.voice, text, () => { if (od !== r || r.phase !== "rep") return; r.leadEnd = Date.now(); objListen(); });
 }
 function objSay(speaker, text, done) {
-  let fin = false; const end = () => { if (fin) return; fin = true; if (od) od.audio = null; setTimeout(done, 200); };
+  let fin = false; echoSay(text, true); const end = () => { if (fin) return; fin = true; echoDone(text); if (od) od.audio = null; setTimeout(done, 200); };
   const synthIt = () => { if (!synth) { setTimeout(end, 600 + words(text) * 330); return; } try { const u = new SpeechSynthesisUtterance(text); const v = pickVoice(speaker, []); if (v) u.voice = v; u.onend = end; u.onerror = end; synth.speak(u); setTimeout(end, 3000 + words(text) * 600); } catch (e) { end(); } };
   if (EL.ok && EL.cast[speaker]) elFetch(text, EL.cast[speaker]).then(url => { if (!url) return synthIt(); const au = new Audio(url); if (od) od.audio = au; au.onended = end; au.onerror = end; au.play().catch(synthIt); setTimeout(end, 4000 + words(text) * 700); });
   else synthIt();
@@ -2059,7 +2059,7 @@ function objHeard(text, final) {
   r.live = (r.finals + " " + r.part).trim();
   const el = document.querySelector(".od-answer p"); if (el) el.textContent = r.live; else render();
 }
-function objStopAll() { const r = od; if (!r) return; if (r.tick) clearInterval(r.tick); try { r.audio && r.audio.pause(); } catch (e) {} try { synth && synth.cancel(); } catch (e) {} if (dictApi) dictApi.stop().catch(() => {}); r.listening = false; }
+function objStopAll() { echoDone(); const r = od; if (!r) return; if (r.tick) clearInterval(r.tick); try { r.audio && r.audio.pause(); } catch (e) {} try { synth && synth.cancel(); } catch (e) {} if (dictApi) dictApi.stop().catch(() => {}); r.listening = false; }
 async function objEndAnswer() {
   const r = od; if (!r || r.phase !== "rep") return;
   objStopAll();
@@ -3019,6 +3019,31 @@ function webSpeechDict() {
    stays in Netlify). Words come back as "partial" (still changing) and "committed" (final) text. If ElevenLabs isn't
    set up or can't be reached, Chrome and Edge fall back to their built-in recognition. Same start/stop/onPartial/onFinal/
    onState shape as webSpeechDict, so the calls, role-plays, drills and mic test don't care which one is running. */
+/* Echo guard: the family's voice comes out of the speakers and can reach the mic. Two layers:
+   1) while the computer is talking (and a moment after), the mic can be "held": ElevenLabs gets silence instead of mic audio.
+      Role-plays and drills always hold; practice calls hold unless the agent says they're on headphones (so they can talk over the family).
+   2) any words heard that mostly match what the family is saying, or said in the last 3 seconds, are thrown away. */
+const ECHO = { lines: [] };
+const echoWords = t => String(t || "").toLowerCase().replace(/[^a-z0-9' ]+/g, " ").split(/\s+/).filter(Boolean);
+function echoSay(text, hold) {
+  ECHO.lines = ECHO.lines.filter(e => e.playing || Date.now() < e.until).slice(-5);
+  ECHO.lines.push({ text, w: new Set(echoWords(text)), playing: true, until: Infinity, hold: !!hold });
+  if (hold && dictApi && dictApi.hold) dictApi.hold(true);
+  setTimeout(() => echoDone(text), 45000); // never leave the mic held if a voice line never reports that it ended
+}
+function echoDone(text) {
+  for (const e of ECHO.lines) if (e.playing && (text == null || e.text === text)) { e.playing = false; e.until = Date.now() + 3000; }
+  if (!ECHO.lines.some(e => e.playing && e.hold)) setTimeout(() => { if (!ECHO.lines.some(e => e.playing && e.hold) && dictApi && dictApi.hold) dictApi.hold(false); }, 400);
+}
+function isEcho(text) {
+  const now = Date.now(), hw = echoWords(text); if (!hw.length) return false;
+  for (const e of ECHO.lines) {
+    if (!e.playing && now >= e.until) continue;
+    let m = 0; for (const w of hw) if (e.w.has(w)) m++;
+    if (hw.length <= 3 ? m === hw.length : m / hw.length >= 0.6) return true;
+  }
+  return false;
+}
 let sttCtx = null;
 function sttAudioCtx() {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
@@ -3032,7 +3057,7 @@ function elevenDict() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.WebSocket || !(window.AudioContext || window.webkitAudioContext)) return null;
   const cbs = { partial: [], final: [], state: [] };
   const emit = (k, v) => cbs[k].forEach(f => { try { f(v); } catch (e) {} });
-  let want = false, ws = null, stream = null, src = null, proc = null, pending = "", fails = 0, retryTimer = null, troubled = false, nextTok = null, gen = 0;
+  let want = false, ws = null, stream = null, src = null, proc = null, pending = "", fails = 0, retryTimer = null, troubled = false, nextTok = null, gen = 0, held = false;
   const getToken = async () => {
     if (nextTok && Date.now() - nextTok.at < 10 * 60 * 1000) { const t = nextTok; nextTok = null; return t; }
     nextTok = null;
@@ -3057,7 +3082,7 @@ function elevenDict() {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     const ctx = sttAudioCtx(); if (ctx.state === "suspended") { try { await ctx.resume(); } catch (e) {} }
     src = ctx.createMediaStreamSource(stream); proc = ctx.createScriptProcessor(4096, 1, 1);
-    proc.onaudioprocess = e => { if (!ws || ws.readyState !== 1) return; try { ws.send(JSON.stringify({ message_type: "input_audio_chunk", audio_base_64: b64(toPcm16k(e.inputBuffer.getChannelData(0), ctx.sampleRate)) })); } catch (err) {} };
+    proc.onaudioprocess = e => { if (!ws || ws.readyState !== 1) return; try { const pcm = toPcm16k(e.inputBuffer.getChannelData(0), ctx.sampleRate); if (held) pcm.fill(0); ws.send(JSON.stringify({ message_type: "input_audio_chunk", audio_base_64: b64(pcm) })); } catch (err) {} };
     src.connect(proc); proc.connect(ctx.destination); // ScriptProcessor only runs while connected; it outputs silence
     stream.getAudioTracks().forEach(t => t.addEventListener("ended", () => { if (want) { troubled = true; emit("state", { state: "trouble", reason: "no_mic" }); } }));
   };
@@ -3099,7 +3124,8 @@ function elevenDict() {
       try { await connect(); }
       catch (e) { want = false; releaseMic(); throw e; }
     },
-    stop() { want = false; gen++; clearTimeout(retryTimer); flush(); closeSocket(); releaseMic(); emit("state", { state: "idle" }); return Promise.resolve(); },
+    stop() { want = false; gen++; held = false; clearTimeout(retryTimer); flush(); closeSocket(); releaseMic(); emit("state", { state: "idle" }); return Promise.resolve(); },
+    hold(on) { held = !!on; },
     onPartial(f) { cbs.partial.push(f); }, onFinal(f) { cbs.final.push(f); }, onState(f) { cbs.state.push(f); }
   };
 }
@@ -3121,6 +3147,7 @@ function hybridDict() {
       active = ws; return ws.start();
     },
     stop() { return active.stop(); },
+    hold(on) { if (el.hold) el.hold(on); },
     onPartial(f) { cbs.partial.push(f); }, onFinal(f) { cbs.final.push(f); }, onState(f) { cbs.state.push(f); }
   };
 }
@@ -3397,8 +3424,8 @@ function micWarn(state, reason) {
 }
 function wireDict() {
   if (dictApi) {
-    dictApi.onPartial(({ text }) => { if (view.name === "mictest") { micTestHeard(text); return; } if (view.name === "roleplay" && rpl) { rplHeard(text, false); return; } if (view.name === "objdrill" && od) { objHeard(text, false); return; } if (rp && view.name === "call") { micPartial(text); } else if (view.name === "drill" && drillState) { const t = $("#drillInput"); if (t) { t.value = ((drillState.dictBase || "") + " " + text).trim(); drillState.text = t.value; } } });
-    dictApi.onFinal(({ text }) => { if (view.name === "mictest") { micTestHeard(text); return; } if (view.name === "roleplay" && rpl) { rplHeard(text, true); return; } if (view.name === "objdrill" && od) { objHeard(text, true); return; } if (rp && view.name === "call") { micFinal(text); } else if (view.name === "drill" && drillState) { drillState.dictBase = ((drillState.dictBase || "") + " " + text).trim(); const t = $("#drillInput"); if (t) { t.value = drillState.dictBase; drillState.text = t.value; } } });
+    dictApi.onPartial(({ text }) => { if (view.name !== "mictest" && isEcho(text)) return; if (view.name === "mictest") { micTestHeard(text); return; } if (view.name === "roleplay" && rpl) { rplHeard(text, false); return; } if (view.name === "objdrill" && od) { objHeard(text, false); return; } if (rp && view.name === "call") { micPartial(text); } else if (view.name === "drill" && drillState) { const t = $("#drillInput"); if (t) { t.value = ((drillState.dictBase || "") + " " + text).trim(); drillState.text = t.value; } } });
+    dictApi.onFinal(({ text }) => { if (view.name !== "mictest" && isEcho(text)) return; if (view.name === "mictest") { micTestHeard(text); return; } if (view.name === "roleplay" && rpl) { rplHeard(text, true); return; } if (view.name === "objdrill" && od) { objHeard(text, true); return; } if (rp && view.name === "call") { micFinal(text); } else if (view.name === "drill" && drillState) { drillState.dictBase = ((drillState.dictBase || "") + " " + text).trim(); const t = $("#drillInput"); if (t) { t.value = drillState.dictBase; drillState.text = t.value; } } });
     dictApi.onState(({ state, reason }) => { micWarn(state, reason); if (rp && view.name === "call") micState(state, reason); if (drillState) drillState.listening = state === "listening"; const dm = $("#drillMic"); if (dm) { dm.classList.toggle("on", state === "listening"); dm.setAttribute("aria-pressed", state === "listening"); } });
   }
 }
@@ -4608,17 +4635,18 @@ function playNext() {
   const l = rp.queue.shift();
   if (!l) { rp.familySpeaking = false; setSpeaking(null); rp.lastActivity = Date.now(); updateCaptions(); return; }
   rp.capLine = l; updateCaptions();
-  const done = () => { if (!rp || rp.capLine !== l) return; playNext(); };
+  const done = () => { echoDone(l.text); if (!rp || rp.capLine !== l) return; playNext(); };
+  const say = () => echoSay(l.text, !rp.headphones);
   const useSynth = rp.sound && synth && (dictApi || !ttsApi);
   const natV = rp.voiceMap[l.speaker] && NATURAL_VOICE.test(rp.voiceMap[l.speaker].name);
   if (rp.sound && SITE_MODE && !(rp.video && VID.people[l.speaker]) && ((EL.ok && EL.cast[l.speaker]) || (VOICE.tts && !natV))) {
-    rp.familySpeaking = true; setSpeaking(l.speaker);
+    rp.familySpeaking = true; setSpeaking(l.speaker); say();
     prepLine(l); playKokoro(l, done);
   } else if (rp.video && VID.people[l.speaker]) {
-    rp.familySpeaking = true; setSpeaking(l.speaker);
+    rp.familySpeaking = true; setSpeaking(l.speaker); say();
     videoSay(l.speaker, l.text).then(done);
   } else if (useSynth) {
-    rp.familySpeaking = true; setSpeaking(l.speaker);
+    rp.familySpeaking = true; setSpeaking(l.speaker); say();
     try {
       const u = new SpeechSynthesisUtterance(l.text); const v = rp.voiceMap[l.speaker]; const t = VOICE_TUNE[l.speaker] || {};
       if (v) u.voice = v; u.pitch = t.pitch || 1; u.rate = t.rate || 1; u.lang = "en-US";
@@ -4626,7 +4654,7 @@ function playNext() {
       setTimeout(() => { if (rp && rp.capLine === l && rp.familySpeaking) done(); }, 2500 + words(l.text) * 600); // safety net
     } catch (e) { done(); }
   } else if (rp.sound && ttsApi && !dictApi) {
-    rp.familySpeaking = true; setSpeaking(l.speaker);
+    rp.familySpeaking = true; setSpeaking(l.speaker); say();
     ttsApi.speak(l.text, { voice: rp.fam.voices[l.speaker] || "buttery" }).then(done).catch(done);
   } else {
     // Captions only: animate the speaker for roughly the time it would take to say the line; the mic stays open.
@@ -4639,7 +4667,7 @@ function interruptFamily() {
   if (rp && rp.video && rp.capLine) videoMute(rp.capLine.speaker);
   if (synth) try { synth.cancel(); } catch (e) {}
   if (ttsApi) try { ttsApi.stop(); } catch (e) {}
-  const cut = rp.capLine; rp.queue = []; rp.familySpeaking = false; rp.capLine = null; setSpeaking(null);
+  echoDone(); const cut = rp.capLine; rp.queue = []; rp.familySpeaking = false; rp.capLine = null; setSpeaking(null);
   if (cut) { const m = rp.msgs.slice().reverse().find(x => x.who === "family" && x.text === cut.text); if (m && !m.cut) { m.cut = true; m.text += " [interrupted by agent]"; } }
   // Also drop any later family lines that were queued but never spoken.
   renderMsgs();
@@ -4916,6 +4944,7 @@ function onDecision() {
   else if (!d.startsWith("buy") && d !== "booked" && d !== "now") { setTimeout(() => { if (rp && !rp.ended) confirmModal("No sale", "The family decided not to buy. End the call and see your grade?", "See my grade", finishCall); }, 4000); }
 }
 function stopLive() {
+  echoDone(); if (dictApi && dictApi.hold) dictApi.hold(false);
   closeTool();
   stopVideoFamily();
   if (!rp) return;
