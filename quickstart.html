@@ -695,8 +695,10 @@ tr.me-row td { background: var(--accent-soft); }
 .rf-group { display: flex; flex-direction: column; gap: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .rf-group > b { font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
 .rf-field { min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; font-weight: 600; color: var(--ink); }
-.rf-field input { min-width: 0; font: inherit; font-weight: 400; font-size: 15px; border: 2px solid var(--line); border-radius: 10px; padding: 8px 11px; background: var(--surface); color: var(--ink); }
-.rf-field input:focus { outline: none; border-color: var(--accent); }
+.rf-field input, .rf-field select { min-width: 0; font: inherit; font-weight: 400; font-size: 15px; border: 2px solid var(--line); border-radius: 10px; padding: 8px 11px; background: var(--surface); color: var(--ink); }
+.rf-field select { appearance: auto; height: 42px; }
+.rf-field select:invalid, .rf-field select.empty { color: var(--muted); }
+.rf-field input:focus, .rf-field select:focus { outline: none; border-color: var(--accent); }
 .rf-say { font-style: normal; font-weight: 500; font-size: 12.5px; color: var(--ink); background: var(--warn-soft, #fff4e0); border-left: 3px solid #d9962b; padding: 4px 8px; border-radius: 6px; }
 .rf-group .btn { align-self: flex-start; margin-top: 4px; }
 .rf-slide { border: 2px solid var(--accent); border-radius: 14px; padding: 14px; margin: 12px 0; background: var(--surface); }
@@ -3033,6 +3035,7 @@ function echoSay(text, hold) {
 }
 function echoDone(text) {
   for (const e of ECHO.lines) if (e.playing && (text == null || e.text === text)) { e.playing = false; e.until = Date.now() + 3000; }
+  try { if (sttCtx && sttCtx.state !== "running" && sttCtx.state !== "closed") sttCtx.resume().catch(() => {}); } catch (e) {}
   if (!ECHO.lines.some(e => e.playing && e.hold)) setTimeout(() => { if (!ECHO.lines.some(e => e.playing && e.hold) && dictApi && dictApi.hold) dictApi.hold(false); }, 400);
 }
 function isEcho(text) {
@@ -3081,6 +3084,8 @@ function elevenDict() {
     releaseMic();
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     const ctx = sttAudioCtx(); if (ctx.state === "suspended") { try { await ctx.resume(); } catch (e) {} }
+    // iPhones pause web audio ("interrupted") when other sound starts; wake it back up so the mic keeps streaming.
+    ctx.onstatechange = () => { if (want && ctx.state !== "running" && ctx.state !== "closed") setTimeout(() => { if (want) ctx.resume().catch(() => {}); }, 300); };
     src = ctx.createMediaStreamSource(stream); proc = ctx.createScriptProcessor(4096, 1, 1);
     proc.onaudioprocess = e => { if (!ws || ws.readyState !== 1) return; try { const pcm = toPcm16k(e.inputBuffer.getChannelData(0), ctx.sampleRate); if (held) pcm.fill(0); ws.send(JSON.stringify({ message_type: "input_audio_chunk", audio_base_64: b64(pcm) })); } catch (err) {} };
     src.connect(proc); proc.connect(ctx.destination); // ScriptProcessor only runs while connected; it outputs silence
@@ -3708,10 +3713,11 @@ const GRADED = ["name", "rel", "status", "spouse", "kids", "kidNames", "work", "
 function refSummary(r) { return [r.rel, r.status && (r.status + (r.spouse ? " to " + r.spouse : "")), r.kids && ("kids: " + r.kids + (r.kidNames ? " (" + r.kidNames + ")" : "")), r.work && ("works at " + r.work), r.off && ("off at " + r.off), r.phone].filter(Boolean).join(" · "); }
 // attr: data attribute for inputs; d: draft; first: true when no referrals yet; dark: call-screen styling
 function refFormHTML(attr, d, first, addAttr, addLabel) {
-  const field = f => `<label class="rf-field"><span>${f.label}</span><input data-${attr}="${f.k}" placeholder="${f.k === "rel" && first ? "Beneficiary" : f.ph}" value="${esc(d[f.k] || "")}" ${f.k === "status" ? `list="rfStatusList"` : ""}>${f.say ? `<em class="rf-say">Say: “${esc(f.say)}”</em>` : ""}</label>`;
+  const STATUS = ["Married", "Single", "Engaged", "Dating", "Divorced", "Widowed"];
+  const field = f => `<label class="rf-field"><span>${f.label}</span>${f.k === "status" ? `<select data-${attr}="status" required><option value="">Choose one</option>${STATUS.concat(d.status && !STATUS.includes(d.status) ? [d.status] : []).map(o => `<option ${d.status === o ? "selected" : ""}>${o}</option>`).join("")}</select>` : `<input data-${attr}="${f.k}" placeholder="${f.k === "rel" && first ? "Beneficiary" : f.ph}" value="${esc(d[f.k] || "")}">`}${f.say ? `<em class="rf-say">Say: “${esc(f.say)}”</em>` : ""}</label>`;
   return `<div class="rf"><div class="rf-top">${REF_FIELDS.filter(f => !f.form).map(field).join("")}</div>
     <div class="rf-notes"><div class="rf-group"><b>F · Family</b>${REF_FIELDS.filter(f => f.form === "F").map(field).join("")}</div><div class="rf-group"><b>O · Occupation</b>${REF_FIELDS.filter(f => f.form === "O").map(field).join("")}<button class="btn small" data-${addAttr}="1" type="button">${addLabel || "Add referral"}</button></div></div>
-    <datalist id="rfStatusList"><option>Married</option><option>Single</option><option>Engaged</option><option>Dating</option><option>Divorced</option><option>Widowed</option></datalist></div>`;
+    </div>`;
 }
 function refRecord(d) { const r = {}; REF_FIELDS.forEach(f => r[f.k] = (d[f.k] || "").trim()); return r; }
 function refEnterNext(e, attr, add) { const ins = [...document.querySelectorAll(`[data-${attr}]`)].filter(x => x.tagName === "INPUT"), i = ins.indexOf(e.target); if (e.target.dataset[attr === "rpref" ? "rpref" : "raf"] === "off" || i === ins.length - 1) add(); else (ins[i + 1] || ins[0]).focus(); }
@@ -3768,6 +3774,9 @@ const REF_SCEN = [
 ];
 const RF_LABEL = { name: "Name", rel: "Relationship", status: "Relationship status", spouse: "Spouse name", kids: "Kids", kidNames: "Kids' names", work: "Work", off: "Gets off at" };
 function rfNorm(v) { return String(v || "").toLowerCase().replace(/[^a-z0-9: ]/g, " ").replace(/\s+/g, " ").trim(); }
+/* Names are heard, not seen, so accept close spellings: Terrence/Terrance, Kiara/Kyara, Brittany/Britney. */
+function rfLev(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9; let prev = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[n]; }
+const rfNameLike = (w, t) => t.split(" ").some(x => x === w || (w.length >= 4 && x.length >= 3 && rfLev(x, w) <= (w.length >= 7 ? 2 : 1)));
 function rfMatch(field, typed, want) {
   const t = rfNorm(typed), w = rfNorm(want);
   if (field === "kids") { const n = { none: "0", no: "0", zero: "0", one: "1", two: "2", three: "3", four: "4" }; const tv = (t.match(/\d+/) || [n[t.split(" ")[0]] || (t ? "?" : "")])[0]; return w === "0" ? (tv === "0" || /none|no/.test(t)) : tv === w; }
@@ -3775,13 +3784,14 @@ function rfMatch(field, typed, want) {
   if (!w) return !t;
   const words = w.split(" ").filter(x => x.length > 1);
   if (field === "rel" || field === "status" || field === "work") return words.some(x => t.includes(x));
+  if (field === "name" || field === "spouse" || field === "kidNames") return words.every(x => t.includes(x) || rfNameLike(x, t));
   return words.every(x => t.includes(x));
 }
 function gradeRefs(rows, key) {
   let got = 0, tot = 0; const per = [];
   key.forEach((k, idx) => {
-    const first = k.name.split(" ")[0].toLowerCase();
-    const r = rows.find(x => rfNorm(x.name).includes(first));
+    const [first, last] = rfNorm(k.name).split(" ");
+    const r = rows.find(x => rfNorm(x.name).includes(first)) || rows.find(x => rfNameLike(first, rfNorm(x.name)) && (!last || rfNameLike(last, rfNorm(x.name)) || rfNorm(x.name).split(" ").length === 1));
     const miss = [];
     GRADED.forEach(f => { if ((k.skip || []).includes(f)) return; tot++; if (r && rfMatch(f, r[f], k[f])) got++; else miss.push(f); });
     per.push({ name: k.name, found: !!r, miss, order: r ? rows.indexOf(r) : -1 });
