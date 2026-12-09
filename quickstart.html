@@ -5024,7 +5024,18 @@ async function mgrLogin(email, password) {
     setMgrTok(j.token); setNeedConfirm(true); mgr.me = j.manager; mgr.loading = false; mgrLoad();
   } catch (e) { mgr.error = "Couldn't reach the server. The manager view works on your live site, not inside claude.ai."; mgr.loading = false; render(); }
 }
-function tempPassword() { const w = ["Globe", "Agent", "Closer", "Mobile", "Gulf", "Liberty", "Family", "Shield"]; const r = n => Math.floor(Math.random() * n); return w[r(w.length)] + "-" + (1000 + r(9000)) + "-" + w[r(w.length)].toLowerCase(); }
+/* Temporary password: last name + current year, e.g. Greg Graham -> Graham2026. Suffixes (Jr, III) are skipped.
+   Passwords need 8+ characters, so a short last name gets the first name in front (Bo Li -> BoLi2026). */
+function namePassword(name) {
+  const parts = String(name || "").trim().split(/\s+/).map(w => w.replace(/[^A-Za-z]/g, "")).filter(Boolean).filter((w, i, a) => !(i > 0 && /^(jr|sr|ii|iii|iv|v)$/i.test(w)));
+  if (!parts.length) return "";
+  const cap = w => w.charAt(0).toUpperCase() + w.slice(1), y = new Date().getFullYear();
+  let p = cap(parts[parts.length - 1]) + y;
+  if (p.length < 8 && parts.length > 1) p = cap(parts[0]) + p;
+  while (p.length < 8) p += "!";
+  return p;
+}
+function tempPassword(name) { const n = namePassword(name); if (n) return n; const w = ["Globe", "Agent", "Closer", "Mobile", "Gulf", "Liberty", "Family", "Shield"]; const r = k => Math.floor(Math.random() * k); return w[r(w.length)] + "-" + (1000 + r(9000)) + "-" + w[r(w.length)].toLowerCase(); }
 function photoSrc(p) { return p && p.charAt(0) === "/" ? (ASSET_BASE ? ASSET_BASE + p.slice(1) : p.slice(1)) : (p || ""); }
 function initials(n) { return String(n || "?").split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase(); }
 function avatar(m, size) {
@@ -5299,12 +5310,12 @@ function managersTab() {
     ${m.reportsTo && mgr.managers.find(x => x.id === m.reportsTo) ? `<p class="small" style="margin:0">Reports to ${esc(mgr.managers.find(x => x.id === m.reportsTo).name)}</p>` : rankOf(m) > 0 ? `<p class="small" style="margin:0;color:var(--warn)">No upline set. Edit to choose who they report to.</p>` : ""}
     <div class="row">${m.admin ? `<span class="status cert">Admin</span>` : ""}${pwStatus(m)}${m.id === meId() ? `<span class="small">You</span>` : ""}</div>
     ${mgr.pwDone && mgr.pwDone.id === m.id ? `<div class="note g" role="status"><b>Temporary password set</b>Give ${esc(m.name.split(" ")[0])} this password: <code style="font-size:15px;font-weight:700">${esc(mgr.pwDone.temp)}</code><br>They sign in with ${esc(m.email || "their email")} and pick their own password right away.${sentNote(mgr.pwDone.notified, m.name.split(" ")[0])}</div>` : ""}
-    ${mgr.pwFor === m.id ? `<div class="fld"><label for="pwTemp">Temporary password for ${esc(m.name)}</label><input id="pwTemp" type="text" value="${esc(tempPassword())}" autocomplete="off"></div><label class="row small" style="gap:6px;align-items:center"><input type="checkbox" id="pwSend" checked> Text and email it to them</label><div class="row"><button class="btn small" id="pwTempSave" data-id="${esc(m.id)}" type="button">Save temporary password</button><button class="linkbtn" id="pwTempCancel" type="button">Cancel</button></div>${mgr.formErr ? `<p class="small" style="color:var(--bad)" role="alert">${esc(mgr.formErr)}</p>` : ""}` : ""}
+    ${mgr.pwFor === m.id ? `<div class="fld"><label for="pwTemp">Temporary password for ${esc(m.name)}</label><input id="pwTemp" type="text" value="${esc(tempPassword(m.name))}" autocomplete="off"></div><label class="row small" style="gap:6px;align-items:center"><input type="checkbox" id="pwSend" checked> Text and email it to them</label><div class="row"><button class="btn small" id="pwTempSave" data-id="${esc(m.id)}" type="button">Save temporary password</button><button class="linkbtn" id="pwTempCancel" type="button">Cancel</button></div>${mgr.formErr ? `<p class="small" style="color:var(--bad)" role="alert">${esc(mgr.formErr)}</p>` : ""}` : ""}
     <div class="row">${admin || m.id === meId() ? `<button class="btn small secondary" data-medit="${esc(m.id)}" type="button">Edit</button>` : ""}
       ${admin && m.id !== meId() ? `<button class="btn small secondary" data-mpw="${esc(m.id)}" type="button">${m.hasPassword ? "Reset password" : "Set up password"}</button><button class="linkbtn" data-madmin="${esc(m.id)}" data-on="${m.admin ? "0" : "1"}" type="button">${m.admin ? "Remove admin" : "Make admin"}</button><button class="linkbtn" data-mdel="${esc(m.id)}" data-mname="${esc(m.name)}" type="button">Remove</button>` : ""}</div></div>`).join("")}</div>`;
   h += `<div class="card" id="mFormCard"><h2>${e && e.id ? "Edit " + esc(e.name) : e && e.fromInvite ? "Make " + esc(e.name) + " a manager" : "Add a manager"}</h2>${e && e.fromInvite ? `<p class="small" style="background:var(--accent-soft,#eaf1fd);padding:10px;border-radius:8px">Pick their rank and who they report to, then press <b>Add manager</b>. They get their own manager sign-in by text and email. Their training progress stays, and they can keep working through the course.</p>` : ""}<p class="small">New agents see this card on their dashboard and on their My team page. ${mgr.me && mgr.me.admin ? "After you add someone, use Set up password on their card so they can sign in." : "An admin sets up their password so they can sign in."}</p>
     ${managerForm(e, "edit")}
-    <div class="row"><button class="btn" id="mSave" type="button">${e && e.id ? "Save changes" : "Add manager"}</button>${!(e && e.id) && mgr.me && mgr.me.admin ? `<div class="fld-grid"><div class="fld"><label for="mTemp">Temporary password</label><input id="mTemp" type="text" value="${esc((e && e.temp) || tempPassword())}" autocomplete="off"></div></div><label class="row small" style="gap:6px;align-items:center"><input type="checkbox" id="mSend" checked> Text and email their sign-in link and temporary password</label>` : ""}
+    <div class="row"><button class="btn" id="mSave" type="button">${e && e.id ? "Save changes" : "Add manager"}</button>${!(e && e.id) && mgr.me && mgr.me.admin ? `<div class="fld-grid"><div class="fld"><label for="mTemp">Temporary password</label><input id="mTemp" type="text" value="${esc((e && e.temp) || tempPassword(e && e.name))}" autocomplete="off"></div></div><label class="row small" style="gap:6px;align-items:center"><input type="checkbox" id="mSend" checked> Text and email their sign-in link and temporary password</label>` : ""}
     ${e ? `<button class="btn secondary" id="mCancel" type="button">Cancel</button>` : ""}${e && e.id && mgr.me && mgr.me.admin && e.id !== meId() ? `<label class="row small" style="gap:6px;align-items:center"><input type="checkbox" id="mAdmin" ${e.admin ? "checked" : ""}> Admin (can set passwords and remove managers)</label>` : ""}</div></div>`;
   return h;
 }
@@ -5413,7 +5424,7 @@ function afterNotifyRender() {
     mgr.notes = null; render(); });
   document.querySelectorAll("[data-nmgr]").forEach(b => b.onclick = () => { const m = mgr.managers.find(x => x.id === b.dataset.nmgr); if (!m) return;
     confirmModal("Send " + m.name + " a new sign-in?", "This sets a new temporary password and texts and emails it with the sign-in link. Their old password stops working.", "Send it", async () => {
-      const temp = tempPassword();
+      const temp = tempPassword(m.name);
       try { const j = await mgrApi("/api/team/password/reset", { method: "POST", body: JSON.stringify({ id: m.id, temp }) }); mgr.noteMsg = j.notified && j.notified.sent ? "New sign-in sent to " + m.name + "." : "Not sent (" + noteReason(j.notified && j.notified.reason) + "). Give " + m.name.split(" ")[0] + " this temporary password yourself: " + temp; } catch (e) { mgr.noteMsg = "Not sent: " + e.message; }
       mgr.notes = null; render(); }); });
 }
@@ -5697,6 +5708,8 @@ function afterManagerRender() {
     catch (e) { mgr.formErr = e.message; render(); }
   };
   const rk = $("#mPos");
+  const nmIn = $("#mName"), tpIn = $("#mTemp");
+  if (nmIn && tpIn) { tpIn.oninput = () => { tpIn.dataset.edited = "1"; }; nmIn.addEventListener("input", () => { if (!tpIn.dataset.edited) { const n = namePassword(nmIn.value); if (n) tpIn.value = n; } }); }
   if (rk) rk.onchange = () => { const v = id => ($("#" + id) || {}).value || ""; const e = Object.assign({}, mgr.editing || {}, { name: v("mName"), position: v("mPos"), phone: v("mPhone"), email: v("mEmail"), temp: v("mTemp") }); delete e.reportsTo; mgr.editing = e; render(); };
   const mc = $("#mCancel"); if (mc) mc.onclick = () => { mgr.editing = null; mgr.formErr = ""; render(); };
   document.querySelectorAll("[data-promote]").forEach(b => b.onclick = () => {

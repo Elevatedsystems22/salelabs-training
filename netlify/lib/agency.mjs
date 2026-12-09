@@ -9,7 +9,18 @@ import { notify, managerWelcomeMsg, agentInviteMsg } from "./notify.mjs";
 export const pendingStore = () => getStore({ name: "agencypending", consistency: "strong" });
 const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
 const slug = s => String(s || "agency").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "agency";
-export const tempPassword = () => "Seat-" + randomBytes(3).toString("hex") + "-" + randomBytes(2).toString("hex");
+/* Temporary password: last name + current year, e.g. Greg Graham -> Graham2026. Suffixes (Jr, III) are skipped.
+   Passwords need 8+ characters, so a short last name gets the first name in front (Bo Li -> BoLi2026). */
+export function namePassword(name) {
+  const parts = String(name || "").trim().split(/\s+/).map(w => w.replace(/[^A-Za-z]/g, "")).filter(Boolean).filter((w, i, a) => !(i > 0 && /^(jr|sr|ii|iii|iv|v)$/i.test(w)));
+  if (!parts.length) return "";
+  const cap = w => w.charAt(0).toUpperCase() + w.slice(1), y = new Date().getFullYear();
+  let p = cap(parts[parts.length - 1]) + y;
+  if (p.length < 8 && parts.length > 1) p = cap(parts[0]) + p;
+  while (p.length < 8) p += "!";
+  return p;
+}
+export const tempPassword = name => namePassword(name) || "Seat-" + randomBytes(3).toString("hex") + "-" + randomBytes(2).toString("hex");
 
 export async function fulfillAgency(session, origin) {
   if (!session || session.payment_status !== "paid") return { ok: false };
@@ -61,7 +72,7 @@ export async function fulfillAgency(session, origin) {
       return { ok: true, ...res };
     }
   }
-  const id = slug(p.agencyName) + "-" + randomBytes(3).toString("hex"), temp = tempPassword();
+  const id = slug(p.agencyName) + "-" + randomBytes(3).toString("hex"), temp = tempPassword(p.ownerName);
   const ownerId = slug(p.ownerName) + "-" + randomBytes(3).toString("hex");
   const org = { id, name: p.agencyName, ownerId, seats: qty, seatsUsed: 0, createdAt: new Date().toISOString(), purchases: [paid], ...(p.test ? { test: true } : {}), contact: { name: p.ownerName, email: p.email, phone: p.phone } };
   const owner = { id: ownerId, name: p.ownerName, position: "AO (Agency Owner)", phone: p.phone, email: clash ? "" : p.email, photo: "", admin: true, reportsTo: "", org: id,
