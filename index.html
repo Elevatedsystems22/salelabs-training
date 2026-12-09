@@ -855,6 +855,7 @@ tr.me-row td { background: var(--accent-soft); }
 .dev-steps { flex: 1; min-width: 220px; }
 .dev-steps ol { margin: 8px 0 0; padding-left: 20px; line-height: 1.8; }
 #micWarn { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 9999; max-width: 760px; width: calc(100% - 32px); background: #fff4e5; color: #5c3b00; border: 1px solid #f0c27a; border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; box-shadow: 0 10px 30px rgba(15,27,45,.18); font-size: 15px; }
+.card.rep.resolved { opacity: .75; }
 #micWarn span { flex: 1; min-width: 220px; }
 .mt-meter { height: 14px; background: var(--soft, #eef1f5); border-radius: 999px; overflow: hidden; margin-top: 14px; }
 .mt-meter div { height: 100%; width: 0; background: var(--good, #217a3b); transition: width .06s linear; }
@@ -2622,11 +2623,11 @@ function checkModuleDone(id) {
   const m = MODULES.find(x => x.id === id); notify("module_completed", { module: id, title: m ? m.title : id });
 }
 function passedCount() { return MODULES.filter(m => moduleDone(m.id)).length; }
-/* TEMP_UNLOCK: set to false to turn locking back on for agents. */
-const TEMP_UNLOCK = true;
+/* TEMP_UNLOCK: set to true to unlock every lesson for everyone (testing only). Managers always see everything unlocked. */
+const TEMP_UNLOCK = false;
 const PREVIEW = TEMP_UNLOCK || (location.hash || "") === "#manager-preview";
-function practiceUnlocked() { return PREVIEW || passedCount() >= MODULES.length - 3; }
-function moduleUnlocked(i) { return PREVIEW || i === 0 || moduleDone(MODULES[i - 1].id); }
+function practiceUnlocked() { return PREVIEW || isManager() || passedCount() >= MODULES.length - 3; }
+function moduleUnlocked(i) { return PREVIEW || isManager() || i === 0 || moduleDone(MODULES[i - 1].id); }
 function examUnlocked() { return PREVIEW || isManager() || passedCount() === MODULES.length; }
 function examPassed(fmt) { return store.attempts.some(a => a.mode === "exam" && a.pass && (a.format || "zoom") === fmt); }
 function certified() { return examPassed("tele") && examPassed("zoom"); }
@@ -3253,7 +3254,7 @@ function micWarn(state, reason) {
   micWarnTimer = setTimeout(() => {
     if (!el) { el = document.createElement("div"); el.id = "micWarn"; el.setAttribute("role", "alert"); document.body.appendChild(el); }
     el.dataset.reason = reason;
-    el.innerHTML = `<span>🎙️ ${esc(MIC_MSG[reason])}</span>${reason === "lost" || reason === "no_mic" ? `<button class="btn small" type="button" id="micRetry">Turn the mic back on</button>` : ""}<button class="linkbtn" type="button" data-go="mictest">Test your mic</button><button class="linkbtn" type="button" id="micWarnX" aria-label="Close">✕</button>`;
+    el.innerHTML = `<span>🎙️ ${esc(MIC_MSG[reason])}</span>${reason === "lost" || reason === "no_mic" ? `<button class="btn small" type="button" id="micRetry">Turn the mic back on</button>` : ""}<button class="linkbtn" type="button" data-go="mictest">Test your mic</button><button class="linkbtn" type="button" data-go="support">Report it</button><button class="linkbtn" type="button" id="micWarnX" aria-label="Close">✕</button>`;
     const rb = document.getElementById("micRetry"); if (rb) rb.onclick = () => { if (dictApi) dictApi.start().catch(() => {}); };
     document.getElementById("micWarnX").onclick = () => el.remove();
   }, reason === "network" ? 2500 : 300);
@@ -3288,6 +3289,7 @@ function renderRail() {
   {
   h += `<button class="navbtn main ${view.name === "history" || view.name === "results" ? "active" : ""}" data-go="history" type="button"><span class="badge">≡</span><span>My results</span><span></span></button>`;
   h += `<button class="navbtn main ${view.name === "help" ? "active" : ""}" data-go="help" type="button"><span class="badge">?</span><span>My team</span><span></span></button>`;
+  h += `<button class="navbtn main ${view.name === "support" ? "active" : ""}" data-go="support" type="button"><span class="badge">!</span><span>Report a problem</span><span></span></button>`;
   h += `<button class="navbtn main ${view.name === "mictest" ? "active" : ""}" data-go="mictest" type="button"><span class="badge">🎙</span><span>Test your mic</span><span></span></button>`;
   if (store.invite && store.invite.token) h += `<button class="navbtn main ${view.name === "devices" ? "active" : ""}" data-go="devices" type="button"><span class="badge">⇄</span><span>Use on another device</span><span></span></button>`;
   }
@@ -3330,6 +3332,10 @@ function render() {
   renderRail();
   const main = $("#main");
   if (view.name === "cast") { main.innerHTML = castView(); bindCast(); return; }
+  if (["module", "quiz", "drill", "roleplay", "zoomsim", "scenario"].includes(view.name) || (view.name === "objdrill" && view.id && view.id !== "free")) {
+    const li = MODULES.findIndex(m => m.id === view.id);
+    if (li > 0 && !moduleUnlocked(li)) { main.innerHTML = lessonLockedView(li); main.scrollTop = 0; return; }
+  }
   if (DEVGATE && view.name !== "manager") { main.innerHTML = devGateView(); main.scrollTop = 0; const ci = $("#devCode"); if (ci) { ci.focus(); ci.onkeydown = e => { if (e.key === "Enter") devGateAction("verify"); }; } return; }
   // Training access has run out: the course waits behind an extend / monthly plan page (managers and results stay open).
   if (accessLocked() && !["manager", "results"].includes(view.name)) { main.innerHTML = expiredView(); bindAccess(); main.scrollTop = 0; return; }
@@ -3352,6 +3358,7 @@ function render() {
   else if (view.name === "results") main.innerHTML = resultsView(view.attempt);
   else if (view.name === "history") main.innerHTML = historyView();
   else if (view.name === "help") main.innerHTML = helpView();
+  else if (view.name === "support") { main.innerHTML = supportView(); const sb = $("#supSend"); if (sb) sb.onclick = supportSend; const sa = $("#supAnother"); if (sa) sa.onclick = () => { supportUi = { busy: false, done: false, err: "" }; render(); }; }
   else if (view.name === "mictest") { main.innerHTML = micTestView(); const b = $("#mtToggle"); if (b) b.onclick = () => { if (mt && mt.on) { micTestStop(); render(); } else micTestStart(); }; }
   else if (view.name === "devices") { main.innerHTML = devicesView(); drawDeviceQR(); if (!devRefresh.busy && Date.now() - devRefresh.at > 5000) { devRefresh.busy = true; deviceCheck().then(() => { devRefresh = { busy: false, at: Date.now() }; if (view.name === "devices") render(); }); } }
   else if (view.name === "numbers") main.innerHTML = standaloneTop() + numbersView();
@@ -3662,6 +3669,14 @@ function blockHTML(b) {
   if (b.img) return `<figure class="lesson-fig"><img src="${ASSET_BASE}slides/${b.img}.png" alt="${esc(b.cap)}" loading="lazy" onerror="this.parentElement.remove()"><figcaption>${esc(b.cap)}</figcaption></figure>`;
   if (b.ea && typeof EAPP_SCREENS !== "undefined" && EAPP_SCREENS[b.ea]) return `<figure class="lesson-fig"><div class="slide">${EAPP_SCREENS[b.ea](FAMILIES[0])}</div><figcaption>${esc(b.cap)}</figcaption></figure>`;
   return "";
+}
+/* Lessons unlock in order: a trainee who reaches a later lesson (a saved link, the back button) is sent to the one to finish first. */
+function lessonLockedView(i) {
+  let need = MODULES.findIndex((m, j) => j < i && !m.optional && !moduleDone(m.id)); if (need < 0) need = i - 1;
+  const m = MODULES[i], nm = MODULES[need];
+  return `<div class="page"><div class="eyebrow">Locked</div><h1>${esc(m.title)}</h1>
+    <div class="card"><p class="lead" style="margin-top:0">Lessons unlock in order. Finish <b>${esc(nm.title)}</b> first, and this one opens right after.</p>
+    <div class="row"><button class="btn" data-go="module" data-id="${nm.id}" type="button">Go to ${esc(nm.title)}</button><button class="btn secondary" data-go="home" type="button">Back to the dashboard</button></div></div></div>`;
 }
 function moduleView(id) {
   const i = MODULES.findIndex(m => m.id === id); const m = MODULES[i]; const sc = store.quiz[id];
@@ -4975,7 +4990,7 @@ async function mgrLoad() {
     const j1 = await r1.json().catch(() => ({})), j2 = await r2.json().catch(() => ({}));
     if (r1.status === 401 || r2.status === 401) { setMgrTok(""); mgrReset("Your sign-in expired. Sign in again."); }
     else if (!r1.ok || !r2.ok) mgr.error = j1.message || j2.message || "The manager view isn't available yet. Make sure MANAGER_CODE is set in Netlify and the site has redeployed.";
-    else { mgr.calls = null; mgr.lists = null; mgr.rows = j1.trainees || []; mgr.managers = j2.managers || []; mgr.invites = j2.invites || []; mgr.maxDevices = j2.maxDevices || 2; mgr.me = j2.me || null; mgr.agency = j2.agency || null; mgrApi("/api/usage/owner").then(j => { if (mgr.owner !== !!j.owner) { mgr.owner = !!j.owner; render(); } }).catch(() => {}); }
+    else { mgr.calls = null; mgr.lists = null; mgr.rows = j1.trainees || []; mgr.managers = j2.managers || []; mgr.invites = j2.invites || []; mgr.maxDevices = j2.maxDevices || 2; mgr.reports = null; loadReports(); mgr.me = j2.me || null; mgr.agency = j2.agency || null; mgrApi("/api/usage/owner").then(j => { if (mgr.owner !== !!j.owner) { mgr.owner = !!j.owner; render(); } }).catch(() => {}); }
   } catch (e) { mgr.error = "Couldn't reach the server. The manager view works on your live site, not inside claude.ai."; }
   mgr.loading = false; render();
 }
@@ -5033,7 +5048,7 @@ const MGR_ICON = {
   agencies: '<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/>' };
 function mgrTabs() {
   const t = (k, l, sub) => `<button class="mtab ${sub ? "sub" : ""} ${mgr.tab === k ? "on" : ""}" role="tab" aria-selected="${mgr.tab === k}" data-mtab="${k}" ${sub ? `aria-label="${l}"` : ""} type="button">${sub ? `<svg viewBox="0 0 24 24" aria-hidden="true">${MGR_ICON[k]}</svg>` : ""}${l}</button>`;
-  return `<div class="mtabs" role="tablist" aria-label="Manager sections"><div class="mtabs-main">${t("trainees", "Trainees")}${t("calls", "Calls")}${t("lists", "Lists")}${t("managers", "Managers")}</div><div class="mtabs-sub">${mgr.owner ? t("agencies", "Agencies", 1) + t("costs", "Costs", 1) : ""}${t("notify", "Notifications", 1)}${t("voices", "Voices", 1)}${t("account", "Account", 1)}</div></div>`;
+  return `<div class="mtabs" role="tablist" aria-label="Manager sections"><div class="mtabs-main">${t("trainees", "Trainees")}${t("calls", "Calls")}${t("lists", "Lists")}${t("managers", "Managers")}${t("reports", "Reports" + (mgr.reports && mgr.reports.filter(r => r.status === "open").length ? ` (${mgr.reports.filter(r => r.status === "open").length})` : ""))}</div><div class="mtabs-sub">${mgr.owner ? t("agencies", "Agencies", 1) + t("costs", "Costs", 1) : ""}${t("notify", "Notifications", 1)}${t("voices", "Voices", 1)}${t("account", "Account", 1)}</div></div>`;
 }
 const field = (id, label, type, val, req, ac) => `<div class="fld"><label for="${id}">${label}${req ? "" : ' <span class="small">(optional)</span>'}</label><input id="${id}" type="${type}" value="${esc(val || "")}" ${ac ? `autocomplete="${ac}"` : ""}></div>`;
 function seatsCard() {
@@ -5251,6 +5266,37 @@ async function loadNotes() {
   mgr.notesLoading = false; render();
 }
 function noteReason(r) { return r === "not_set" ? "Not connected" : /^http_/.test(r) ? "GoHighLevel refused (" + r.slice(5) + ")" : r === "error" ? "Couldn't reach GoHighLevel" : r || "Not sent"; }
+/* Reports: problems trainees sent with Report a problem. */
+function reportsTab() {
+  if (!mgr.reports) { if (!mgr.reportsLoading) loadReports(); return `<div class="card"><p class="small">Loading reports…</p></div>`; }
+  const show = mgr.reportsAll ? mgr.reports : mgr.reports.filter(r => r.status === "open"), cats = mgr.reportCats || {};
+  let h = `<div class="card"><div class="row spread"><div><h2 style="margin:0">Problem reports</h2><p class="small">Sent by trainees with <b>Report a problem</b> in the course. You also get a text and email for each one.</p></div>
+    <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="repAll" ${mgr.reportsAll ? "checked" : ""}> Show resolved too</label></div></div>`;
+  if (!show.length) return h + `<div class="card"><p>${mgr.reports.length ? "No open reports. Nice." : "No reports yet."}</p></div>`;
+  h += show.map(r => {
+    const d = r.diag || {};
+    return `<div class="card rep ${r.status}"><div class="row spread"><div><b>${esc(r.name)}</b> <span class="status ${r.status === "open" ? "behind" : "on"}">${r.status === "open" ? "Open" : "Resolved"}</span><div class="small">${esc(cats[r.category] || r.category)} · ${esc(ago(r.createdAt))}${r.where ? " · " + esc(r.where) : ""}</div></div>
+      <button class="btn small ${r.status === "open" ? "" : "secondary"}" data-repstatus="${esc(r.id)}" data-to="${r.status === "open" ? "resolved" : "open"}" type="button">${r.status === "open" ? "Mark resolved" : "Reopen"}</button></div>
+      <p style="white-space:pre-wrap;margin:12px 0">${esc(r.text)}</p>
+      <div class="small">${r.phone ? `📞 <a href="tel:${esc(r.phone)}">${esc(r.phone)}</a> ` : ""}${r.email ? `✉️ <a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ""}${!r.phone && !r.email ? "No contact info" : ""}</div>
+      <details class="small" style="margin-top:8px"><summary>Details for troubleshooting</summary><div style="margin-top:6px">${esc(d.device || "")}${d.micLabel ? " · mic: " + esc(d.micLabel) : ""} · mic errors: ${esc(String(d.micErrors || 0))}${d.micLastError ? " (last: " + esc(d.micLastError) + ")" : ""} · restarts: ${esc(String(d.micRestarts || 0))} · ${d.online === "false" ? "offline" : "online"} · ${esc(d.screen || "")} · lessons passed: ${esc(String(d.lessonsPassed || 0))}<br><span style="opacity:.75">${esc(d.browser || "")}</span></div></details>
+      ${r.status === "resolved" && r.resolvedBy ? `<p class="small" style="margin-top:6px">Resolved by ${esc(r.resolvedBy)} ${esc(ago(r.resolvedAt))}</p>` : ""}</div>`;
+  }).join("");
+  return h;
+}
+async function loadReports() {
+  mgr.reportsLoading = true;
+  try { const j = await mgrApi("/api/support"); mgr.reports = j.reports || []; mgr.reportCats = j.categories || {}; } catch (e) { mgr.reports = []; }
+  mgr.reportsLoading = false; if (view.name === "manager") render();
+}
+function afterReportsRender() {
+  const all = $("#repAll"); if (all) all.onchange = () => { mgr.reportsAll = all.checked; render(); };
+  document.querySelectorAll("[data-repstatus]").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { await mgrApi("/api/support/status", { method: "POST", body: JSON.stringify({ id: b.dataset.repstatus, status: b.dataset.to }) }); const r = mgr.reports.find(x => x.id === b.dataset.repstatus); if (r) { r.status = b.dataset.to; r.resolvedAt = new Date().toISOString(); r.resolvedBy = (mgr.me && mgr.me.name) || "you"; } } catch (e) { b.disabled = false; }
+    render();
+  });
+}
 function notifyTab() {
   if (!mgr.notes) { if (!mgr.notesLoading) setTimeout(loadNotes, 0); return `<div class="card"><p class="small">Loading notifications…</p></div>`; }
   if (mgr.notes.error) return `<div class="warn"><b>Couldn't load notifications</b>${esc(mgr.notes.error)}</div>`;
@@ -5409,7 +5455,7 @@ function managerView() {
   let h = `<div class="page wide"><div class="dash-head"><div><h1>Manager view</h1><p class="small" style="font-size:15px">${mgr.agency ? `${esc(mgr.agency.name)} · ` : ""}${me ? `Signed in as ${esc(me.name)}${me.admin ? " (admin)" : ""} · ` : ""}${mgr.rows.length} trainee${mgr.rows.length === 1 ? "" : "s"} · ${waiting} invite${waiting === 1 ? "" : "s"} waiting</p></div>
     <div class="row mhead-act"><button class="btn" data-mtab="invite" type="button">+ Invite an agent</button><button class="btn small secondary" id="mgrRefresh" type="button">Refresh</button>${store.name ? `<button class="linkbtn" data-go="home" type="button">My course</button>` : ""}<button class="linkbtn" id="mgrOut" type="button">Sign out</button></div></div>
     ${mgrTabs()}`;
-  h += mgr.tab === "lists" ? listsTab() : mgr.tab === "calls" ? callsTab() : mgr.tab === "invite" ? inviteTab() : mgr.tab === "managers" ? managersTab() : mgr.tab === "account" ? accountTab() : mgr.tab === "voices" ? voicesTab() : mgr.tab === "notify" ? notifyTab() : mgr.tab === "costs" && mgr.owner ? costsTab() : mgr.tab === "agencies" && mgr.owner ? agenciesTab() : traineesTab();
+  h += mgr.tab === "reports" ? reportsTab() : mgr.tab === "lists" ? listsTab() : mgr.tab === "calls" ? callsTab() : mgr.tab === "invite" ? inviteTab() : mgr.tab === "managers" ? managersTab() : mgr.tab === "account" ? accountTab() : mgr.tab === "voices" ? voicesTab() : mgr.tab === "notify" ? notifyTab() : mgr.tab === "costs" && mgr.owner ? costsTab() : mgr.tab === "agencies" && mgr.owner ? agenciesTab() : traineesTab();
   h += `<p class="small">While you're signed in here, every practice call and exam is unlocked for you in this browser so you can test them.</p></div>`;
   return h;
 }
@@ -5448,6 +5494,7 @@ function afterManagerRender() {
   });
   if (mgr.tab === "costs") afterCostsRender();
   if (mgr.tab === "notify") afterNotifyRender();
+  if (mgr.tab === "reports") afterReportsRender();
   const go = $("#mgrGo"), em = $("#mgrEmail"), pw = $("#mgrPw");
   if (go && em && pw) { const f = () => { const e = em.value.trim(), p = pw.value; if (!e) { em.focus(); return; } if (!p) { pw.focus(); return; } mgrLogin(e, p); }; go.onclick = f; [em, pw].forEach(i => i.onkeydown = ev => { if (ev.key === "Enter") f(); }); if (!em.value) em.focus(); else pw.focus(); }
   const rf = $("#mgrRefresh"); if (rf) rf.onclick = () => { mgr.rows = null; mgr.error = ""; mgrLoad(); };
@@ -5805,6 +5852,50 @@ async function handleInvite() {
     try { const r = await fetch("/api/invite?token=" + encodeURIComponent(store.invite.token)); if (r.ok) { const j = await r.json(); store.manager = j.manager || null; store.upline = j.upline || (j.manager ? [j.manager] : []); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} if (view.name === "home" || view.name === "help") render(); } } catch (e) {}
   }
 }
+/* Report a problem: a short form that goes to Brandon (text + email) and to the manager view's Reports tab.
+   It quietly adds what helps fix things: the screen they were on, browser, device and recent mic errors. */
+const SUPPORT_CATS = [["mic", "Microphone or the course not hearing me"], ["voice", "AI client not talking or not responding"], ["score", "Scoring or grading"], ["lesson", "A lesson won't open or progress is missing"], ["signin", "Signing in or devices"], ["billing", "Payment or access"], ["other", "Something else"]];
+let supportFrom = { name: "home", id: "" }, supportUi = { busy: false, done: false, err: "" };
+function supportWhere() {
+  const f = supportFrom, m = MODULES.find(x => x.id === f.id);
+  const names = { home: "Dashboard", module: "Lesson", quiz: "Quiz", drill: "Say-it drill", roleplay: "Role-play", objdrill: "Objection drill", zoomsim: "Zoom practice", scenario: "Scenario", practice: "Practice calls", call: "Practice call", exam: "Exams", mictest: "Test your mic", devices: "Use on another device", results: "My results", help: "My team" };
+  return (names[f.name] || f.name) + (m ? ": " + m.title : "");
+}
+function supportView() {
+  if (supportUi.done) return `<div class="page"><div class="eyebrow">Report a problem</div><h1>Thanks, we got it</h1>
+    <div class="card"><p class="lead" style="margin-top:0">Your report went to Brandon. He'll reach out${store.invite && (store.invite.phone || store.invite.email) ? " by text or email" : ""} if he needs more details.</p>
+    <p class="small">Need help right now? Call or text <a href="tel:+12517254263">251-725-4263</a>.</p>
+    <div class="row"><button class="btn" data-go="home" type="button">Back to the dashboard</button><button class="btn secondary" type="button" id="supAnother">Report something else</button></div></div></div>`;
+  const inv = store.invite || {}, guess = supportFrom.name === "mictest" || supportFrom.name === "call" || supportFrom.name === "roleplay" ? "mic" : "";
+  return `<div class="page"><div class="eyebrow">Having trouble?</div><h1>Report a problem</h1>
+    <p class="lead">Tell us what went wrong and we'll fix it. Brandon gets your report right away.</p>
+    <div class="card">
+      <div class="fld"><label for="supCat">What's the problem about?</label><select id="supCat">${SUPPORT_CATS.map(([k, l]) => `<option value="${k}" ${k === guess ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></div>
+      <div class="fld"><label for="supText">What happened?</label><textarea id="supText" rows="5" maxlength="2000" placeholder="For example: On the Start Now or Book It role-play, the course stopped hearing me after Danielle gave her email."></textarea></div>
+      <p class="small" style="margin:-4px 0 14px">Where you were: <b>${esc(supportWhere())}</b></p>
+      <div class="row" style="gap:12px;flex-wrap:wrap"><div class="fld" style="flex:1;min-width:200px"><label for="supPhone">Phone <span class="small">(optional)</span></label><input id="supPhone" type="tel" autocomplete="tel" value="${esc(inv.phone || "")}"></div>
+      <div class="fld" style="flex:1;min-width:200px"><label for="supEmail">Email <span class="small">(optional)</span></label><input id="supEmail" type="email" autocomplete="email" value="${esc(inv.email || "")}"></div></div>
+      <button class="btn" type="button" id="supSend" ${supportUi.busy ? "disabled" : ""}>${supportUi.busy ? "Sending…" : "Send report"}</button>
+      ${supportUi.err ? `<p class="small" role="alert" style="margin-top:10px;color:var(--bad, #b42318)">${esc(supportUi.err)}</p>` : ""}
+      <p class="small" style="margin-top:14px">We also send a few details that help us fix it: your browser, your device and any microphone errors. Nothing from your calls is included.</p>
+    </div>
+    ${guess === "mic" ? `<div class="card"><h2>Mic trouble?</h2><p class="small">Try <button class="linkbtn" data-go="mictest" type="button">Test your mic</button> first. It shows which mic Chrome is using and lists the most common fixes.</p></div>` : ""}
+  </div>`;
+}
+async function supportSend() {
+  const text = (($("#supText") || {}).value || "").trim();
+  if (text.length < 5) { supportUi.err = "Tell us a little more about what happened."; render(); return; }
+  const cat = $("#supCat").value, phone = $("#supPhone").value.trim(), email = $("#supEmail").value.trim();
+  supportUi = { busy: true, done: false, err: "" }; render();
+  const diag = { browser: navigator.userAgent.slice(0, 200), device: devLabel(), online: navigator.onLine, screen: innerWidth + "x" + innerHeight, micErrors: MIC.errors, micRestarts: MIC.restarts, micLastError: MIC.lastError || "", micLabel: (mt && mt.label) || "", headphones: rp ? !!rp.headphones : "", course: STORE_KEY, lessonsPassed: passedCount(), page: location.pathname };
+  try {
+    const r = await fetch("/api/support", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: (store.invite && store.invite.token) || "", uid: store.uid || "", name: store.name || "", category: cat, text, phone, email, where: supportWhere(), diag }) });
+    const j = await r.json().catch(() => ({}));
+    supportUi = r.ok ? { busy: false, done: true, err: "" } : { busy: false, done: false, err: j.message || "Couldn't send your report. Try again, or call or text 251-725-4263." };
+  } catch (e) { supportUi = { busy: false, done: false, err: "Couldn't reach the server. Check your connection and try again, or call or text 251-725-4263." }; }
+  render();
+  if (!supportUi.done) { const ta = $("#supText"); if (ta) ta.value = text; }
+}
 /* Test your mic: shows which mic Chrome is using, a live sound meter, and what the speech recognition hears. */
 let mt = null;
 function micTestView() {
@@ -5823,7 +5914,7 @@ function micTestView() {
       <li><b>Close other apps that use the mic,</b> like Zoom, Teams or another Chrome tab with a call open.</li>
       <li><b>Allow the mic:</b> click the icon at the left of the address bar and set Microphone to Allow.</li>
       <li><b>On a work laptop or VPN?</b> Speech recognition runs through Google. If words keep cutting out, try without the VPN or on another network.</li>
-    </ul></div></div>`;
+    </ul><p class="small" style="margin-top:12px">Still not working? <button class="linkbtn" data-go="support" type="button">Report a problem</button> and we'll help.</p></div></div>`;
 }
 async function micTestStart() {
   mt = { on: true, words: "", label: "", peak: 0, heard: false };
@@ -5988,6 +6079,7 @@ document.addEventListener("click", e => {
   if (t.dataset.devg) { devGateAction(t.dataset.devg); return; }
   if (t.dataset.dev === "send") { sendMyLink(); return; }
   if (t.dataset.dev === "copy") { const link = myCourseLink(); const done = () => { t.textContent = "Copied"; setTimeout(() => { t.textContent = "Copy link"; }, 1500); }; try { navigator.clipboard.writeText(link).then(done, () => { const i = t.parentElement.querySelector("input"); i.select(); document.execCommand("copy"); done(); }); } catch (e) {} return; }
+  if (t.dataset.go === "support" && view.name !== "support") supportFrom = { name: view.name, id: view.id || "" };
   if (t.dataset.go && t.dataset.go !== "mictest" && mt && mt.on) micTestStop();
   if (t.dataset.go) {
     if (view.name === "call" && rp && !rp.ended) { confirmModal("Leave the call?", "Leaving now abandons this call without a grade.", "Leave call", () => { stopLive(); maybeRefund(rp); rp = null; view = { name: t.dataset.go, id: t.dataset.id }; render(); }); return; }
