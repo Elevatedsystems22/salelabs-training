@@ -1265,7 +1265,7 @@ const MODULES = [
       { q: "What is the community program called?", options: ["Make Tomorrow Better", "Brighter Days", "Globe Gives", "Family First"], a: 0, why: "Make Tomorrow Better." },
       { q: "Why does the company story matter?", options: ["The client buys the company after buying you", "It fills time", "It’s required to quote", "It replaces rapport"], a: 0, why: "You, then the company, then the products." }
     ],
-    drill: { prompt: "Deliver the Company Introduction as you share the slide.", elements: ["Names the company: Globe Life Liberty National Division", "Over 120 years protecting American families", "More policyholders than any other life insurance company in the country", "More than 129,000 claims fulfilled every year", "Helping families on the worst day / lessening financial strain"] }
+    drill: { prompt: "Deliver the Company Introduction as you share the slide.", elements: ["Names the company: Globe Life Liberty National Division", "Over 120 years protecting American families", "The Globe Life companies combined have more policyholders than any other life insurance company in the country", "More than 129,000 claims fulfilled every year", "Helping families on the worst day / lessening financial strain"] }
   },
   {
     id: "s08", section: "The Presentation", title: "The No-Cost Accidental Death Benefit", minutes: 3,
@@ -1369,7 +1369,7 @@ const MODULES = [
     id: "s13", section: "The Benefits", title: "The Benefit Pattern", minutes: 3,
     summary: "Every benefit follows the same four steps. Learn the pattern once and use it four times.",
     blocks: [
-      { list: ["<b>Introduce and explain</b> the need.", "<b>Recap</b> with their numbers: “As you can see, we’ve provided $X...”", "<b>Tie-down:</b> “I’m sure you can see how important this is, right?” Get a verbal yes.", "<b>Ask:</b> “Why is this benefit important to you?” Let them sell themselves."] },
+      { list: ["<b>Introduce and explain</b> the need.", "<b>Recap</b> with their numbers: “As you can see, we’ve provided $X...” On a phone presentation, just say “We’ve provided $X...”", "<b>Tie-down:</b> “I’m sure you can see how important this is, right?” Get a verbal yes.", "<b>Ask:</b> “Why is this benefit important to you?” Let them sell themselves."] },
       { ea: "College Education Recap", cap: "The full recap you build benefit by benefit (example: the Johnsons, with Marcus’s $25,000 work policy already counted)" },
       { tip: "Their answer to “Why is this benefit important to you?” is your best closing tool. When an objection comes up, repeat their own words back to them." }
     ],
@@ -1377,7 +1377,7 @@ const MODULES = [
       { q: "What are the four steps for every benefit?", options: ["Introduce, recap, tie-down, ask why", "Quote, close, refer, thank", "Explain, skip, close, repeat", "Ask budget, quote, close, leave"], a: 0, why: "Introduce, recap with numbers, tie-down, ask why it matters." },
       { q: "After a tie-down gets a yes, what’s next?", options: ["“Which option works best?”", "“Why is this benefit important to you?”", "“Who’s next?”", "Ask for a card"], a: 1, why: "Emotional buy-in in their own words." },
       { q: "The client says “I don’t want my wife to struggle.” How do you use that later?", options: ["Repeat it when an objection comes up", "Ignore it", "Write it on the application", "Tell them most people feel that way"], a: 0, why: "Their own reason is your strongest tool." },
-      { q: "What does the recap step include?", options: ["The family’s actual numbers", "A generic average", "The agent’s commission", "Nothing specific"], a: 0, why: "“As you can see, we’ve provided $X...”" },
+      { q: "What does the recap step include?", options: ["The family’s actual numbers", "A generic average", "The agent’s commission", "Nothing specific"], a: 0, why: "“We’ve provided $X...” with their real numbers." },
       { q: "In the example recap, why is Marcus’s income need $67,000 instead of $92,000?", options: ["His $25,000 work policy was counted as existing coverage", "It was rounded", "Income doesn’t count", "Tasha earns more"], a: 0, why: "The needs analysis subtracts existing coverage." }
     ],
     drill: { prompt: "You just explained Final Expense. Ask your tie-down question. The client answers: “Yes, definitely.” Then get their reason in their own words.", elements: ["Tie-down question such as “I’m sure you can see how important this benefit is, right?”", "Asks for their reason only after the tie-down (not both questions in one breath)", "Asks “Why is this benefit important to you?”"] }
@@ -1428,7 +1428,8 @@ const MODULES = [
     blocks: [
       { img: "gGkFgwe", cap: "College Education slide" },
       { p: "Most children rely on their parents to attend college, whether that means helping pay for it or co-signing loans. The average 2- to 6-year college education costs between <b>$25,000 and $116,000</b>." },
-      { say: "You will see here that we’ve provided $(amount) of coverage for (name of each child). It probably goes without saying how important that is, right? ... Why is this benefit important to you?" }
+      { say: "You will see here that we’ve provided $(amount) of coverage for (name of each child). It probably goes without saying how important that is, right? ... Why is this benefit important to you?" },
+      { tip: "On a phone presentation, skip “You will see here” and start with “We’ve provided…”. Your presentation tool switches this for you." }
     ],
     quiz: [
       { q: "What’s the average range for a 2- to 6-year college education, per the script?", options: ["$5,000–$10,000", "$25,000–$116,000", "$200,000+", "$1,000–$5,000"], a: 1, why: "$25,000 to $116,000." },
@@ -2288,7 +2289,7 @@ const SCENARIOS = {
     { sit: "You finished the mortgage recap: “We've provided $165,000…”", q: "What's next?", o: ["“Why is this important to you?”", "“I'm sure you can see how important this is, right?”", "Go straight to college education"], a: 1, why: "The tie-down comes right after the recap. Get a verbal yes." },
     { sit: "They said yes to your tie-down.", q: "What do you ask?", o: ["“Why is this benefit important to you?”", "“Which option do you want?”", "“Any questions?”"], a: 0, why: "Let them sell themselves. Their answer is your best closing tool." },
     { sit: "At the close, Tasha says, “I need to think about it.”", q: "What do you lean on?", o: ["A discount", "Their own words from the “why is this important” answers", "How many other families bought today"], a: 1, why: "Repeat their own words back to them. It's the strongest answer to any objection." },
-    { sit: "Which recap follows the pattern?", q: "Pick one.", o: ["“This is a great product a lot of families like.”", "“Let's skip ahead to the price.”", "“As you can see, we've provided $165,000, which would pay off your home.”"], a: 2, why: "Recap with their numbers, then tie it down." }
+    { sit: "Which recap follows the pattern?", q: "Pick one.", o: ["“This is a great product a lot of families like.”", "“Let's skip ahead to the price.”", "“We've provided $165,000, which would pay off your home.”"], a: 2, why: "Recap with their numbers, then tie it down." }
   ]
 };
 function scenPassed(id) { return !!(store.scen && store.scen[id] && store.scen[id].pass); }
