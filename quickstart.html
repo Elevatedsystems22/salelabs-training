@@ -1111,7 +1111,7 @@ const MODULES = [
       { q: "What's the commitment question?", options: ["“If I'm booking an appointment with you, I'm telling another family I'm not available… Are you sure this will be a good time?”", "“Do you promise?”", "“Can I count on you?”", "There isn't one"], a: 0, why: "It makes the appointment stick." },
       { q: "They have no local bank. Do you still present?", options: ["Yes, still present and collect referrals", "No, end the call", "Only if they open an account", "Only on Zoom"], a: 0, why: "Present anyway and collect referrals." }
     ],
-    drill: { prompt: "Tasha can't do it now and her husband Marcus gets home at 6. Book the appointment, from the first booking question to the goodbye.", elements: ["Asks what time they'll be home and gives 2 close time options", "Makes sure Marcus (the spouse) will be home too", "Asks for her email and asks her to spell it", "Asks the commitment question (booking means telling another family you're not available; are you sure it's a good time?)", "Confirms the day and time before hanging up"] }
+    drill: { prompt: "Tasha can't do it now and her husband Marcus gets home at 6. Book the appointment, from the first booking question to the goodbye. Say your side of the call; assume Tasha answers yes and gives you what you ask for (her email is tasha.johnson@gmail.com).", elements: ["Asks what time they'll be home and gives 2 close time options", "Makes sure Marcus (the spouse) will be home too", "Asks for her email and asks her to spell it", "Asks the commitment question (booking means telling another family you're not available; are you sure it's a good time?)", "Confirms the day and time before hanging up"] }
   },
   {
     id: "s02", section: "Presenting by Phone or Zoom", title: "The Opening Call", minutes: 4,
@@ -1240,7 +1240,7 @@ const MODULES = [
       { q: "On a No-Cost Renewal, what’s the first thing you’ll review?", options: ["Their credit", "The no-cost benefits they’re eligible for", "The final offer", "Their medical history"], a: 1, why: "Lead with the no-cost benefits." },
       { q: "Why set the correct lead type in the system?", options: ["For proper tracking", "It changes the premium", "It’s optional", "To skip the needs survey"], a: 0, why: "Correct lead types keep tracking accurate." }
     ],
-    drill: { prompt: "This is a Policy Owner lead. Rapport is done. Give your purpose statement.", elements: ["Says they reached out to service the policy and make sure the client is up to date", "Asks if the client remembers how the policy works", "Thank them by renewing their no-cost benefits", "Do a new needs analysis to make sure coverage is still adequate", "Review existing coverage", "Says they need to verify the information on file"] }
+    drill: { prompt: "This is a Policy Owner lead. Rapport is done. Give your purpose statement.", elements: ["Says they reached out to service the policy and make sure the client is up to date", "Asks if the client remembers how the policy works", "Says they want to thank them by renewing their no-cost benefits", "Says they'll do a new needs analysis to make sure coverage is still adequate", "Says they'll review the existing coverage", "Says they need to verify the information on file"] }
   },
   {
     id: "s06", section: "Lead Types", title: "Pre-Submit, Globe Lapsed & ADP Referral Leads", minutes: 3,
@@ -1319,7 +1319,7 @@ const MODULES = [
       { q: "What makes referral collection work best?", options: ["Using the names from your F.O.R.M. notes", "Asking “Who else do you know?”", "Skipping it on Zoom", "Doing it after the close only"], a: 0, why: "Specific names from rapport beat a generic ask." },
       { q: "What is the client gifting?", options: ["A discount", "The same no-cost benefit", "A free quote", "Their own policy"], a: 1, why: "They gift the same no-cost benefit." }
     ],
-    drill: { prompt: "You just set up the Accidental Death benefit. Transition into Referral Collection.", elements: ["Explains they can gift the benefit to people in their circle", "Mentions most clients give it to a minimum of 10 people", "Starts with the beneficiary / who would handle final expenses", "Keeps it going (e.g. “Who’s next?”)"] }
+    drill: { prompt: "You just set up the Accidental Death benefit. Transition into Referral Collection and ask for the first name. The client answers: “My sister, Keisha Brown.” Then keep it going.", elements: ["Explains they can gift the benefit to people in their circle", "Mentions most clients give it to a minimum of 10 people", "Starts with the beneficiary / who would handle final expenses", "Keeps it going (e.g. “Who’s next?”)"] }
   },
   {
     id: "s10", section: "The Presentation", title: "A Word of Thanks", minutes: 2,
@@ -1399,7 +1399,7 @@ const MODULES = [
       { q: "What does the recap step include?", options: ["The family’s actual numbers", "A generic average", "The agent’s commission", "Nothing specific"], a: 0, why: "“As you can see, we’ve provided $X...”" },
       { q: "In the example recap, why is Marcus’s income need $67,000 instead of $92,000?", options: ["His $25,000 work policy was counted as existing coverage", "It was rounded", "Income doesn’t count", "Tasha earns more"], a: 0, why: "The needs analysis subtracts existing coverage." }
     ],
-    drill: { prompt: "You just explained Final Expense. Tie it down and get their reason in their own words.", elements: ["Tie-down question such as “I’m sure you can see how important this benefit is, right?”", "Waits for / asks for a verbal yes", "Asks “Why is this benefit important to you?”"] }
+    drill: { prompt: "You just explained Final Expense. Ask your tie-down question. The client answers: “Yes, definitely.” Then get their reason in their own words.", elements: ["Tie-down question such as “I’m sure you can see how important this benefit is, right?”", "Asks for their reason only after the tie-down (not both questions in one breath)", "Asks “Why is this benefit important to you?”"] }
   },
   {
     id: "s14", section: "The Benefits", title: "Final Expense & Freedom of Choice", minutes: 4,
@@ -1439,7 +1439,7 @@ const MODULES = [
       { q: "In the recap, how much income protection is typically provided?", options: ["6 months", "2 years", "10 years", "Lifetime"], a: 1, why: "2 years of income." },
       { q: "In the Delgado example, Ray’s $250,000 term policy already covers the mortgage. What does the needs analysis show?", options: ["They’re fully covered", "The house is covered, but income and college are still unprotected", "They need no coverage", "The mortgage needs double"], a: 1, why: "Existing coverage is counted; the remaining needs are what you present." }
     ],
-    drill: { prompt: "Recap Mortgage Protection for a family with a $165,000 mortgage (Marcus is the breadwinner), tie it down, and ask the follow-up question.", elements: ["States the $165,000 amount", "Says it would pay off the home if Marcus dies", "Checks understanding (“Does that make sense so far?”)", "Tie-down such as “I’m sure you can see how important this protection is for your family, right?”", "Asks “Why is this benefit important to you?”"] }
+    drill: { prompt: "Recap Mortgage Protection for a family with a $165,000 mortgage (Marcus is the breadwinner) and check that it makes sense. They say “Yes.” Give your tie-down. They say “Absolutely.” Then ask the follow-up question.", elements: ["States the $165,000 amount", "Says it would pay off the home if Marcus dies", "Checks understanding (“Does that make sense so far?”)", "Tie-down such as “I’m sure you can see how important this protection is for your family, right?”", "Asks “Why is this benefit important to you?”"] }
   },
   {
     id: "s16", section: "The Benefits", title: "College Education", minutes: 3,
@@ -1689,7 +1689,7 @@ const RP_PRES = [
       rpA(`Which option would be better for you to get started today?`),
       ...(o.upto === "s18" ? [rpR(["Okay. Let's start with Option 2.", "Alright, Option 2."], L.voice)] : [])] },
   { mod: "s19", label: "Rebuttal: affordability", build: L => [rpR(["Honestly, I just can't afford it right now.", "Money's tight. I can't afford that."], L.voice),
-      rpA(`OK, I understand. Let me ask you: do you understand how important this is? So here's what we can do: adjust the Final Expense benefit to $15,000. That should help cover the cost of a funeral. Your income protection will remain the same${L.house ? ", along with your mortgage coverage" : ""}${L.kids.length ? " and the college education benefit" : ""}. Let's recalculate and see where we're at. Does this make you feel better?`),
+      rpA(`OK, I understand. Let me ask you: do you understand how important this is? So here's what we can do: adjust the Final Expense benefit to $15,000. That should help cover the cost of a funeral. Your income protection will remain the same${L.house && L.kids.length ? ", along with your mortgage coverage and the college education benefit" : L.house ? ", along with your mortgage coverage" : L.kids.length ? ", along with the college education benefit" : ""}. Let's recalculate and see where we're at. Does this make you feel better?`),
       rpR(["Yeah, that's better. Let's do that.", "Okay, that works."], L.voice)] }
 ];
 const RP_DIAL = { c02: ["adp"], c03: ["presubmit"], c04: ["lapsed"], c05: ["policy"] };
@@ -1707,7 +1707,7 @@ function rpLeadsFor(mod) {
 function rpWantsType(mod) { return mod === "c07" || ROLEPLAYS[mod].track === "pres"; }
 function rpFill(t, L) {
   const kids = L.kids.length > 1 ? L.kids.slice(0, -1).join(", ") + " and " + L.kids[L.kids.length - 1] : (L.kids[0] || "");
-  const map = { client: L.client, clients: L.clients, spouse: L.spouse, agent: (store.name || "your name").split(" ")[0], sponsor: L.sponsor || "", rel: L.rel || "", time: L.time, topic: L.topic, kids, fe: L.fe, opt1: L.opt1, opt2: L.opt2, email: L.email };
+  const map = { client: L.client, clients: L.clients, spouse: L.spouse, agent: store.name ? store.name.split(" ")[0] : "(your name)", sponsor: L.sponsor || "", rel: L.rel || "", time: L.time, topic: L.topic, kids, fe: L.fe, opt1: L.opt1, opt2: L.opt2, email: L.email };
   return String(t).replace(/\{(\w+)\}/g, (m, k) => map[k] != null ? map[k] : m);
 }
 function rpBuild(mod, k, type) {
