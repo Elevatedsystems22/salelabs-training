@@ -5226,8 +5226,71 @@ function accountTab() {
     <div class="fld-grid">${field("pwCur", "Current password", "password", "", true, "current-password")}${field("pwNew", "New password", "password", "", true, "new-password")}${field("pwNew2", "Type it again", "password", "", true, "new-password")}</div>
     ${mgr.formErr ? `<p class="small" style="color:var(--bad)" role="alert">${esc(mgr.formErr)}</p>` : ""}${mgr.pwDone === "self" ? `<p class="small" style="color:var(--good)" role="status">Password changed.</p>` : ""}
     <div><button class="btn" id="pwChange" type="button">Change password</button></div>
-    <p class="small">Forgot it later? ${mgr.me && mgr.me.admin ? "Another admin can reset it, or sign in with your email and the MANAGER_CODE if you have no password." : "Ask an admin to reset it."}</p></div>`;
+    <p class="small">Forgot it later? ${mgr.me && mgr.me.admin ? "Another admin can reset it, or sign in with your email and the MANAGER_CODE if you have no password." : "Ask an admin to reset it."}</p></div>
+    ${mgr.owner ? demoCard() : ""}`;
 }
+/* Demo data (owner only): sample trainees and reports for the manager view, and sample progress for your own training profile. */
+function demoCard() {
+  const has = !!localStorage.getItem(DEMO_BACKUP), d = mgr.demo || {};
+  return `<div class="card"><h2>Demo data</h2><p class="small">For showing SaleLabs to an agency owner. Everything here is marked as demo and comes out cleanly. Real trainees and progress aren't touched.</p>
+    <div class="row spread" style="margin-top:10px"><div><b>Manager view</b><div class="small">6 sample trainees at different stages (one certified, one not started yet) and 2 problem reports.${d.loaded ? ` <span class="status on">Loaded</span>` : ""}</div></div>
+      <div class="row">${d.loaded ? `<button class="btn small secondary" type="button" data-demo="remove">Remove demo trainees</button>` : `<button class="btn small" type="button" data-demo="load">Add demo trainees</button>`}</div></div>
+    <div class="row spread" style="margin-top:14px"><div><b>My training profile</b><div class="small">Fills your own dashboard in this browser: 9 of ${MODULES.filter(m => !m.optional).length} lessons passed, role-play scores and 5 graded practice calls.${has ? ` <span class="status on">On</span>` : ""}</div></div>
+      <div class="row">${has ? `<button class="btn small secondary" type="button" data-demo="mineoff">Restore my real progress</button>` : `<button class="btn small" type="button" data-demo="mine">Fill my profile</button>`}</div></div>
+    ${d.msg ? `<p class="small" role="status" style="margin-top:10px">${esc(d.msg)}</p>` : ""}</div>`;
+}
+const DEMO_BACKUP = "vpa_demo_backup_" + STORE_KEY;
+function demoProfile() {
+  const keep = { uid: store.uid, name: store.name || (mgr.me && mgr.me.name) || "Brandon Carter", invite: store.invite, manager: store.manager, upline: store.upline };
+  const t = (d, h) => new Date(Date.now() - d * 864e5 - (h || 0) * 36e5).toISOString();
+  const st = Object.assign({ quiz: {}, drill: {}, reviewLock: {}, attempts: [], roleplay: {}, objDrill: {}, zoomSim: {}, scen: {} }, keep, { welcomed: true, joinedAt: t(6), demo: true });
+  const done = MODULES.filter(m => !m.optional).slice(0, 9);
+  done.forEach((m, i) => {
+    const at = t(6 - Math.floor(i * 0.7), 2), id = m.id;
+    if (m.quiz && m.quiz.length) st.quiz[id] = [100, 90, 100, 95, 85, 100, 90, 100, 95][i % 9];
+    if (DRILLS[id]) st.drill[id] = { pass: true, best: (DRILLS[id].items || DRILLS[id].lines || [1, 1, 1, 1]).length || 4, of: (DRILLS[id].items || DRILLS[id].lines || [1, 1, 1, 1]).length || 4, tries: 2 };
+    if (ROLEPLAYS[id]) st.roleplay[id] = { pass: true, best: 88 + (i % 4) * 3, tries: 1 + (i % 3), last: { overall: 88 + (i % 4) * 3, acc: 92 + (i % 3) * 2, wpm: 152 + (i % 5) * 6, flow: 90, variety: 74, dead: 0, lead: "adp", at } };
+    if (OBJ_LESSON[id]) st.objDrill[id] = { pass: true, best: 86, tries: 2, last: 86, at };
+    if (ZOOM_LESSON[id]) st.zoomSim[id] = { pass: true, best: 94, tries: 1, at };
+    if (SCENARIOS[id]) st.scen[id] = { pass: true, best: 5, tries: 1, at };
+  });
+  const call = (d, fam, format, total, pass, summary, weakKey) => {
+    const R = format === "dial" ? DIAL_RUBRIC : RUBRIC, maxSum = R.reduce((a, r) => a + r.max, 0);
+    let cats = R.map(r => ({ key: r.key, label: r.label, max: r.max, score: Math.round(r.max * total / maxSum * (r.key === weakKey ? 0.7 : 1.04)), feedback: r.key === weakKey ? "Slow down here and ask the follow-up question before moving on." : "Solid. Keep doing this." }));
+    cats = cats.map(c => ({ ...c, score: Math.min(c.max, c.score) })); const sum = cats.reduce((a, c) => a + c.score, 0); if (cats.length) cats[cats.length - 1].score = Math.max(0, Math.min(cats[cats.length - 1].max, cats[cats.length - 1].score + (total - sum)));
+    return { id: Date.now() - d * 864e5, date: t(d, 4), name: keep.name, mode: "practice", format, family: fam.name, difficulty: fam.difficulty, decision: format === "dial" ? (pass ? "booked" : "callback") : (pass ? "buy" : "think"), decisionNote: "",
+      total: cats.reduce((a, c) => a + c.score, 0), pass, sale: pass, cats, critical: [], strengths: ["Warm, confident opener", "Used the client's name throughout"], moments: pass ? [] : ["Didn't confirm the appointment time before hanging up"],
+      summary, plan: ["Pause after each benefit and ask a tie-down question", "Practice the 'we need to think about it' rebuttal out loud 5 times"], duration: 540 + d * 40, transcript: "(Demo call: no transcript.)" };
+  };
+  const F = n => FAMILIES.find(f => f.name === n) || FAMILIES[0];
+  st.attempts = [
+    call(5, F("Danielle Brooks"), "dial", 68, false, "Good energy on the opener. You skipped verifying her email and didn't lock in the time.", DIAL_RUBRIC[2] && DIAL_RUBRIC[2].key),
+    call(4, F("Danielle Brooks"), "dial", 82, true, "Booked it. Clean verification and a confident appointment close.", ""),
+    call(3, F("Travis Boone"), "dial", 77, true, "Handled the 'just mail me something' objection well. Ask for the spouse sooner.", DIAL_RUBRIC[3] && DIAL_RUBRIC[3].key),
+    call(1, F("The Johnsons"), "zoom", 79, true, "Great rapport with Marcus. Rushed the close a little; slow down on the tie-downs.", "close"),
+    call(0, F("The Whitakers"), "zoom", 86, true, "Strong recaps and a clean close. Collected 4 referrals with good notes.", "objections")
+  ];
+  st.callCount = st.attempts.length;
+  return st;
+}
+async function demoAction(kind) {
+  mgr.demo = mgr.demo || {};
+  if (kind === "mine") {
+    try { localStorage.setItem(DEMO_BACKUP, JSON.stringify(store)); } catch (e) {}
+    store = demoProfile(); save(); mgr.demo.msg = "Your dashboard now shows demo progress. Open Dashboard to see it."; render(); return;
+  }
+  if (kind === "mineoff") {
+    let back = null; try { back = JSON.parse(localStorage.getItem(DEMO_BACKUP) || "null"); } catch (e) {}
+    if (back) { store = back; delete store.demo; save(); } localStorage.removeItem(DEMO_BACKUP); mgr.demo.msg = "Your real progress is back."; render(); return;
+  }
+  mgr.demo.msg = kind === "load" ? "Adding demo trainees…" : "Removing demo trainees…"; render();
+  try {
+    await mgrApi("/api/demo", { method: "POST", body: JSON.stringify({ action: kind === "load" ? "load" : "remove" }) });
+    mgr.demo = { loaded: kind === "load", msg: kind === "load" ? "Added. See them on the Trainees and Reports tabs." : "Demo trainees and reports removed." };
+    mgr.reports = null; mgrLoad();
+  } catch (e) { mgr.demo.msg = "Couldn't do that: " + e.message; render(); }
+}
+async function demoStatus() { try { const j = await mgrApi("/api/demo"); mgr.demo = Object.assign(mgr.demo || {}, { loaded: j.loaded }); if (mgr.tab === "account") render(); } catch (e) {} }
 function managersTab() {
   const e = mgr.editing;
   const admin = mgr.me && mgr.me.admin;
@@ -5516,6 +5579,7 @@ function afterManagerRender() {
   if (mgr.tab === "costs") afterCostsRender();
   if (mgr.tab === "notify") afterNotifyRender();
   if (mgr.tab === "reports") afterReportsRender();
+  if (mgr.tab === "account") { document.querySelectorAll("[data-demo]").forEach(b => b.onclick = () => demoAction(b.dataset.demo)); if (mgr.owner && !mgr.demo) { mgr.demo = {}; demoStatus(); } }
   const go = $("#mgrGo"), em = $("#mgrEmail"), pw = $("#mgrPw");
   if (go && em && pw) { const f = () => { const e = em.value.trim(), p = pw.value; if (!e) { em.focus(); return; } if (!p) { pw.focus(); return; } mgrLogin(e, p); }; go.onclick = f; [em, pw].forEach(i => i.onkeydown = ev => { if (ev.key === "Enter") f(); }); if (!em.value) em.focus(); else pw.focus(); }
   const rf = $("#mgrRefresh"); if (rf) rf.onclick = () => { mgr.rows = null; mgr.error = ""; mgrLoad(); };
