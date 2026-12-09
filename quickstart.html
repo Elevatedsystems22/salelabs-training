@@ -1220,7 +1220,7 @@ const MODULES = [
       { q: "Which “Me” share builds trust best?", options: ["A five-minute vacation story", "“No way, my son plays Little League too. What position does Jaylen play?”", "Your sales numbers", "Sharing nothing"], a: 1, why: "A brief commonality, then hand the conversation back." },
       { q: "Why take notes during rapport?", options: ["They’re used at referrals and when the client explains why a benefit matters", "Underwriting requires them", "They replace the needs survey", "They don’t matter"], a: 0, why: "Names and details come back later in the presentation." }
     ],
-    drill: { prompt: "During rapport, Marcus says: “Yeah, I work at the warehouse over on Halls Mill Road.” Respond the way you would on the call and keep F.O.R.M. going naturally.", elements: ["Reacts genuinely to what he said", "Asks a follow-up Occupation question (how long, what he does there)", "Does not jump to insurance or the presentation", "Sounds conversational, not like a checklist"] }
+    drill: { prompt: "During rapport, Marcus says: “Yeah, I work at the warehouse over on Halls Mill Road.” Give your one reply: react to what he said, then ask ONE follow-up question about his work and stop. (Marcus would answer next. You don't wait for him here; just give your reply.)", elements: ["Reacts genuinely to what he said", "Asks one follow-up Occupation question (like how long he's been there, or what he does there)", "Does not jump to insurance or the presentation", "Sounds conversational, not like a checklist"] }
   },
   /* ================= LEAD TYPES ================= */
   {
@@ -3960,6 +3960,8 @@ async function checkDrill() {
   const prompt = `You are checking a new life insurance agent's spoken answer against their agency script. Judge meaning, not exact wording: paraphrases count, but a point that is missing, wrong, or only vaguely implied does NOT count. Be strict on numbers.
 
 SITUATION GIVEN TO THE AGENT: ${d.prompt}
+
+This is ONE reply from the agent. The other person cannot answer inside it, so never mark a point missed because the agent "didn't wait for a response". If a point asks for one question, one question passes; only several questions stacked back to back miss it.
 
 REQUIRED POINTS:
 ${d.elements.map((e, k) => `${k + 1}. ${e}`).join("\n")}
