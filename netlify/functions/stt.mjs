@@ -11,11 +11,20 @@ import { addUsage, whoFrom } from "../lib/usage.mjs";
 
 const API = process.env.ELEVENLABS_API_BASE || "https://api.elevenlabs.io/v1";
 const KEY = () => process.env.ELEVENLABS_API_KEY;
+let statusCache = { at: 0, ok: false, code: 0 };
 const chicagoDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
 
 export default async (req) => {
   const path = new URL(req.url).pathname;
-  if (path === "/api/stt/status") return json({ ok: !!KEY() });
+  if (path === "/api/stt/status") {
+    // A real check (the key exists AND has Speech to Text permission), cached for 10 minutes.
+    if (!KEY()) return json({ ok: false, reason: "missing_key" });
+    if (Date.now() - statusCache.at > 10 * 60 * 1000) {
+      try { const r = await fetch(`${API}/single-use-token/realtime_scribe`, { method: "POST", headers: { "xi-api-key": KEY() } }); statusCache = { at: Date.now(), ok: r.ok, code: r.status }; }
+      catch (e) { statusCache = { at: Date.now(), ok: false, code: 0 }; }
+    }
+    return json({ ok: statusCache.ok, ...(statusCache.ok ? {} : { reason: statusCache.code === 401 || statusCache.code === 403 ? "key_permission" : "elevenlabs_error" }) });
+  }
   if (path !== "/api/stt/token" || req.method !== "POST") return json({ error: "not_found" }, 404);
   if (!allowed(req)) return json({ error: "forbidden" }, 403);
   if (!KEY()) return json({ ok: false, reason: "missing_key" });
