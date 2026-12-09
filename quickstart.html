@@ -3060,7 +3060,7 @@ function elevenDict() {
   };
   const connect = async () => {
     const my = ++gen, tk = await getToken(); if (my !== gen || !want) return;
-    const q = new URLSearchParams({ model_id: tk.model, token: tk.token, audio_format: "pcm_16000", language_code: "en", commit_strategy: "vad", vad_silence_threshold_secs: "0.7", enable_logging: "false" });
+    const q = new URLSearchParams({ model_id: tk.model, token: tk.token, audio_format: "pcm_16000", language_code: "en", commit_strategy: "vad", vad_silence_threshold_secs: "0.7" });
     await new Promise((res, rej) => {
       const w = new WebSocket("wss://api.elevenlabs.io/v1/speech-to-text/realtime?" + q.toString()); ws = w; let opened = false;
       const to = setTimeout(() => { if (!opened) { try { w.close(); } catch (e) {} rej(Object.assign(new Error("timeout"), { code: "network" })); } }, 8000);
