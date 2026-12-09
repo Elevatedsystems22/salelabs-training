@@ -873,6 +873,12 @@ tr.me-row td { background: var(--accent-soft); }
 .dev-qr #devQR, .dev-qr svg { width: 100%; height: 100%; display: block; }
 .dev-steps { flex: 1; min-width: 220px; }
 .dev-steps ol { margin: 8px 0 0; padding-left: 20px; line-height: 1.8; }
+#micWarn { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 9999; max-width: 760px; width: calc(100% - 32px); background: #fff4e5; color: #5c3b00; border: 1px solid #f0c27a; border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; box-shadow: 0 10px 30px rgba(15,27,45,.18); font-size: 15px; }
+#micWarn span { flex: 1; min-width: 220px; }
+.mt-meter { height: 14px; background: var(--soft, #eef1f5); border-radius: 999px; overflow: hidden; margin-top: 14px; }
+.mt-meter div { height: 100%; width: 0; background: var(--good, #217a3b); transition: width .06s linear; }
+.mt-words { min-height: 54px; border: 1px solid var(--line, #dde3ec); border-radius: 12px; padding: 12px 14px; font-size: 18px; background: var(--card, #fff); }
+.mt-tips { padding-left: 20px; line-height: 1.7; margin: 8px 0 0; }
 .dev-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
 .dev-list li { display: flex; gap: 12px; align-items: center; border: 1px solid var(--line, #dde3ec); border-radius: 12px; padding: 10px 14px; background: var(--card, #fff); }
 .dev-list li.dev-free { border-style: dashed; background: transparent; }
@@ -1803,7 +1809,7 @@ function roleplayView(id) {
       <p class="small">You'll be talking to <b>${esc(RP_LEADS[r.lead].family)}</b>. This run covers: ${plan.segs.map((s, k) => k === plan.segs.length - 1 ? `<b>${esc(s)} (new)</b>` : esc(s)).join(" → ")}. That's ${agentN} lines for you to read.</p>
       ${dictApi ? "" : `<div class="warn"><b>Your browser can't hear you</b>Role-plays need the microphone. Use Chrome on a computer or an Android phone.</div>`}
       <p class="small">🎧 Headphones help: the lead's voice won't get picked up as yours.</p>
-      <div class="row"><button class="btn" id="rplStart" type="button" ${dictApi ? "" : "disabled"}>Start the role-play</button><button class="btn secondary" data-go="module" data-id="${id}" type="button">Back to the lesson</button></div></div>`;
+      <div class="row"><button class="btn" id="rplStart" type="button" ${dictApi ? "" : "disabled"}>Start the role-play</button><button class="btn secondary" data-go="module" data-id="${id}" type="button">Back to the lesson</button><button class="linkbtn" data-go="mictest" type="button">Test your mic</button></div></div>`;
   } else if (r.phase === "run") {
     const st = r.steps, cur = st[r.i] || {};
     const prev = st.slice(Math.max(0, r.i - 2), r.i), next = st.slice(r.i + 1, r.i + 4);
@@ -1816,7 +1822,7 @@ function roleplayView(id) {
     h += `<div class="rp-top"><span>${esc(RP_LEADS[r.lead].family)} · ${esc(cur.seg || "")}${cur.isNew ? ` <span class="pill pass">New</span>` : ""}</span><span>Line ${Math.min(done + 1, total)} of ${total}</span></div>
       <div class="rp-bar"><span style="width:${Math.round(done / Math.max(1, total) * 100)}%"></span></div>
       <div class="rp-prompter" aria-live="polite">${prev.map(line).join("")}<div class="rp-now ${cur.who}">${curHTML}</div>${next.map(line).join("")}</div>
-      <div class="rp-status"><span class="rp-dot ${r.listening ? "on" : ""}"></span>${cur.who === "agent" ? (r.heardAny ? "Listening…" : "Your line. Start reading.") : cur.who === "lead" ? `${esc(cur.speaker)} is talking…` : "Do this, then keep going."}${r.liveWpm ? ` · ${r.liveWpm} wpm` : ""}</div>
+      <div class="rp-status"><span class="rp-dot ${r.listening ? "on" : ""}"></span>${cur.who === "agent" ? (r.heardAny ? "Listening…" : r.quietHint ? `We can't hear you yet. Start reading, or <button class="linkbtn" type="button" data-go="mictest">test your mic</button>.` : "Your line. Start reading.") : cur.who === "lead" ? `${esc(cur.speaker)} is talking…` : "Do this, then keep going."}${r.liveWpm ? ` · ${r.liveWpm} wpm` : ""}</div>
       <div class="row"><button class="btn" id="rplNext" type="button">${cur.who === "agent" ? "Done with this line (Space)" : "Skip (Space)"}</button><button class="btn secondary" id="rplStop" type="button">Stop</button></div>`;
   } else if (r.phase === "done") {
     const g = r.result;
@@ -1855,7 +1861,7 @@ function rplNextStep() {
   const s = r.steps[r.i];
   if (!s) return rplFinish();
   r.leadShown = false;
-  if (s.who === "agent") { r.cur = { text: s.text, heard: [], finals: [], uttUsed: 0, tFirst: 0, tLast: 0, lastWord: 0, hes: 0, pitch: [], afterLead: r.steps[r.i - 1] && r.steps[r.i - 1].who === "lead" }; r.ptr = 0; r.heardAny = false; r.liveWpm = 0; render(); rplPrefetch(); }
+  if (s.who === "agent") { r.cur = { text: s.text, heard: [], finals: [], uttUsed: 0, tFirst: 0, tLast: 0, lastWord: 0, hes: 0, pitch: [], afterLead: r.steps[r.i - 1] && r.steps[r.i - 1].who === "lead" }; r.ptr = 0; r.heardAny = false; r.liveWpm = 0; clearTimeout(r.quietT); r.quietHint = false; { const stepNow = r.i; r.quietT = setTimeout(() => { if (rpl === r && r.phase === "run" && r.i === stepNow && !r.heardAny) { r.quietHint = true; render(); } }, 8000); } render(); rplPrefetch(); }
   else if (s.who === "lead") { r.cur = null; render(); rplSay(s, () => { if (rpl !== r || r.steps[r.i] !== s) return; r.leadEnd = Date.now(); rplNextStep(); }); }
   else { r.cur = null; render(); r.cueTimer = setTimeout(() => { if (rpl === r && r.steps[r.i] === s) rplNextStep(); }, 2600); }
 }
@@ -2949,33 +2955,55 @@ function siteSample() {
     return { text };
   };
 }
-/* Chrome's built-in speech recognition, shaped like Claude's dictation. */
+/* Chrome's built-in speech recognition, shaped like Claude's dictation.
+   Chrome ends a recognition session on its own (silence, network blips, about a minute of use). We restart it right away,
+   and any words still "in progress" when it ends are sent as final so nothing the agent said is thrown away.
+   Mic problems (no mic, mic busy, network) are reported with a reason so the screen can say what's wrong. */
+const MIC = { errors: 0, restarts: 0, lastError: "", lastResultAt: 0, lastStartAt: 0 };
 function webSpeechDict() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return null;
-  let rec = null, want = false; const cbs = { partial: [], final: [], state: [] };
+  let rec = null, want = false, pending = "", fails = 0, restartTimer = null, troubled = false; const cbs = { partial: [], final: [], state: [] };
   const emit = (k, v) => cbs[k].forEach(f => { try { f(v); } catch (e) {} });
+  const flush = () => { const t = pending.trim(); pending = ""; if (t) emit("final", { text: t }); };
+  const restart = delay => {
+    clearTimeout(restartTimer);
+    restartTimer = setTimeout(() => {
+      if (!want) return; MIC.restarts++;
+      rec = make();
+      try { rec.start(); } catch (e) { fails++; if (fails <= 8) restart(Math.min(4000, 250 * fails)); else { want = false; troubled = true; emit("state", { state: "idle", reason: "lost" }); } }
+    }, delay);
+  };
   const make = () => {
-    const r = new SR(); r.continuous = true; r.interimResults = true; r.lang = "en-US";
+    const r = new SR(); r.continuous = true; r.interimResults = true; r.lang = "en-US"; r.maxAlternatives = 1;
     r.onresult = e => {
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) { const res = e.results[i]; if (res.isFinal) { const t = res[0].transcript.trim(); if (t) emit("final", { text: t }); } else interim += res[0].transcript; }
-      if (interim.trim()) emit("partial", { text: interim.trim() });
+      let interim = ""; MIC.lastResultAt = Date.now(); fails = 0; if (troubled) { troubled = false; emit("state", { state: "listening", reason: "ok" }); }
+      for (let i = e.resultIndex; i < e.results.length; i++) { const res = e.results[i]; if (res.isFinal) { const t = res[0].transcript.trim(); pending = ""; if (t) emit("final", { text: t }); } else interim += res[0].transcript; }
+      pending = interim; if (interim.trim()) emit("partial", { text: interim.trim() });
     };
-    r.onstart = () => emit("state", { state: "listening" });
-    r.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; emit("state", { state: "idle", reason: "not_granted" }); } };
-    r.onend = () => { if (!want) { emit("state", { state: "idle" }); return; } setTimeout(() => { if (!want) return; rec = make(); try { rec.start(); } catch (e) {} }, 150); };
+    r.onstart = () => { MIC.lastStartAt = Date.now(); emit("state", { state: "listening" }); };
+    r.onerror = e => {
+      MIC.errors++; MIC.lastError = e.error;
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; emit("state", { state: "idle", reason: "not_granted" }); }
+      else if (e.error === "audio-capture") { fails++; troubled = true; emit("state", { state: "trouble", reason: "no_mic" }); }
+      else if (e.error === "network") { fails++; troubled = true; emit("state", { state: "trouble", reason: "network" }); }
+    };
+    r.onend = () => {
+      flush();
+      if (!want) { emit("state", { state: "idle" }); return; }
+      restart(fails ? Math.min(4000, 300 * fails) : 60);
+    };
     return r;
   };
   return {
     start() {
       return new Promise((res, rej) => {
-        want = true; rec = make(); let settled = false;
+        want = true; fails = 0; pending = ""; rec = make(); clearTimeout(restartTimer); let settled = false;
         rec.addEventListener("start", () => { if (!settled) { settled = true; res(); } }, { once: true });
         rec.addEventListener("error", e => { if (!settled && (e.error === "not-allowed" || e.error === "service-not-allowed")) { settled = true; const er = new Error("denied"); er.code = "not_granted"; rej(er); } });
         try { rec.start(); } catch (e) { if (!settled) { settled = true; rej(e); } }
       });
     },
-    stop() { want = false; try { rec && rec.stop(); } catch (e) {} return Promise.resolve(); },
+    stop() { want = false; clearTimeout(restartTimer); try { rec && rec.stop(); } catch (e) {} return Promise.resolve(); },
     onPartial(f) { cbs.partial.push(f); }, onFinal(f) { cbs.final.push(f); }, onState(f) { cbs.state.push(f); }
   };
 }
@@ -3228,11 +3256,33 @@ async function initCaps() {
   wireDict();
   render();
 }
+/* A small banner that says what's wrong with the mic, on any screen that's listening. */
+const MIC_MSG = {
+  no_mic: "We can't reach your microphone. Check that your headset is plugged in, and close other apps that use the mic, like Zoom or Teams.",
+  network: "Speech recognition lost its connection for a moment. Reconnecting… If this keeps happening, check your internet or VPN.",
+  lost: "We stopped hearing your microphone.",
+  not_granted: "Chrome is blocking your microphone. Click the icon at the left of the address bar, set Microphone to Allow, then reload."
+};
+let micWarnTimer = null;
+function micWarn(state, reason) {
+  let el = document.getElementById("micWarn");
+  if (state === "listening") { if (reason === "ok" || (el && el.dataset.reason === "lost") || (el && el.dataset.reason === "not_granted")) { if (el) el.remove(); clearTimeout(micWarnTimer); } return; }
+  if (!reason || !MIC_MSG[reason]) return;
+  if (!["call", "roleplay", "objdrill", "drill", "mictest"].includes(view.name)) return;
+  clearTimeout(micWarnTimer);
+  micWarnTimer = setTimeout(() => {
+    if (!el) { el = document.createElement("div"); el.id = "micWarn"; el.setAttribute("role", "alert"); document.body.appendChild(el); }
+    el.dataset.reason = reason;
+    el.innerHTML = `<span>🎙️ ${esc(MIC_MSG[reason])}</span>${reason === "lost" || reason === "no_mic" ? `<button class="btn small" type="button" id="micRetry">Turn the mic back on</button>` : ""}<button class="linkbtn" type="button" data-go="mictest">Test your mic</button><button class="linkbtn" type="button" id="micWarnX" aria-label="Close">✕</button>`;
+    const rb = document.getElementById("micRetry"); if (rb) rb.onclick = () => { if (dictApi) dictApi.start().catch(() => {}); };
+    document.getElementById("micWarnX").onclick = () => el.remove();
+  }, reason === "network" ? 2500 : 300);
+}
 function wireDict() {
   if (dictApi) {
-    dictApi.onPartial(({ text }) => { if (view.name === "roleplay" && rpl) { rplHeard(text, false); return; } if (view.name === "objdrill" && od) { objHeard(text, false); return; } if (rp && view.name === "call") { micPartial(text); } else if (view.name === "drill" && drillState) { const t = $("#drillInput"); if (t) { t.value = ((drillState.dictBase || "") + " " + text).trim(); drillState.text = t.value; } } });
-    dictApi.onFinal(({ text }) => { if (view.name === "roleplay" && rpl) { rplHeard(text, true); return; } if (view.name === "objdrill" && od) { objHeard(text, true); return; } if (rp && view.name === "call") { micFinal(text); } else if (view.name === "drill" && drillState) { drillState.dictBase = ((drillState.dictBase || "") + " " + text).trim(); const t = $("#drillInput"); if (t) { t.value = drillState.dictBase; drillState.text = t.value; } } });
-    dictApi.onState(({ state, reason }) => { if (rp && view.name === "call") micState(state, reason); if (drillState) drillState.listening = state === "listening"; const dm = $("#drillMic"); if (dm) { dm.classList.toggle("on", state === "listening"); dm.setAttribute("aria-pressed", state === "listening"); } });
+    dictApi.onPartial(({ text }) => { if (view.name === "mictest") { micTestHeard(text); return; } if (view.name === "roleplay" && rpl) { rplHeard(text, false); return; } if (view.name === "objdrill" && od) { objHeard(text, false); return; } if (rp && view.name === "call") { micPartial(text); } else if (view.name === "drill" && drillState) { const t = $("#drillInput"); if (t) { t.value = ((drillState.dictBase || "") + " " + text).trim(); drillState.text = t.value; } } });
+    dictApi.onFinal(({ text }) => { if (view.name === "mictest") { micTestHeard(text); return; } if (view.name === "roleplay" && rpl) { rplHeard(text, true); return; } if (view.name === "objdrill" && od) { objHeard(text, true); return; } if (rp && view.name === "call") { micFinal(text); } else if (view.name === "drill" && drillState) { drillState.dictBase = ((drillState.dictBase || "") + " " + text).trim(); const t = $("#drillInput"); if (t) { t.value = drillState.dictBase; drillState.text = t.value; } } });
+    dictApi.onState(({ state, reason }) => { micWarn(state, reason); if (rp && view.name === "call") micState(state, reason); if (drillState) drillState.listening = state === "listening"; const dm = $("#drillMic"); if (dm) { dm.classList.toggle("on", state === "listening"); dm.setAttribute("aria-pressed", state === "listening"); } });
   }
 }
 
@@ -3258,6 +3308,7 @@ function renderRail() {
   {
   h += `<button class="navbtn main ${view.name === "history" || view.name === "results" ? "active" : ""}" data-go="history" type="button"><span class="badge">≡</span><span>My results</span><span></span></button>`;
   h += `<button class="navbtn main ${view.name === "help" ? "active" : ""}" data-go="help" type="button"><span class="badge">?</span><span>My team</span><span></span></button>`;
+  h += `<button class="navbtn main ${view.name === "mictest" ? "active" : ""}" data-go="mictest" type="button"><span class="badge">🎙</span><span>Test your mic</span><span></span></button>`;
   if (store.invite && store.invite.token) h += `<button class="navbtn main ${view.name === "devices" ? "active" : ""}" data-go="devices" type="button"><span class="badge">⇄</span><span>Use on another device</span><span></span></button>`;
   }
   if (isManager()) h += `<button class="navbtn main ${view.name === "manager" ? "active" : ""}" data-go="manager" type="button"><span class="badge">◎</span><span>Manager view</span><span></span></button>`;
@@ -3321,6 +3372,7 @@ function render() {
   else if (view.name === "results") main.innerHTML = resultsView(view.attempt);
   else if (view.name === "history") main.innerHTML = historyView();
   else if (view.name === "help") main.innerHTML = helpView();
+  else if (view.name === "mictest") { main.innerHTML = micTestView(); const b = $("#mtToggle"); if (b) b.onclick = () => { if (mt && mt.on) { micTestStop(); render(); } else micTestStart(); }; }
   else if (view.name === "devices") { main.innerHTML = devicesView(); drawDeviceQR(); if (!devRefresh.busy && Date.now() - devRefresh.at > 5000) { devRefresh.busy = true; deviceCheck().then(() => { devRefresh = { busy: false, at: Date.now() }; if (view.name === "devices") render(); }); } }
   else if (view.name === "numbers") main.innerHTML = standaloneTop() + numbersView();
   else if (view.name === "docs") main.innerHTML = standaloneTop() + docsView();
@@ -4306,7 +4358,7 @@ function lobbyView() {
       ${dictApi ? "" : `<p class="cap sys">Voice input isn't available in this browser, so you'll type. For the full spoken call, open this page in Chrome or the Claude desktop app's main window.</p>`}
       ${synth || ttsApi ? "" : `<p class="cap sys">This browser can't play the family's voices, so their lines appear as captions.</p>`}
     </div>
-    <div class="row"><button class="mbtn-s big" id="joinBtn" type="button">${rp.format === "tele" ? "Start the call" : "Join meeting"}</button><button class="mbtn-s ghost" id="lobbyBack" type="button">Back</button></div>
+    <div class="row"><button class="mbtn-s big" id="joinBtn" type="button">${rp.format === "tele" ? "Start the call" : "Join meeting"}</button><button class="mbtn-s ghost" id="lobbyBack" type="button">Back</button><button class="linkbtn" data-go="mictest" type="button" style="color:inherit;opacity:.85">Test your mic</button></div>
   </div></div>`;
 }
 
@@ -5774,6 +5826,50 @@ async function handleInvite() {
     try { const r = await fetch("/api/invite?token=" + encodeURIComponent(store.invite.token)); if (r.ok) { const j = await r.json(); store.manager = j.manager || null; store.upline = j.upline || (j.manager ? [j.manager] : []); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} if (view.name === "home" || view.name === "help") render(); } } catch (e) {}
   }
 }
+/* Test your mic: shows which mic Chrome is using, a live sound meter, and what the speech recognition hears. */
+let mt = null;
+function micTestView() {
+  return `<div class="page"><div class="eyebrow">Before your calls</div><h1>Test your mic</h1>
+    <p class="lead">Say something like "Hi, this is Jordan with Globe Life." You should see the meter move and your words appear below.</p>
+    <div class="card"><div class="row spread"><div><h2 style="margin:0">Microphone</h2><p class="small" id="mtDevice">${mt && mt.label ? esc(mt.label) : "Not started yet"}</p></div>
+      <button class="btn" type="button" id="mtToggle">${mt && mt.on ? "Stop the test" : "Start the test"}</button></div>
+      <div class="mt-meter" aria-label="Microphone level"><div id="mtLevel"></div></div>
+      <p class="small" id="mtLevelNote">${mt && mt.on ? "Listening…" : ""}</p>
+      <h2 style="margin-top:18px">What we hear</h2><div class="mt-words" id="mtWords">${mt && mt.words ? esc(mt.words) : '<span class="small">Your words show up here.</span>'}</div>
+      <p class="small" id="mtVerdict" role="status"></p></div>
+    <div class="card"><h2>If it's not working</h2><ul class="mt-tips">
+      <li><b>Use Google Chrome</b> on a computer. Safari and Firefox don't support the practice calls.</li>
+      <li><b>Use a wired or USB headset</b> if you can. Bluetooth headsets (like AirPods) often drop out or switch to a low-quality mic during calls.</li>
+      <li><b>Wrong mic?</b> If the name above isn't your headset, change your computer's default mic: on Windows, Settings → System → Sound → Input. On a Mac, System Settings → Sound → Input. Then reload this page.</li>
+      <li><b>Close other apps that use the mic,</b> like Zoom, Teams or another Chrome tab with a call open.</li>
+      <li><b>Allow the mic:</b> click the icon at the left of the address bar and set Microphone to Allow.</li>
+      <li><b>On a work laptop or VPN?</b> Speech recognition runs through Google. If words keep cutting out, try without the VPN or on another network.</li>
+    </ul></div></div>`;
+}
+async function micTestStart() {
+  mt = { on: true, words: "", label: "", peak: 0, heard: false };
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const track = stream.getAudioTracks()[0]; mt.label = (track && track.label) || "Default microphone";
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(), src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(an);
+    const buf = new Float32Array(an.fftSize);
+    mt.stream = stream; mt.ctx = ctx;
+    mt.timer = setInterval(() => {
+      an.getFloatTimeDomainData(buf); let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+      const lvl = Math.min(1, Math.sqrt(sum / buf.length) * 8); mt.peak = Math.max(mt.peak, lvl);
+      const el = $("#mtLevel"); if (el) el.style.width = Math.round(lvl * 100) + "%";
+    }, 60);
+  } catch (e) { mt.on = false; mt.err = e && e.name === "NotAllowedError" ? "not_granted" : "no_mic"; }
+  if (dictApi && mt.on) dictApi.start().catch(() => {});
+  render();
+  if (mt.err) { const v = $("#mtVerdict"); if (v) v.textContent = MIC_MSG[mt.err]; return; }
+  setTimeout(() => {
+    if (!mt || !mt.on) return; const v = $("#mtVerdict"); if (!v) return;
+    v.textContent = mt.heard ? "✅ Your mic works. We can hear you clearly." : mt.peak > 0.08 ? "We hear sound but no words yet. Speak a little closer to the mic, or check that the right mic is selected." : "We're not picking up any sound. Check the tips below, especially which mic is selected.";
+  }, 8000);
+}
+function micTestStop() { if (!mt) return; clearInterval(mt.timer); try { mt.stream && mt.stream.getTracks().forEach(t => t.stop()); mt.ctx && mt.ctx.close(); } catch (e) {} if (dictApi) dictApi.stop().catch(() => {}); mt.on = false; }
+function micTestHeard(text) { if (!mt || !mt.on) return; mt.words = text; mt.heard = mt.heard || text.split(/\s+/).length >= 2; const el = $("#mtWords"); if (el) el.textContent = text; }
 /* Devices: the training works on up to 2 devices per agent. This device's id and key stay in this browser only
    (never in the synced progress). The first device is set up automatically; another one needs a code sent to the agent. */
 const DEV_KEY = "vpa_device";
@@ -5913,6 +6009,7 @@ document.addEventListener("click", e => {
   if (t.dataset.devg) { devGateAction(t.dataset.devg); return; }
   if (t.dataset.dev === "send") { sendMyLink(); return; }
   if (t.dataset.dev === "copy") { const link = myCourseLink(); const done = () => { t.textContent = "Copied"; setTimeout(() => { t.textContent = "Copy link"; }, 1500); }; try { navigator.clipboard.writeText(link).then(done, () => { const i = t.parentElement.querySelector("input"); i.select(); document.execCommand("copy"); done(); }); } catch (e) {} return; }
+  if (t.dataset.go && t.dataset.go !== "mictest" && mt && mt.on) micTestStop();
   if (t.dataset.go) {
     if (view.name === "call" && rp && !rp.ended) { confirmModal("Leave the call?", "Leaving now abandons this call without a grade.", "Leave call", () => { stopLive(); maybeRefund(rp); rp = null; view = { name: t.dataset.go, id: t.dataset.id }; render(); }); return; }
     if (t.dataset.pf) practiceFormat = t.dataset.pf;
