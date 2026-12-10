@@ -2009,7 +2009,9 @@ function objDrillView(id) {
     const sc = r.reps.map(x => x.grade ? x.grade.score : 0), avg = Math.round(sc.reduce((a, b) => a + b, 0) / Math.max(1, sc.length)), pass = avg >= OBJ_PASS;
     h += `<div class="result-banner ${pass ? "pass" : "fail"}"><div class="row spread"><div class="big">${pass ? "Passed" : "Not yet"}</div><div class="big">${avg}</div></div><p>${pass ? "You handled those like a pro. Keep drilling the ones under " + OBJ_PASS + "." : "Average " + OBJ_PASS + " to pass. Read the script's rebuttal for the low ones, then run it again."}</p></div>
       <div class="card"><h2>Your answers</h2>${r.reps.map(x => `<div class="rp-fix"><div class="row spread"><span>“${esc(rpFill(x.o.obj, RP_LEADS[x.leadKey]))}”</span><span class="pill ${x.grade && x.grade.score >= OBJ_PASS ? "pass" : "fail"}">${x.grade ? x.grade.score : "–"}</span></div>${x.grade && x.grade.feedback ? `<p class="small">${esc(x.grade.feedback)}</p>` : ""}</div>`).join("")}</div>
-      <div class="row"><button class="btn" id="odAgain" type="button">Run it again</button>${lesson ? `<button class="btn secondary" data-go="module" data-id="${id}" type="button">Back to the lesson</button>` : ""}</div>`;
+      ${lesson ? (() => { const mi = MODULES.findIndex(m => m.id === id), left = [!quizPassed(id) && "the quiz", DRILLS[id] && !drillPassed(id) && "the say-it drill", ROLEPLAYS[id] && !rplPassed(id) && "the script role-play", !objPassed(id) && "this objection drill (average " + OBJ_PASS + " or higher)", ZOOM_LESSON[id] && !zoomPassed(id) && "the Zoom practice", SCENARIOS[id] && !scenPassed(id) && "the scenario"].filter(Boolean);
+        return left.length ? `<div class="note n"><b>To finish this lesson, you still need:</b> ${left.join(", ")}.</div>` : MODULES[mi + 1] ? `<div class="note ok"><b>Lesson complete.</b> The next lesson is unlocked.</div>` : ""; })() : ""}
+      <div class="row"><button class="btn" id="odAgain" type="button">Run it again</button>${lesson && moduleDone(id) && MODULES[MODULES.findIndex(m => m.id === id) + 1] ? `<button class="btn" data-go="module" data-id="${MODULES[MODULES.findIndex(m => m.id === id) + 1].id}" type="button">Next lesson: ${esc(MODULES[MODULES.findIndex(m => m.id === id) + 1].title)}</button>` : ""}${lesson ? `<button class="btn secondary" data-go="module" data-id="${id}" type="button">Back to the lesson</button>` : ""}</div>`;
   }
   return h + `</div>`;
 }
@@ -2736,6 +2738,38 @@ function scheduleSync() {
    instead of overwriting it. */
 const syncToken = () => (store.invite && store.invite.token) || "";
 let pushing = false, pushAgain = false;
+/* Merge two copies of progress so no device erases another's passes (same rules as netlify/lib/progress-merge.mjs). */
+function mergeProgress(older, newer) {
+  if (!older || typeof older !== "object") return newer;
+  if (!newer || typeof newer !== "object") return older;
+  const out = Object.assign({}, newer);
+  const num = (a, b) => Math.max(Number(a) || 0, Number(b) || 0);
+  const maxMap = k => { const a = older[k] || {}, b = newer[k] || {}, m = Object.assign({}, a, b); for (const id of Object.keys(m)) m[id] = num(a[id], b[id]); out[k] = m; };
+  const resultMap = k => {
+    const a = older[k] || {}, b = newer[k] || {}, m = Object.assign({}, a, b);
+    for (const id of Object.keys(m)) {
+      const x = a[id], y = b[id];
+      if (!x || typeof x !== "object" || !y || typeof y !== "object") { m[id] = y || x; continue; }
+      const base = String(x.at || "") > String(y.at || "") ? x : y;
+      m[id] = Object.assign({}, base, { pass: !!(x.pass || y.pass), best: num(x.best, y.best), tries: num(x.tries, y.tries) });
+    }
+    out[k] = m;
+  };
+  maxMap("quiz"); maxMap("objMastery");
+  ["drill", "roleplay", "objDrill", "scen", "zoomSim"].forEach(resultMap);
+  out.doneNotified = Object.assign({}, older.doneNotified || {}, newer.doneNotified || {});
+  const seen = new Set(), calls = [];
+  for (const c of [].concat(older.attempts || [], newer.attempts || [])) { const key = c && (c.id || c.date); if (!c || seen.has(key)) continue; seen.add(key); calls.push(c); }
+  calls.sort((p, q) => String(p.date || p.id).localeCompare(String(q.date || q.id)));
+  out.attempts = calls.slice(-30);
+  out.callCount = num(older.callCount, newer.callCount);
+  if (older.refAct && older.refAct.scen && newer.refAct && newer.refAct.scen) {
+    const s = Object.assign({}, older.refAct.scen, newer.refAct.scen);
+    for (const i of Object.keys(s)) { const x = older.refAct.scen[i], y = newer.refAct.scen[i]; if (x && y && x.result && (!y.result || (x.result.pct || 0) > (y.result.pct || 0))) s[i] = x; }
+    out.refAct = Object.assign({}, newer.refAct, { scen: s });
+  } else if (!newer.refAct && older.refAct) out.refAct = older.refAct;
+  return out;
+}
 async function pushState() {
   if (!SYNC_ON || !syncToken() || !store.updatedAt || DEVGATE) return;
   if (pushing) { pushAgain = true; return; }
@@ -2758,13 +2792,16 @@ async function pullState(rerender) {
     // A device with no save time yet (fresh, or progress from before sync existed) keeps whichever copy has more progress.
     const weight = st => { try { return JSON.stringify([st.quiz, st.drill, st.attempts, st.roleplay, st.objMastery, st.objDrill, st.scen, st.zoomSim, st.refAct, st.reviewLock, st.callCount]).length; } catch (e) { return 0; } };
     const remoteWins = j.state && (store.updatedAt ? j.updatedAt > store.updatedAt : weight(j.state) >= weight(store));
-    if (!store.updatedAt && j.state && !remoteWins) { store.updatedAt = Date.now(); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} pushState(); return false; }
+    if (!store.updatedAt && j.state && !remoteWins) { store = mergeProgress(j.state, store); store.updatedAt = Date.now(); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} pushState(); return false; }
     if (remoteWins) {
       const keepInvite = store.invite, keepMgr = store.manager, keepUp = store.upline;
-      store = Object.assign({ name: "", quiz: {}, drill: {}, reviewLock: {}, attempts: [] }, j.state);
+      store = Object.assign({ name: "", quiz: {}, drill: {}, reviewLock: {}, attempts: [] }, mergeProgress(store, j.state));
       if (keepInvite && keepInvite.token === syncToken()) { store.invite = keepInvite; if (keepMgr !== undefined) store.manager = keepMgr; if (keepUp) store.upline = keepUp; }
       store.updatedAt = j.updatedAt;
+      const prog = st => JSON.stringify([st.quiz, st.drill, st.roleplay, st.objDrill, st.scen, st.zoomSim, (st.attempts || []).length]);
+      const addsLocal = prog(store) !== prog(j.state); // this device had progress the saved copy didn't: send the merged copy back
       try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+      if (addsLocal) { store.updatedAt = Date.now(); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} pushState(); }
       if (rerender) render();
       return true;
     }

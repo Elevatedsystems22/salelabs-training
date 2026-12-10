@@ -1,11 +1,12 @@
 /* Course progress sync, so an agent can stop on one device and pick up on another (phone, laptop, desktop).
    The whole saved course state is kept under the agent's invite. The invite link is already their key into the course.
    GET  /api/sync?token=<invite>&key=<vpa_qs1|vpa_v2>   -> { state, updatedAt } (state is null when nothing is saved yet)
-   POST /api/sync { token, key, state, updatedAt }         -> { ok, updatedAt } or { stale: true, updatedAt } when the
-        server already holds a newer save (the course then loads that one instead). */
+   POST /api/sync { token, key, state, updatedAt }         -> { ok, updatedAt }, or { ok, changed, stale, updatedAt } when the
+        save was merged with progress from another device (the course then loads the merged copy). */
 import { getStore } from "@netlify/blobs";
 import { allowed, json } from "../lib/guard.mjs";
 import { deviceOk } from "../lib/device.mjs";
+import { mergeProgress } from "../lib/progress-merge.mjs";
 
 const KEYS = new Set(["vpa_qs1", "vpa_v2"]);
 const TOKEN = /^[A-Za-z0-9_-]{8,64}$/;
@@ -41,9 +42,12 @@ export default async (req) => {
     const g = gate(await inviteOk(token, b.device, b.deviceKey)); if (g) return g;
     const st = store(), id = token + "/" + key;
     const cur = await st.get(id, { type: "json" }).catch(() => null);
-    if (cur && cur.updatedAt > updatedAt) return json({ stale: true, updatedAt: cur.updatedAt });
-    await st.setJSON(id, { state: b.state, updatedAt, savedAt: new Date().toISOString() });
-    return json({ ok: true, updatedAt });
+    // Never overwrite: merge with what's saved, so a pass earned on one device can't be erased by an older copy on another.
+    const merged = !cur ? b.state : cur.updatedAt > updatedAt ? mergeProgress(b.state, cur.state) : mergeProgress(cur.state, b.state);
+    const changed = JSON.stringify(merged) !== JSON.stringify(b.state);
+    const at = Math.max(updatedAt, cur ? cur.updatedAt : 0) + (changed ? 1 : 0);
+    await st.setJSON(id, { state: merged, updatedAt: at, savedAt: new Date().toISOString() });
+    return json(changed ? { ok: true, changed: true, stale: true, updatedAt: at } : { ok: true, updatedAt: at });
   }
   return json({ error: "not_found" }, 404);
 };
