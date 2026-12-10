@@ -4611,12 +4611,12 @@ function goLive() {
 function words(t) { return (t || "").trim().split(/\s+/).filter(Boolean).length; }
 function micPartial(text) {
   if (!rp || rp.phase !== "live" || rp.ended || rp.micMuted) return;
-  if (rp.familySpeaking) { if (rp.headphones && words(text) >= 2) interruptFamily(); else return; }
+  if (rp.familySpeaking) { if (rp.headphones && words(text) >= 4) interruptFamily(); else return; }
   rp.partial = text; heard();
 }
 function micFinal(text) {
   if (!rp || rp.phase !== "live" || rp.ended || rp.micMuted) return;
-  if (rp.familySpeaking) { if (rp.headphones && words(text) >= 2) interruptFamily(); else return; }
+  if (rp.familySpeaking) { if (rp.headphones && words(text) >= 4) interruptFamily(); else return; }
   rp.buffer = (rp.buffer + " " + text).trim(); rp.partial = ""; heard(); rp.finalAt = rp.lastHeard;
 }
 function heard() {
@@ -4651,7 +4651,8 @@ function micButton() {
 function engineTick() {
   if (!rp || rp.phase !== "live" || rp.ended) return;
   const now = Date.now(); const pending = (rp.buffer + " " + rp.partial).trim();
-  if (pending && !rp.familySpeaking && now - rp.lastHeard >= PAUSES[rp.pause]) { commitTurn(); return; }
+  // No question at the end: they're probably mid-thought (reading a slide, taking a breath), so give them more room before replying.
+  if (pending && !rp.familySpeaking && now - rp.lastHeard >= Math.max(PAUSES[rp.pause], invitesReply(pending) ? 0 : 2500)) { commitTurn(); return; }
   if (pending && !rp.familySpeaking && !rp.partial && rp.finalAt >= rp.lastHeard && now - rp.lastHeard >= QUICK[rp.pause] && invitesReply(pending)) { commitTurn(); return; }
   if (pending && !rp.familySpeaking && now - rp.lastHeard >= QUICK[rp.pause] + 600 && invitesReply(pending)) { commitTurn(); return; }
   // Planned interruption: the family cuts in on a specific slide once the agent is into it.
@@ -4677,7 +4678,13 @@ function commitTurn(textIn) {
 function sendTyped() { const i = $("#agentInput"); if (!i) return; const t = i.value.trim(); if (!t || rp.phase !== "live") return; i.value = ""; if (rp.familySpeaking) interruptFamily(); commitTurn(t); }
 
 /* ---- family speech ---- */
+const famSame = (a, b) => { const A = echoWords(a), B = new Set(echoWords(b)); if (A.length < 3 || !B.size) return a.trim().toLowerCase() === b.trim().toLowerCase(); let m = 0; for (const w of A) if (B.has(w)) m++; return m / Math.max(A.length, B.size) >= 0.8; };
 function familySays(lines) {
+  // Don't let the family say the same thing again (it happens when they get talked over), unless the agent asked them to repeat it.
+  const askedAgain = /\b(say that again|repeat that|come again|what was that|sorry\?|didn't catch|i missed that|one more time)\b/i.test(((rp.msgs.slice().reverse().find(m => m.who === "agent") || {}).text || ""));
+  const recent = rp.msgs.filter(m => m.who === "family").slice(-6).map(m => m.text.replace(" [interrupted by agent]", ""));
+  if (!askedAgain) lines = lines.filter(l => !recent.some(t => famSame(l.text, t)));
+  if (!lines.length) return;
   lines.forEach(l => { rp.msgs.push({ who: "family", speaker: l.speaker, text: l.text }); rp.queue.push(l); if (rp.sound && SITE_MODE) prepLine(l); });
   rp.lastActivity = Date.now(); renderMsgs();
   if (!rp.familySpeaking) playNext();
@@ -4805,7 +4812,8 @@ HOW TO BEHAVE
 - LISTENING: when the agent is presenting or explaining and just paused between sentences without asking you anything, real people keep listening. Write no spoken line at all, or at most a 1 to 3 word acknowledgment like "Mm-hmm." or "Okay.", unless something truly confused or bothered you. When they ask you a question, answer right away and naturally. Keep answers as short as a real person would on a call.
 - Don't volunteer finances, coverage or health unless asked. Answer honestly when asked.
 - Warm up (raise mood) when the agent builds genuine rapport about family, work, fun and common ground, listens, and uses what you told them. Cool off (lower mood) if they rush to slides, read robotically, interrogate, ignore what you said, talk too long without checking in, or pressure you.
-- A line ending in [interrupted by agent] means the agent talked over you; react like a person would if it keeps happening.
+- A line ending in [interrupted by agent] means the agent talked over you. Don't start that line over; let it go, or make the point once in different, shorter words. React like a person would if it keeps happening.
+- Never repeat something you already said, word for word or close to it, unless the agent asks you to say it again.
 - Tie-downs and "why is this important to you?": give a real personal answer if warm (mood 55+), a short flat one if cool.
 - REFERRALS: When the agent explains you can gift the no-cost benefit to people in your circle and asks for names (usually starting with your beneficiary), give people from your life ONE AT A TIME: first and last name and how you know them. Make them consistent with your household and anything you mentioned during rapport (family, coworkers, friends, church, neighbors). For each person you KNOW these details, but only say each one when the agent asks or it comes up naturally: relationship status, spouse or partner's first name, how many kids, the kids' first names, where they work, and what time they get off work. If the agent asks for the kids' names without a reason, hesitate ("Why do you need their names?") until they explain it's for a child safe kit. If they ask what time someone gets off "so I don't catch them at a bad time," answer easily. Keep giving names while the agent keeps asking "Who's next?": up to 6 if warm (mood 55+), only 2 or 3 if cool. Give a phone number only if asked (make up a 251 area code number). Speak slowly enough that the agent can type.
 - At the close (when asked to choose an option or buy), you MUST raise your objections first, one at a time, in this order, even if you like the agent:
