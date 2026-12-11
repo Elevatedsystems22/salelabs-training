@@ -1,7 +1,7 @@
 /* GoHighLevel -> SaleLabs: give a new hire their SaleLabs login automatically.
      POST /api/ghl/invite
      Header: x-salelabs-key: <GHL_INVITE_KEY>   (set GHL_INVITE_KEY in Netlify; paste the same value in the GHL workflow)
-     Body:   {contactId, first, last, email, phone, managerId?}
+     Body:   {contactId, first, last, email, phone, managerId?}  (or the same names as query parameters, key included)
      ->      200 {link, token, existing}
              402 {error: "no_seats"} when Brandon's team has no seats left (Brandon also gets a text and email)
    The invite token is "hm" + the GHL contact id, so GHL can put the link in its welcome email without reading this
@@ -24,10 +24,13 @@ export default async (req) => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const key = process.env.GHL_INVITE_KEY || "";
   if (key.length < 24) return json({ error: "not_set", message: "GHL_INVITE_KEY is not set in Netlify (use at least 24 characters)." }, 500);
-  if (!safeEq(req.headers.get("x-salelabs-key") || "", key)) return json({ error: "forbidden" }, 403);
+  // GHL's webhook step can send fields in the JSON body or as query parameters; either works.
+  const q = new URL(req.url).searchParams;
+  if (!safeEq(req.headers.get("x-salelabs-key") || q.get("key") || "", key)) return json({ error: "forbidden" }, 403);
 
   let b; try { b = await req.json(); } catch (e) { b = null; }
-  if (!b) return json({ error: "bad_request" }, 400);
+  if (!b || typeof b !== "object") b = {};
+  for (const k of ["contactId", "first", "last", "email", "phone", "managerId"]) if (!b[k] && q.get(k)) b[k] = q.get(k);
   const contactId = str(b.contactId, 40), first = str(b.first, 40), last = str(b.last, 40), email = str(b.email, 120).toLowerCase(), phone = str(b.phone, 30);
   if (!CONTACT.test(contactId)) return json({ error: "bad_request", message: "contactId (the GHL contact id) is required." }, 400);
   if (!first) return json({ error: "bad_request", message: "First name is required." }, 400);
