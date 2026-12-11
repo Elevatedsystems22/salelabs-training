@@ -321,7 +321,7 @@ export default async (req) => {
     // An invite nobody opened gives its seat back.
     const seatOrg = org || (inv.grandfathered ? "" : HOME);
     let seatBack = false;
-    if (seatOrg && !inv.acceptedAt) { const fresh = await agencies.get("org/" + seatOrg, { type: "json" }).catch(() => null); if (fresh && fresh.seatsUsed > 0) { fresh.seatsUsed -= 1; await agencies.setJSON("org/" + seatOrg, fresh); seatBack = true; } }
+    if (seatOrg && !inv.acceptedAt && !inv.seatFrom) { const fresh = await agencies.get("org/" + seatOrg, { type: "json" }).catch(() => null); if (fresh && fresh.seatsUsed > 0) { fresh.seatsUsed -= 1; await agencies.setJSON("org/" + seatOrg, fresh); seatBack = true; } }
     return json({ ok: true, seatBack });
   }
   return json({ error: "method_not_allowed" }, 405);
