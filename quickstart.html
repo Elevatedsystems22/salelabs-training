@@ -495,6 +495,7 @@ body.tool-open .rail { display: none; } body.tool-open .app { grid-template-colu
 .ainit { width: 84px; height: 84px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 700; }
 .aname { color: #e8ecf2; font-weight: 600; font-size: 15px; }
 .acam { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: #9aa4b2; }
+.strip .acam { display: none; } /* small side tiles: the label overlapped the name */
 .vgrid { display: grid; gap: 8px; width: 100%; height: 100%; padding: 8px; box-sizing: border-box; }
 .vgrid.n2 { grid-template-columns: 1fr 1fr; }
 .vgrid.compact { padding: 4px; gap: 4px; }
@@ -714,6 +715,23 @@ tr.me-row td { background: var(--accent-soft); }
 .rf-hint { margin: 0 0 10px; font-size: 13.5px; color: #3d4a5c; }
 .refact-list li { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
 .slide.rp-slide-refs { aspect-ratio: auto; flex: 1; min-height: 0; overflow-y: auto; max-height: 100%; align-items: stretch !important; justify-content: flex-start !important; text-align: left !important; padding: 16px !important; }
+.eal { font-size: 14px; display: flex; flex-direction: column; gap: 12px; }
+.eal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.eal-head b { font-size: 18px; color: #12355f; } .eal-head span { font-size: 13px; color: #5b6b80; }
+.eal-steps { display: flex; gap: 6px; flex-wrap: wrap; } .eal-steps button { border: 1px solid #c9d3e0; background: #fff; border-radius: 6px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; color: #12355f; }
+.eal-steps button.on { background: #12355f; color: #fff; border-color: #12355f; } .eal-steps button.ok::after { content: " ✓"; color: #1d8a4b; } .eal-steps button.on.ok::after { color: #9ff0bf; }
+.eal-card { border: 1px solid #dde3ec; border-radius: 10px; padding: 12px; background: #f7f9fc; }
+.eal-card h4 { margin: 0 0 8px; color: #12355f; font-size: 15px; }
+.eal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 10px; }
+.eal label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #44546a; font-weight: 600; }
+.eal input, .eal select, .eal textarea { border: 1px solid #c9d3e0; border-radius: 6px; padding: 7px 8px; font: inherit; font-size: 14px; color: #0f1b2d; background: #fff; font-weight: 400; min-width: 0; }
+.eal textarea { min-height: 54px; resize: vertical; }
+.eal input:focus, .eal select:focus, .eal textarea:focus { outline: 2px solid #0b4fb3; outline-offset: 1px; }
+.eal table { width: 100%; border-collapse: collapse; font-size: 13px; } .eal th { text-align: center; color: #12355f; padding: 4px; font-size: 12px; } .eal th:first-child { text-align: left; }
+.eal td { padding: 6px 4px; border-top: 1px solid #e3e8ef; } .eal td:not(:first-child) { text-align: center; width: 70px; } .eal td input[type=checkbox] { width: 18px; height: 18px; accent-color: #12355f; }
+.eal { color-scheme: light; }
+.eal-say { font-size: 13px; color: #44546a; background: #fff8e6; border-left: 3px solid #e0a100; padding: 6px 10px; border-radius: 4px; }
+.eal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; } .eal-actions button { border: 0; border-radius: 6px; padding: 8px 14px; font: inherit; font-weight: 700; cursor: pointer; background: #12355f; color: #fff; } .eal-actions button.alt { background: #e8edf4; color: #12355f; }
 .rp-slide-refs .rf-group { background: #f3f6fa; } .rp-slide-refs { --bg: #f3f6fa; --surface: #fff; --ink: #0f1b2d; --line: #dde3ec; --accent: #0b4fb3; color: #0f1b2d; background: #fff; }
 @media (max-width: 760px) { .rf-top, .rf-notes { grid-template-columns: 1fr; } }
 .zs-page .lead { max-width: 760px; }
@@ -1982,7 +2000,7 @@ function objDrillView(id) {
   if (r.phase === "setup") {
     const mast = store.objMastery || {};
     const pool = lesson ? objPool(cfg) : OBJ_BANK.filter(o => o.track === cfg.track && (r.lead === "all" || o.lead === r.lead || o.lead === "any"));
-    h += `<p class="lead">${cfg.track === "phone" ? "The lead hits you with a phone objection." : "The family hits you with an objection at the close."} Answer out loud like you're on the call. You don't have to say the script word for word: handle it the way it teaches.</p>
+    h += `<p class="lead">${cfg.track === "phone" ? "The lead hits you with a phone objection." : "The family hits you with an objection at the close."} Answer out loud like you're on the call. <b>Read the rebuttal from the script</b> when it shows up: on real calls you'll have it in front of you too.</p>
       <div class="card"><h2>What a strong answer does</h2><div class="rp-crit od-crit"><div><b>Acknowledge</b><span>Agree, don't argue</span></div><div><b>Key point</b><span>The rebuttal's main idea</span></div><div><b>Move forward</b><span>End with a question</span></div><div><b>Confident</b><span>Clear, no rambling</span></div></div><p class="small">${lesson ? `${cfg.reps} objections. Pass with an average of ${OBJ_PASS} or better.` : "Your weakest objections come up first."}</p></div>`;
     if (!lesson) h += `<div class="card"><h2>Pick your drill</h2><div class="row"><span class="small"><b>Type:</b></span>${[["phone", "Phone objections"], ["pres", "Presentation objections"]].map(([k, l]) => `<button class="chip ${cfg.track === k ? "on" : ""}" data-odtrack="${k}" type="button" aria-pressed="${cfg.track === k}">${l}</button>`).join("")}</div>
       ${cfg.track === "phone" ? `<div class="row"><span class="small"><b>Lead type:</b></span>${[["all", "All"]].concat(RP_LEAD_ORDER.map(k => [k, RP_LEADS[k].name])).map(([k, l]) => `<button class="chip ${r.lead === k ? "on" : ""}" data-odlead="${k}" type="button" aria-pressed="${r.lead === k}">${l}</button>`).join("")}</div>` : ""}</div>`;
@@ -1995,6 +2013,7 @@ function objDrillView(id) {
       <div class="rp-bar"><span style="width:${Math.round(r.k / r.reps.length * 100)}%"></span></div>
       <div class="od-card"><div class="od-who">${esc(L.voice)} says</div><p class="od-obj">“${esc(rpFill(rep.o.obj, L))}”</p></div>`;
     if (r.phase === "rep") h += `<div class="od-answer"><div class="od-who">You</div><p>${esc(r.live || "") || `<span class="small">${r.listening ? "Answer out loud…" : "Listen…"}</span>`}</p></div>
+      ${r.listening ? `<div class="say" style="margin:10px 0"><span class="tag">Your rebuttal script</span>${esc(rpFill(rep.o.model, L))}</div>` : ""}
       <div class="rp-status"><span class="rp-dot ${r.listening ? "on" : ""}"></span>${r.listening ? (r.live ? "Listening… pause when you're done." : "Your turn. Answer out loud.") : `${esc(L.voice)} is talking…`}</div>
       <div class="row"><button class="btn" id="odDone" type="button" ${r.listening ? "" : "disabled"}>I'm done (Space)</button><button class="btn secondary" id="odStop" type="button">Stop</button></div>`;
     else if (r.phase === "grading") h += `<div class="od-answer"><div class="od-who">You said</div><p>${esc(rep.said || "(nothing)")}</p></div><p class="small">Grading your answer…</p>`;
@@ -2097,7 +2116,7 @@ OBJECTION: "${rpFill(rep.o.obj, L)}"
 THE AGENCY'S REBUTTAL (the model answer): "${rpFill(rep.o.model, L)}"
 ${rep.o.tip ? `COACHING NOTE: ${rep.o.tip}\n` : ""}AGENT'S ANSWER (speech-to-text, so ignore small transcription mistakes): "${rep.said}"
 
-Grade it like a coach who wants them to sound natural, not memorized. They do not have to match the model word for word; judge whether they handled it the way the model teaches.
+The agent had the agency's rebuttal on screen and is expected to read it. Reading it word for word is fully correct; their own words are fine too if they make the same points. Judge whether they handled it the way the model teaches.
 - acknowledged: true if they acknowledged or agreed with the concern instead of arguing with it or ignoring it.
 - key_point: true if they made the model rebuttal's core point (for example: it's free and a gift, it's not a collection call, quotes come after the free benefit, verification protects their claim, two options so start with Option 2, adjust Final Expense to fit the budget).
 - moved_forward: true if they ended by moving the call forward with a question (start now, book a specific time, or which option works best).
@@ -3964,8 +3983,9 @@ function drillView(id) {
   if (!drillState || drillState.id !== id) drillState = { id, text: "", busy: false, result: null };
   const ds = drillState; const r = ds.result;
   let h = `<div class="page"><div class="eyebrow">Module ${i + 1} · Say-it drill</div><h1>${esc(m.title)}</h1>
-    <p class="lead">From memory, the way you'd say it on a real call. Paraphrasing is fine as long as every key point is there. It's checked against ${d.elements.length} required points; you need ${Math.ceil(d.elements.length * DRILL_PASS)} to pass.</p>
-    <div class="card"><div class="say"><span class="tag">Your situation</span>${esc(d.prompt)}</div>`;
+    <p class="lead">Say it the way you would on a real call. <b>Read from the script below</b>: on real calls you'll have it in front of you too. The goal is getting every step in, in the right order. It's checked against ${d.elements.length} required points; you need ${Math.ceil(d.elements.length * DRILL_PASS)} to pass.</p>
+    <div class="card"><div class="say"><span class="tag">Your situation</span>${esc(d.prompt)}</div>
+    ${(() => { const lines = (m.blocks || []).filter(b => b.say).map(b => b.say); return lines.length ? `<details class="drill-script" open><summary><b>The script for this step</b> (read it out loud)</summary>${lines.map(t => `<div class="say" style="margin-top:8px">${esc(t)}</div>`).join("")}</details>` : ""; })()}`;
   if (!sampleFn) h += `<div class="warn"><b>Checking unavailable here</b>The drill is checked by Claude. Open this page on claude.ai while signed in, then allow it when asked.</div>`;
   h += `<label for="drillInput">Your answer${dictApi ? " (type it, or press the mic and say it)" : ""}</label>
     <div class="row" style="align-items:flex-end;flex-wrap:nowrap">${dictApi ? `<button class="mic" id="drillMic" type="button" aria-label="Speak your answer" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>` : ""}
@@ -3998,6 +4018,8 @@ async function checkDrill() {
   const prompt = `You are checking a new life insurance agent's spoken answer against their agency script. Judge meaning, not exact wording: paraphrases count, but a point that is missing, wrong, or only vaguely implied does NOT count. Be strict on numbers.
 
 SITUATION GIVEN TO THE AGENT: ${d.prompt}
+
+Agents are trained to READ the script on calls. Reading it word for word is expected and fully correct; never mark anything down for sounding scripted. What matters is that each required point is actually said.
 
 This is ONE reply from the agent. The other person cannot answer inside it, so never mark a point missed because the agent "didn't wait for a response". If a point asks for one question, one question passes; only several questions stacked back to back miss it.
 
@@ -4287,7 +4309,7 @@ function quoteRows(fam) {
 function slideHTML(i, fam) {
   const ea = EAPP_SCREENS[STEPS[i]];
   if (ea) { const gated = ["Final Expense Recap", "Income Protection Recap", "Mortgage Protection Recap", "College Education Recap", "Final Recap & Close (Option 1 / Option 2)"].includes(STEPS[i]);
-    if (!gated || rp.quoteShown) return ea(fam); }
+    if (!gated || (rp && !rp.dial && eappReady())) return ea(fam); }
   const id = SLIDE_IMG[STEPS[i]];
   if (id && slideImgOK[id]) {
     const ov = slideOverlay(i, fam);
@@ -4297,7 +4319,7 @@ function slideHTML(i, fam) {
 }
 function slideOverlay(i, fam) {
   const r = RECAP[fam.id], q = fam.quote, s = STEPS[i];
-  if (!rp.quoteShown) return "";
+  if (!(rp && !rp.dial && eappReady())) return "";
   if (s === "Final Expense Recap") return `Option 1: <b>${r.fe1}</b> · Option 2: <b>${r.fe2}</b>`;
   if (s === "Income Protection Recap") return `<b>${esc(r.income)}</b>`;
   if (s === "Mortgage Protection Recap") return `<b>${esc(r.mortgage || r.housing)}</b>`;
@@ -4306,8 +4328,8 @@ function slideOverlay(i, fam) {
   return "";
 }
 function builtSlideHTML(i, fam) {
-  const r = RECAP[fam.id]; const q = fam.quote; const ready = rp.quoteShown;
-  const need = `<p class="s-muted">Complete the Needs Survey and Medical Questions to calculate.</p>`;
+  const r = RECAP[fam.id]; const q = fam.quote; const ready = eappReady();
+  const need = `<p class="s-muted">Fill in the Needs Survey and Health Questions in the e-App first (use the e-App button). Then this recap calculates.</p>`;
   const H = (t, sub) => `<div class="s-head"><span class="s-brand">Globe Life · Liberty National Division</span><h2>${t}</h2>${sub ? `<p>${sub}</p>` : ""}</div>`;
   const body = (x) => `<div class="s-body">${x}</div>`;
   switch (STEPS[i]) {
@@ -4337,7 +4359,7 @@ function builtSlideHTML(i, fam) {
 }
 function screenDetail(i) {
   const r = RECAP[rp.fam.id], q = rp.fam.quote, s = STEPS[i];
-  if (!rp.quoteShown) return "";
+  if (!(rp && !rp.dial && eappReady())) return "";
   if (s === "Final Expense Recap") return ` (shows Option 1 ${r.fe1}, Option 2 ${r.fe2})`;
   if (s === "Income Protection Recap") return ` (shows ${r.income})`;
   if (s === "Mortgage Protection Recap") return ` (shows ${r.mortgage || r.housing})`;
@@ -4600,6 +4622,8 @@ function joinMeeting() {
 }
 function goLive() {
   rp.phase = "live"; rp.started = Date.now(); rp.lastActivity = Date.now();
+  // The course teaches reading the script: open the presentation tool beside the call when there's room for it.
+  if (!rp.dial && window.innerWidth >= 1200) setTimeout(() => { if (rp && rp.phase === "live" && toolOpenAt == null) openTool(toolStepForCall()); }, 600);
   rp.msgs.push({ who: "system", text: rp.dial ? `First call. Lead: ${DIAL_FAM[rp.fam.id].lead}. ${DIAL_FAM[rp.fam.id].card} ${rp.fam.speakers[0]} just picked up the phone.` : rp.format === "tele" ? `Phone presentation. Lead type: ${rp.fam.leadType}. ${rp.fam.card} ${rp.fam.speakers[0]} just picked up the phone.` : `${rp.fam.format}. Lead type: ${rp.fam.leadType}. ${rp.fam.card} The family just joined the video call.` });
   rerenderCall();
   const g = rp.format === "tele" ? (TELE_GREETINGS[rp.fam.id] || [[rp.fam.speakers[0], "Hello?"]]) : (GREETINGS[rp.fam.id] || [[rp.fam.speakers[0], "Hi, can you hear us?"]]);
@@ -4609,13 +4633,30 @@ function goLive() {
 
 /* ---- mic events (wired in initCaps) ---- */
 function words(t) { return (t || "").trim().split(/\s+/).filter(Boolean).length; }
+/* Live transcription sends words twice: first as changing "partial" text, then as the final version. When a turn is sent
+   using partial text, the final version of the same words arrives a moment later; without this it would count as a new
+   turn (the family answers twice) or cut the family off mid-answer. Keep only the words that are actually new. */
+function stripSent(text) {
+  if (!rp.sentTail || !rp.sentTail.length || Date.now() - rp.sentAt > 8000) return text;
+  const toks = String(text || "").trim().split(/\s+/).filter(Boolean), tail = new Set(rp.sentTail);
+  // The repeat comes first: strip the opening run of words that were already sent, keep what follows.
+  let lead = 0; while (lead < toks.length && tail.has(echoWords(toks[lead])[0])) lead++;
+  if (lead && lead >= Math.min(rp.sentTail.length, toks.length) * 0.7) return toks.slice(lead).join(" ");
+  let last = -1, hit = 0;
+  toks.forEach((t, i) => { const w = echoWords(t)[0]; if (w && tail.has(w)) { hit++; last = i; } });
+  if (!toks.length || hit / toks.length < 0.6) return text;     // different words: real new speech
+  return toks.slice(last + 1).join(" ");                       // the repeat, plus anything said after it
+}
 function micPartial(text) {
   if (!rp || rp.phase !== "live" || rp.ended || rp.micMuted) return;
+  text = stripSent(text); if (!text) return;
   if (rp.familySpeaking) { if (rp.headphones && words(text) >= 4) interruptFamily(); else return; }
   rp.partial = text; heard();
 }
 function micFinal(text) {
   if (!rp || rp.phase !== "live" || rp.ended || rp.micMuted) return;
+  const raw = text; text = stripSent(text); if (text !== raw) rp.sentTail = null; // the final version of what was sent has arrived
+  if (!text) return;
   if (rp.familySpeaking) { if (rp.headphones && words(text) >= 4) interruptFamily(); else return; }
   rp.buffer = (rp.buffer + " " + text).trim(); rp.partial = ""; heard(); rp.finalAt = rp.lastHeard;
 }
@@ -4668,6 +4709,7 @@ function engineTick() {
 }
 function commitTurn(textIn) {
   const text = textIn || (rp.buffer + " " + rp.partial).trim();
+  if (!textIn && rp.partial) { rp.sentTail = echoWords(rp.partial); rp.sentAt = Date.now(); }
   rp.buffer = ""; rp.partial = ""; rp.turnStart = 0;
   if (!text) return;
   const last = rp.msgs[rp.msgs.length - 1];
@@ -4811,7 +4853,7 @@ HOW TO BEHAVE
 - It's fine to interrupt the flow like real people do: ask what something means, react, joke, get briefly distracted.
 - LISTENING: when the agent is presenting or explaining and just paused between sentences without asking you anything, real people keep listening. Write no spoken line at all, or at most a 1 to 3 word acknowledgment like "Mm-hmm." or "Okay.", unless something truly confused or bothered you. When they ask you a question, answer right away and naturally. Keep answers as short as a real person would on a call.
 - Don't volunteer finances, coverage or health unless asked. Answer honestly when asked.
-- Warm up (raise mood) when the agent builds genuine rapport about family, work, fun and common ground, listens, and uses what you told them. Cool off (lower mood) if they rush to slides, read robotically, interrogate, ignore what you said, talk too long without checking in, or pressure you.
+- Warm up (raise mood) when the agent builds genuine rapport about family, work, fun and common ground, listens, and uses what you told them. Reading from a script is normal and fine. Cool off (lower mood) only if they rush to slides, plow ahead without pausing for your answers, interrogate, ignore what you said, talk too long without checking in, or pressure you.
 - A line ending in [interrupted by agent] means the agent talked over you. Don't start that line over; let it go, or make the point once in different, shorter words. React like a person would if it keeps happening.
 - Never repeat something you already said, word for word or close to it, unless the agent asks you to say it again.
 - Tie-downs and "why is this important to you?": give a real personal answer if warm (mood 55+), a short flat one if cool.
@@ -4835,6 +4877,67 @@ OUTPUT FORMAT (plain text, nothing else):
 Each spoken line on its own line as  Name: words  (zero spoken lines is fine when you're just listening)
 Final line exactly:  #STATE mood=<0-100> decision=<none|buy_option1|buy_option2|buy_reduced|no_sale|hung_up> note=<short reason, or leave empty>`;
 }
+
+/* ---- Working e-App on calls: the agent fills in the Needs Survey and Health Questions from what the family says ----
+   EAPP_KEY holds what each family will actually tell a good agent (from their profiles); it's used only to check the agent's entries. */
+const EAPP_KEY = {
+  johnson: { people: [{ income: 46000, existing: 25000, tobacco: false, cond: ["cholesterol"] }, { income: 32000, existing: 0, tobacco: false, cond: ["gestational", "diabetes"] }], housing: { type: "own", amount: 165000 }, kids: 2 },
+  brooks: { people: [{ income: 36000, existing: 10000, tobacco: false, cond: ["asthma"] }], housing: { type: "rent", amount: 1050 }, kids: 1 },
+  whitaker: { people: [{ income: 38000, existing: 0, tobacco: false, cond: ["blood pressure", "knee"] }, { income: 18000, existing: 0, tobacco: false, cond: [] }], housing: { type: "own", amount: 28000 }, kids: 0 },
+  delgado: { people: [{ income: 95000, existing: 250000, tobacco: false, cond: [] }, { income: 40000, existing: 10000, tobacco: false, cond: [] }], housing: { type: "own", amount: 240000 }, kids: 3 },
+  boone: { people: [{ income: 58000, existing: 50000, tobacco: true, cond: ["blood pressure"] }], housing: { type: "own", amount: 118000 }, kids: 1 }
+};
+const EAPP_HEALTH_Q = ["Any form of cancer?", "Covered under State Medicaid or Medicare?", "High blood pressure in excess of 150/100 or high cholesterol levels over 250?", "Diabetes?", "Any cardiovascular disease, heart attack, bypass surgery or heart-related conditions?", "Currently taking any prescriptions or have any medical conditions?", "Any arrests or DUIs?"];
+const EAPP_STEP = { survey: STEPS.indexOf("Needs Survey"), health: STEPS.indexOf("Medical Questions") };
+function eapAdults() { const e = EAPP[rp.fam.id]; return e ? e.people : []; }
+function eapData() { if (!rp.eapp) rp.eapp = { people: eapAdults().map(() => ({})), housing: {}, kids: "", health: {}, notes: "" }; return rp.eapp; }
+function eapNum(t) { const x = String(t == null ? "" : t).toLowerCase().replace(/[$,\s]/g, ""); if (!x) return null; if (/^(none|no|n\/a|na|nothing|zero)$/.test(x)) return 0; const m = x.match(/(\d+(?:\.\d+)?)(k|m)?/); if (!m) return null; return +m[1] * (m[2] === "k" ? 1000 : m[2] === "m" ? 1e6 : 1); }
+function eapSurveyDone() { const d = eapData(); return d.people.every(p => eapNum(p.income) != null && eapNum(p.existing) != null) && !!d.housing.type && eapNum(d.housing.amount) != null; }
+function eapHealthDone() { const d = eapData(); return d.people.every(p => p.tobacco === "yes" || p.tobacco === "no"); }
+function eappReady() { return eapSurveyDone() && eapHealthDone(); }
+function eappGrade() {
+  const key = EAPP_KEY[rp.fam.id], d = rp.eapp; if (!key) return null;
+  const items = [], adults = eapAdults(), near = (got, want, tol) => got != null && (want === 0 ? got === 0 : Math.abs(got - want) <= want * tol);
+  const kidN = String((d && d.kids) || "").split(/,|\band\b|&|\n|;/i).map(x => x.trim()).filter(x => /[a-z]/i.test(x)).length;
+  adults.forEach((a, i) => {
+    const k = key.people[i] || {}, p = (d && d.people[i]) || {};
+    items.push({ label: `${a.first}: yearly income`, ok: near(eapNum(p.income), k.income, 0.15), got: p.income || "", want: money(k.income) });
+    items.push({ label: `${a.first}: existing life insurance`, ok: near(eapNum(p.existing), k.existing, 0.1), got: p.existing || "", want: k.existing ? money(k.existing) : "none" });
+    items.push({ label: `${a.first}: tobacco in the last 12 months`, ok: p.tobacco === (k.tobacco ? "yes" : "no"), got: p.tobacco || "", want: k.tobacco ? "yes" : "no" });
+    if (k.cond.length) items.push({ label: `${a.first}: health condition noted`, ok: k.cond.some(w => String((d && d.notes) || "").toLowerCase().includes(w)), got: (d && d.notes) || "", want: k.cond.join(" / ") });
+  });
+  items.push({ label: key.housing.type === "rent" ? "Rent (monthly)" : "Mortgage balance", ok: d && d.housing.type === key.housing.type && near(eapNum(d.housing.amount), key.housing.amount, 0.15), got: d ? `${d.housing.type || ""} ${d.housing.amount || ""}`.trim() : "", want: `${key.housing.type} ${money(key.housing.amount)}` });
+  items.push({ label: "Children under 18", ok: kidN === key.kids, got: (d && d.kids) || "", want: String(key.kids) });
+  return { pct: Math.round(items.filter(x => x.ok).length / items.length * 100), items };
+}
+function eappPanelHTML(page) {
+  const d = eapData(), adults = eapAdults(), tele = rp.format === "tele";
+  const tabs = `<div class="eal-steps"><button type="button" data-eapgo="survey" class="${page === "survey" ? "on" : ""} ${eapSurveyDone() ? "ok" : ""}">1. Needs Survey</button><button type="button" data-eapgo="health" class="${page === "health" ? "on" : ""} ${eapHealthDone() ? "ok" : ""}">2. Health Questions</button></div>`;
+  const inp = (path, val, ph, type) => `<input data-eap="${path}" value="${esc(val || "")}" placeholder="${ph || ""}" ${type ? `inputmode="${type}"` : ""}>`;
+  let body;
+  if (page === "survey") {
+    body = adults.map((a, i) => { const p = d.people[i] || {}; return `<div class="eal-card"><h4>${i ? "Spouse" : "Primary"}: ${esc(a.first)} ${esc(a.last)}</h4><div class="eal-grid">
+      <label>Date of birth or age${inp(`people.${i}.dob`, p.dob, "MM/DD/YYYY or age")}</label><label>Height${inp(`people.${i}.height`, p.height, "5 ft 10 in")}</label><label>Weight${inp(`people.${i}.weight`, p.weight, "lbs", "numeric")}</label>
+      <label>Occupation / employer${inp(`people.${i}.occ`, p.occ, "Where they work")}</label><label>Yearly income${inp(`people.${i}.income`, p.income, "$", "numeric")}</label><label>Existing life insurance${inp(`people.${i}.existing`, p.existing, "$ amount, or none")}</label></div></div>`; }).join("")
+      + `<div class="eal-card"><h4>Household</h4><div class="eal-grid"><label>Own or rent<select data-eap="housing.type"><option value="">Choose one</option><option value="own" ${d.housing.type === "own" ? "selected" : ""}>Own (mortgage)</option><option value="rent" ${d.housing.type === "rent" ? "selected" : ""}>Rent</option></select></label>
+      <label>${d.housing.type === "rent" ? "Monthly rent" : "Mortgage balance"}${inp("housing.amount", d.housing.amount, "$", "numeric")}</label><label style="grid-column:1/-1">Children under 18 (names and ages)${inp("kids", d.kids, "Example: Jaylen 8, Maya 5. Leave blank if none")}</label></div></div>
+      <p class="eal-say">Ask for each one: income, <b>existing life insurance (work or private)</b>, mortgage balance or rent, and the kids' names and ages.</p>
+      <div class="eal-actions"><button type="button" data-eapgo="health">Save and continue to Health Questions</button></div>`;
+  } else {
+    body = `<p class="eal-say">“Now to qualify, you have to be in relatively good health. I'm going to ask you some questions about your family's health.” Read each question out loud and check what applies.</p>
+      <div class="eal-card"><table><thead><tr><th>Has ${adults.map(a => esc(a.first)).join(" or ")} had any of the following?</th>${adults.map(a => `<th>${esc(a.first)}</th>`).join("")}<th>Family history</th></tr></thead><tbody>
+      ${EAPP_HEALTH_Q.map((q, qi) => `<tr><td>${q}</td>${adults.map((a, i) => `<td><input type="checkbox" data-eapchk="${qi}.${i}" ${d.health[qi + "." + i] ? "checked" : ""} aria-label="${esc(a.first)}: ${esc(q)}"></td>`).join("")}<td>${qi === 1 || qi === 6 ? "" : `<input type="checkbox" data-eapchk="${qi}.fh" ${d.health[qi + ".fh"] ? "checked" : ""} aria-label="Family history: ${esc(q)}">`}</td></tr>`).join("")}
+      <tr><td><b>Tobacco or nicotine in the last 12 months?</b> (cigarettes, vape, dip, chew)</td>${adults.map((a, i) => `<td><select data-eap="people.${i}.tobacco" aria-label="${esc(a.first)} tobacco"><option value="">-</option><option value="no" ${d.people[i].tobacco === "no" ? "selected" : ""}>No</option><option value="yes" ${d.people[i].tobacco === "yes" ? "selected" : ""}>Yes</option></select></td>`).join("")}<td></td></tr></tbody></table></div>
+      <label>Conditions, medications and details<textarea data-eap="notes" placeholder="Write down anything they mention: what it is, who, and if it's treated or on medication.">${esc(d.notes || "")}</textarea></label>
+      <div class="eal-actions"><button type="button" class="alt" data-eapgo="survey">Back to Needs Survey</button><button type="button" data-eapgo="done">${eappReady() ? "Save and continue to Final Expense" : "Save"}</button></div>`;
+  }
+  return `<div class="rp-refslide eal"><div class="eal-head"><b>${page === "survey" ? "Needs Survey" : "General Health Questions"}</b><span>${tele ? "Your e-App (the family can't see it)" : "e-App · they can see this screen"}</span></div>${tabs}${body}</div>`;
+}
+document.addEventListener("input", e => { const k = e.target && e.target.dataset && e.target.dataset.eap; if (!k || !rp) return; const d = eapData(), path = k.split("."); let o = d; for (let i = 0; i < path.length - 1; i++) { o[path[i]] = o[path[i]] || {}; o = o[path[i]]; } o[path[path.length - 1]] = e.target.value; if (k === "housing.type") rerenderCall(); });
+document.addEventListener("change", e => { const c = e.target && e.target.dataset && e.target.dataset.eapchk; if (c && rp) { eapData().health[c] = e.target.checked; } if (e.target && e.target.dataset && /tobacco$/.test(e.target.dataset.eap || "") && rp) rerenderCall(); });
+document.addEventListener("click", e => { const g = e.target.closest && e.target.closest("[data-eapgo]"); if (!g || !rp) return; const to = g.dataset.eapgo;
+  if (to === "done") { setSlide(eappReady() ? EAPP_STEP.health + 1 : EAPP_STEP.health); return; }
+  setSlide(EAPP_STEP[to]); });
 
 /* ---- call screen ---- */
 const REF_STEP = STEPS.indexOf("Referral Collection");
@@ -4863,7 +4966,12 @@ function callView() {
   const famInit = f.speakers.map(n => n[0]).join("");
   const phoneCard = `<div class="phonecard ${rp.speaking ? "talking" : ""}" id="famTile"><div class="pc-avatar">${esc(famInit)}</div><div class="pc-name">${esc(f.name)}</div><div class="pc-sub">📞 Phone call · nothing is shared</div><div class="pc-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><div class="tname" id="famName">${esc(rp.speaking || f.name)}</div>${rp.phase === "countdown" ? countdownOverlay() : ""}</div>`;
   const onRefs = !rp.dial && rp.current === REF_STEP && (rp.format === "tele" || rp.sharing);
-  const stage = onRefs && rp.format === "tele"
+  const eapPage = !rp.dial && (rp.format === "tele" || rp.sharing) ? (rp.current === EAPP_STEP.survey ? "survey" : rp.current === EAPP_STEP.health ? "health" : null) : null;
+  const stage = eapPage && rp.format === "tele"
+    ? `<div class="stage sharing"><div class="share-wrap"><div class="share-label">Your screen · e-App</div><div class="slide rp-slide-refs">${eappPanelHTML(eapPage)}</div></div><div class="strip">${phoneCard}</div></div>`
+    : eapPage
+    ? `<div class="stage sharing"><div class="share-wrap"><div class="share-label">You are sharing your screen · e-App</div><div class="slide rp-slide-refs">${eappPanelHTML(eapPage)}</div></div><div class="strip">${famTile}${selfTile}</div></div>`
+    : onRefs && rp.format === "tele"
     ? `<div class="stage sharing"><div class="share-wrap"><div class="share-label">Your screen · Referral Collection</div><div class="slide rp-slide-refs">${refsPanelHTML()}</div></div><div class="strip">${phoneCard}</div></div>`
     : onRefs
     ? `<div class="stage sharing"><div class="share-wrap"><div class="share-label">You are sharing your screen · Referral Collection</div><div class="slide rp-slide-refs">${refsPanelHTML()}</div></div><div class="strip">${famTile}${selfTile}</div></div>`
@@ -4877,7 +4985,7 @@ function callView() {
     ${practice ? `<div class="mpanel"><h4>Family temperature</h4><div class="meter dark"><div id="moodBar" style="width:${rp.mood}%;background:${moodColor}"></div></div><p class="msmall" id="moodLabel">${moodLabel(rp.mood)}</p></div>` : ""}
     ${practice && rp.current != null ? `<div class="mpanel"><h4>Script cue: ${esc(STEPS[rp.current])}</h4><p class="msmall">${esc(NOTES[rp.current])}</p></div>` : ""}
     <div class="mpanel"><h4>${rp.format === "tele" ? "Where you are (nothing is shown to the family)" : "Slides"}</h4><div class="mslides">${STEPS.map((s, i) => `<button class="mslide ${rp.shared.includes(i) ? "shared" : ""} ${rp.current === i && (rp.sharing || rp.format === "tele") ? "current" : ""}" data-step="${i}" type="button"><span>${i + 1}</span>${esc(s)}</button>`).join("")}</div></div>
-    <div class="mpanel"><h4>Quote (only you see this)</h4>${rp.quoteShown ? `<table class="mquote"><tbody>${quoteRows(f).map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}<tr><td><b>Option 1</b> (inflation)</td><td>$${f.quote.opt1.toFixed(2)}/mo</td></tr><tr><td><b>Option 2</b> (today's cost, FE $15,000)</td><td>$${f.quote.opt2.toFixed(2)}/mo</td></tr></tbody></table>` : `<p class="msmall">${rp.format === "tele" ? "Unlocks when you mark Medical Questions." : "Unlocks after you share the Medical Questions slide."}</p>`}</div>
+    <div class="mpanel"><h4>Quote (only you see this)</h4>${(rp && !rp.dial && eappReady()) ? `<table class="mquote"><tbody>${quoteRows(f).map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}<tr><td><b>Option 1</b> (inflation)</td><td>$${f.quote.opt1.toFixed(2)}/mo</td></tr><tr><td><b>Option 2</b> (today's cost, FE $15,000)</td><td>$${f.quote.opt2.toFixed(2)}/mo</td></tr></tbody></table>` : `<p class="msmall">${rp.format === "tele" ? "Unlocks when you mark Medical Questions." : "Unlocks after you share the Medical Questions slide."}</p>`}</div>
     ${practice ? `<div class="mpanel"><h4>Rebuttals</h4><details><summary>"I already have insurance"</summary><p class="msmall">Needs analysis already counted it and showed the need for more. Either option protects your family, so which one works best?</p></details><details><summary>"I need to think about it"</summary><p class="msmall">Need or affordability? You said you see the need. Premium in the bank vs. needs covered. Start with Option 2. Which works to get started today?</p></details><details><summary>"I can't afford it"</summary><p class="msmall">Lower Final Expense to $15,000, keep everything else, recalculate.</p></details></div>` : ""}`;
   const live = rp.phase === "live";
   const presenterHTML = rp.dial ? dialPresenter(f) : presenter;
@@ -4900,6 +5008,8 @@ function callView() {
         ${rp.format === "tele" ? (live && !rp.dial ? `<button class="mbtn" id="prevSlide" type="button" ${rp.current > 0 ? "" : "disabled"}><b>‹</b><span>Prev step</span></button><button class="mbtn" id="nextSlide" type="button" ${rp.current == null || rp.current < STEPS.length - 1 ? "" : "disabled"}><b>›</b><span>Next step</span></button>` : "") : `<button class="mbtn share ${rp.sharing ? "act" : ""}" id="shareBtn" type="button" ${live ? "" : "disabled"}>${ICON.share}<span>${rp.sharing ? "Stop share" : "Share screen"}</span></button>`}
         ${rp.format !== "tele" && rp.sharing ? `<button class="mbtn" id="prevSlide" type="button" ${rp.current > 0 ? "" : "disabled"}><b>‹</b><span>Prev slide</span></button><button class="mbtn" id="nextSlide" type="button" ${rp.current < STEPS.length - 1 ? "" : "disabled"}><b>›</b><span>Next slide</span></button>` : ""}
         <button class="mbtn" id="scriptBtn" type="button">${ICON.notes}<span>Script</span></button>
+        ${live && !rp.dial ? `<button class="mbtn ${rp.current === EAPP_STEP.survey || rp.current === EAPP_STEP.health ? "act" : ""}" id="eappBtn" type="button" title="Open the e-App (Needs Survey and Health Questions)">${ICON.notes}<span>e-App${eappReady() ? " ✓" : ""}</span></button>` : ""}
+        ${live && !rp.dial ? `<button class="mbtn ${rp.current === REF_STEP && (rp.format === "tele" || rp.sharing) ? "act" : ""}" id="refsBtn" type="button" title="Open the referral form">${ICON.notes}<span>Referrals${(rp.refs || []).length ? ` (${rp.refs.length})` : ""}</span></button>` : ""}
         <button class="mbtn ${rp.panel === "presenter" ? "act" : ""}" data-panel="presenter" type="button">${ICON.notes}<span>Presenter</span></button>
         <button class="mbtn ${rp.panel === "transcript" ? "act" : ""}" data-panel="transcript" type="button">${ICON.chat}<span>Transcript</span></button>
       </div>
@@ -4922,6 +5032,8 @@ function afterCallRender() {
   bind("#scriptBtn", () => { if (toolOpenAt != null) { closeTool(); return; } if (rp.panel) { rp.panel = null; rerenderCall(); } openTool(toolStepForCall()); });
   bind("#voiceBtn", () => { rp.sound = !rp.sound; if (!rp.sound) { if (rp.curAudio) { try { rp.curAudio.pause(); } catch (e) {} } if (synth) try { synth.cancel(); } catch (e) {} if (ttsApi) try { ttsApi.stop(); } catch (e) {} rp.familySpeaking = false; } rerenderCall(); });
   bind("#typeBtn", () => { rp.typing = !rp.typing; rerenderCall(); const i = $("#agentInput"); if (i) i.focus(); });
+  bind("#refsBtn", () => setSlide(REF_STEP));
+  bind("#eappBtn", () => setSlide(eapSurveyDone() ? EAPP_STEP.health : EAPP_STEP.survey));
   bind("#shareBtn", () => { if (rp.sharing) { rp.sharing = false; rerenderCall(); } else setSlide(rp.current == null ? 0 : rp.current); });
   bind("#prevSlide", () => setSlide(rp.current - 1));
   bind("#nextSlide", () => setSlide(rp.current == null ? 0 : rp.current + 1));
@@ -4974,7 +5086,6 @@ function setSlide(i) {
   if (rp.format === "tele") {
     const changed = rp.current !== i; rp.current = i;
     if (!rp.shared.includes(i)) rp.shared.push(i);
-    if (STEPS[i] === "Medical Questions") rp.quoteShown = true;
     if (changed) rp.msgs.push({ who: "step", text: STEPS[i] });
     rp.lastActivity = Date.now();
     if (toolOpenAt != null) openTool(toolStepForCall());
@@ -4983,7 +5094,6 @@ function setSlide(i) {
   const changed = !rp.sharing || rp.current !== i;
   rp.sharing = true; rp.current = i;
   if (!rp.shared.includes(i)) rp.shared.push(i);
-  if (STEPS[i] === "Medical Questions") rp.quoteShown = true;
   if (changed) rp.msgs.push({ who: "screen", text: STEPS[i] + screenDetail(i) });
   rp.lastActivity = Date.now();
   if (toolOpenAt != null) openTool(toolStepForCall());
@@ -5076,6 +5186,7 @@ async function finishCall() {
     decision: rp.decision, decisionNote: rp.decisionNote, total, pass, sale, cats, critical, strengths: g.strengths || [], moments: g.missed_moments || [],
     summary: g.summary || "", plan: g.coaching_plan || [], duration: rp.duration, transcript: transcriptText(),
     referrals: rp.dial ? undefined : (rp.refs || []).map(r => r.name),
+    eapp: rp.dial ? undefined : eappGrade(),
     refNotes: rp.dial || !(rp.refs || []).length ? undefined : Math.round(rp.refs.reduce((n, r) => n + ["status", "spouse", "kids", "kidNames", "work", "off"].filter(k => r[k]).length, 0) / (rp.refs.length * 6) * 100)
   };
   const wasCert = certified();
@@ -5088,7 +5199,7 @@ async function finishCall() {
 }
 function gradePrompt() {
   const f = rp.fam;
-  return `You are a strict but fair sales trainer for Globe Life Liberty National, grading a new agent's virtual presentation to a simulated family. Grade ONLY what the agent actually said and did in the transcript. Lines marked [SCREEN: ...] show slides the agent shared. Quote the agent's real words in feedback where possible.
+  return `You are a strict but fair sales trainer for Globe Life Liberty National, grading a new agent's virtual presentation to a simulated family. Agents are trained to READ the script and presentation tool during calls: reading is expected and is never a fault. Grade the PROCESS: the right steps in the right order, asking each question and waiting for the answer, capturing the family's information (e-App and referrals), tie-downs, and the close. Grade ONLY what the agent actually said and did in the transcript. Lines marked [SCREEN: ...] show slides the agent shared. Quote the agent's real words in feedback where possible.
 
 THE CORRECT PRESENTATION FLOW (agency script):
 1. Opening: Zoom appointment intro, confirm video/sound, then rapport.
@@ -5111,7 +5222,9 @@ OUTCOME: ${rp.decision}${rp.decisionNote ? " (" + rp.decisionNote + ")" : ""}. C
 ${(rp.interrupts || []).length ? `PLANNED INTERRUPTIONS (the family cut in mid-presentation on purpose): ${rp.interrupts.map(x => `on "${x.slide}" ${x.who || "the family"} cut in (${x.hint})`).join("; ")}.
 Judge how the agent handled each interruption: did they stop and listen, acknowledge it, answer briefly and correctly, and then smoothly bring it back to the presentation? Ignoring it, talking over them, getting flustered, or getting derailed for minutes should cost points in the rapport and objection-handling areas, and call it out in your feedback and key moments.
 ` : ""}REFERRALS THE AGENT TYPED IN DURING THE CALL (${(rp.refs || []).length}): ${(rp.refs || []).length ? rp.refs.map(r => `${r.name} [relationship: ${r.rel || "-"}; status: ${r.status || "-"}; spouse: ${r.spouse || "-"}; kids: ${r.kids || "-"}; kids' names: ${r.kidNames || "-"}; work: ${r.work || "-"}; off at: ${r.off || "-"}]`).join("; ") : "none"}.
-When scoring the "company" category's referral part, credit asking for referrals the right way (gift the no-cost benefit, minimum of 10, start with the beneficiary, use F.O.R.M. names, "Who's next?") AND actually capturing the names: names the family gave in the transcript that the agent did not type in count as missed. Also grade the F.O.R.M. notes the agent typed for each referral (relationship status, spouse name, kids, kids' names, work, what time they get off) against what the family actually said: missing or wrong notes cost points, and so does not asking for them. Credit asking in F.O.R.M. order and using "What are the kids' names so I can also assign them a child safe kit?" and "So I don't catch them at a bad time, what time do they get off?". In your feedback, give the referral count and name any notes the agent missed.
+${rp.dial ? "" : (() => { const g = eappGrade(); return g ? `E-APP THE AGENT FILLED IN (Needs Survey and Health Questions), checked against what this family really has: ${g.pct}% correct. ${g.items.map(x => `${x.label}: ${x.ok ? "correct" : `MISSED (entered "${x.got || "nothing"}", actual ${x.want})`}`).join("; ")}.
+When scoring the "needs" category, credit gathering these facts and entering them accurately; existing coverage, income and health answers that were never asked or entered wrong count against it.
+` : ""; })()}When scoring the "company" category's referral part, credit asking for referrals the right way (gift the no-cost benefit, minimum of 10, start with the beneficiary, use F.O.R.M. names, "Who's next?") AND actually capturing the names: names the family gave in the transcript that the agent did not type in count as missed. Also grade the F.O.R.M. notes the agent typed for each referral (relationship status, spouse name, kids, kids' names, work, what time they get off) against what the family actually said: missing or wrong notes cost points, and so does not asking for them. Credit asking in F.O.R.M. order and using "What are the kids' names so I can also assign them a child safe kit?" and "So I don't catch them at a bad time, what time do they get off?". In your feedback, give the referral count and name any notes the agent missed.
 
 RUBRIC (score each 0..max; be strict: a step that was skipped scores 0, rushed or partial scores about half):
 ${RUBRIC.map(r => `- ${r.key} (max ${r.max}): ${r.label}. ${r.desc}`).join("\n")}
@@ -5154,7 +5267,9 @@ function resultsView(a) {
   if (a.strengths.length) h += `<div class="card"><h2>What you did well</h2><ul style="margin:0;padding-left:20px">${a.strengths.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>`;
   if (a.moments.length) h += `<div class="card"><h2>Moments to redo</h2>${a.moments.map(m => `<div class="moment"><span class="said">You: "${esc(m.agent_said)}"</span><span><b>Better:</b> ${esc(m.better)}</span></div>`).join("")}</div>`;
   if (a.plan.length) h += `<div class="card"><h2>Practice next</h2><ol style="margin:0;padding-left:20px">${a.plan.map(s => `<li>${esc(s)}</li>`).join("")}</ol></div>`;
-  h += `<div class="card"><details><summary><b>Full transcript</b></summary><pre style="white-space:pre-wrap;font-family:var(--font-body);font-size:14px;margin:10px 0 0">${esc(a.transcript)}</pre></details></div>
+  if (a.eapp && a.eapp.items) h += `<div class="card"><h2>Your e-App: ${a.eapp.pct}% correct</h2><p class="small" style="margin-top:0">What you entered in the Needs Survey and Health Questions, checked against what this family really has.</p>
+    <ul style="margin:0;padding-left:0;list-style:none">${a.eapp.items.map(x => `<li style="padding:6px 0;border-top:1px solid var(--line)">${x.ok ? "✓" : "✗"} <b>${esc(x.label)}</b>${x.ok ? "" : `: you entered “${esc(x.got || "nothing")}”, it should be ${esc(x.want)}`}</li>`).join("")}</ul></div>`;
+  h += `<div class="card"><details><summary><b>Full transcript</b></summary><pre style="white-space:pre-wrap;font-family:var(--font-body);font-size:14px;margin:10px 0 0">${esc(a.transcript || "No transcript was saved for this call. If the mic didn't pick you up, open Test your mic before your next call.")}</pre></details></div>
     <div class="row"><button class="btn" data-go="${a.pass && a.mode === "exam" ? "practice" : (examUnlocked() ? "exam" : "practice")}" type="button">${a.pass && a.mode === "exam" ? "Practice a harder family" : (examUnlocked() ? "Try the exam again" : "Practice again")}</button>
     <button class="btn secondary" id="copyResult" data-att="${a.id}" type="button">Copy results for my manager</button><span class="small" id="copyMsg"></span></div>
   </div>`;
