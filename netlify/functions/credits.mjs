@@ -18,7 +18,7 @@
    GET  /api/credits/confirm?session_id=                    adds bought calls (backup for the webhook)
    POST /api/credits/webhook                                Stripe: checkout.session.completed
    GET  /api/credits/team                                   managers: everyone's usage
-   POST /api/credits/grant   { account, qty, resetToday }   managers: free calls, or reset today's limits
+   POST /api/credits/grant   { account, qty, resetToday, resetBudget }   managers: free calls, reset today's limits, or refill the free budget
 
    Env: STRIPE_SECRET_KEY (restricted key, Checkout Sessions: Write), STRIPE_WEBHOOK_SECRET.
    All prices and limits are set by the owner on the Costs tab (saved with the cost meter's settings). */
@@ -310,11 +310,13 @@ export default async (req) => {
   if (path === "/api/credits/grant" && req.method === "POST") {
     let b; try { b = await req.json(); } catch (e) { return json({ error: "bad_request" }, 400); }
     const acct = str(b.account, 120), qty = Math.max(-500, Math.min(500, parseInt(b.qty, 10) || 0));
-    if (!/^(inv|uid)_[A-Za-z0-9_-]+$/.test(acct) || (!qty && !b.resetToday)) return json({ error: "bad_request" }, 400);
+    if (!/^(inv|uid)_[A-Za-z0-9_-]+$/.test(acct) || (!qty && !b.resetToday && !b.resetBudget)) return json({ error: "bad_request" }, 400);
     if (accountOrg(acct, await inviteMap()) !== orgOf(me)) return json({ error: "forbidden" }, 403);
     const a = await load(acct);
     if (qty) { a.paid = Math.max(0, (a.paid || 0) + qty); a.purchases = [{ at: Date.now(), qty, cents: 0, grantedBy: me.id || me.name || "manager" }, ...(a.purchases || [])].slice(0, 100); }
-    if (b.resetToday) a.day = { date: chicagoDay(), counts: {} };
+    if (b.resetToday || b.resetBudget) a.day = { date: chicagoDay(), counts: {} };
+    // Refill the free AI budget (learning, practice and exams) to its full amount, e.g. after calls lost to a glitch.
+    if (b.resetBudget) { a.spent = {}; a.used = {}; a.budgetResets = [{ at: Date.now(), by: me.id || me.name || "manager" }, ...(a.budgetResets || [])].slice(0, 20); }
     await save(acct, a);
     return json({ ok: true, ...summary(a) });
   }
