@@ -3548,7 +3548,9 @@ function renderRail() {
 /* =========================================================
    RENDER: MAIN VIEWS
    ========================================================= */
+let lastTrailView = "";
 function render() {
+  if (view && view.name !== lastTrailView) { lastTrailView = view.name; trail("page: " + view.name + (rp ? " (call " + rp.phase + ")" : "")); }
   if (!CLINIC_ON && ["launch", "docs", "first25", "sched", "numbers", "standings"].includes(view.name)) view = { name: "home" };
   document.querySelector(".app").classList.toggle("in-call", view.name === "call");
   document.querySelector(".app").classList.toggle("launch-mode", ["launch", "docs", "first25", "sched", "numbers", "standings"].includes(view.name) && !!store.name);
@@ -4436,13 +4438,14 @@ async function allowStart(kind, extra) {
   if (creditsBusy) return null; creditsBusy = true;
   const go = async allowPaid => { try { return await creditPost("/api/credits/start", Object.assign({ kind, allowPaid }, extra || {})); } catch (e) { return null; } };
   let res = await go(false); creditsBusy = false;
+  trail("credits " + kind + ": " + (res ? res.status + " " + ((res.j && (res.j.error || res.j.reason)) || (res.j && res.j.ok ? "ok" : "")) : "no answer"));
   if (res && res.status === 403 && res.j && res.j.error === "invite_required") { await confirmAsk(res.j.message, "Go to the signup page?"); location.href = "/agency?invite_only=1"; return null; }
   if (!res || res.status >= 500 || (res.status !== 402 && !(res.j && res.j.ok))) return { useId: null, used: "offline" };
   if (res.j) CREDITS = Object.assign(CREDITS || {}, res.j);
   if (res.status !== 402) return { useId: res.j.useId, used: res.j.used };
   const j = res.j, label = KIND_LABEL[kind] || "session";
   const why = j.reason === "daily" ? `You've used today's free ${label}s. They reset at midnight.` : j.reason === "lead" ? `You've used your free ${esc(extra && extra.lead || "")} practice calls.` : `You've used the free ${label}s included with your training.`;
-  if (j.error === "expired") { render(); return null; }
+  if (j.error === "expired") { await confirmAsk("Your training access has ended", "New calls can't start. Ask your manager to extend your access.", "OK"); render(); return null; }
   if (j.error === "confirm_paid") {
     const learn = kind === "roleplay" || kind === "drill";
     const ok = await confirmAsk(why, learn ? `Use 1 of your ${j.paid} purchased calls for ${j.learnPackReps} more role-plays and drills?` : `Use ${j.need} of your ${j.paid} purchased call${j.paid === 1 ? "" : "s"} for this ${label}?`, "Yes, use " + (j.need === 1 ? "1 call" : j.need + " calls"));
@@ -4462,9 +4465,13 @@ async function startPracticeCall(fam) {
   if (rp && u.useId) { rp.useId = u.useId; rp.creditKind = u.used; }
 }
 async function startExamCall(format) {
-  const pool = FAMILIES.filter(f => callOpen(f, format)); if (!pool.length) { render(); return; }
+  trail("exam start pressed: " + format);
+  const pool = FAMILIES.filter(f => callOpen(f, format));
+  if (!pool.length) { await confirmAsk("Finish your lead-type lessons first", "Each exam family needs its lead-type lesson fully passed: the quiz, drill, role-play and objection drill.", "OK"); render(); return; }
+  if (creditsBusy) { await new Promise(r => setTimeout(r, 1500)); creditsBusy = false; }
   const fam = pool[Math.floor(Math.random() * pool.length)];
-  const u = await allowStart(format === "zoom" ? "exam_zoom" : "exam_tele", { lead: fam.leadType, format, required: !examPassed(format) }); if (!u) return;
+  const u = await allowStart(format === "zoom" ? "exam_zoom" : "exam_tele", { lead: fam.leadType, format, required: !examPassed(format) });
+  trail("exam start answer: " + (u ? (u.used || "ok") : "refused") + " (" + fam.id + ")"); if (!u) return;
   startCall(fam, "exam", format);
   if (rp && u.useId) { rp.useId = u.useId; rp.creditKind = u.used; }
 }
@@ -5723,7 +5730,7 @@ function reportsTab() {
       <button class="btn small ${r.status === "open" ? "" : "secondary"}" data-repstatus="${esc(r.id)}" data-to="${r.status === "open" ? "resolved" : "open"}" type="button">${r.status === "open" ? "Mark resolved" : "Reopen"}</button></div>
       <p style="white-space:pre-wrap;margin:12px 0">${esc(r.text)}</p>
       <div class="small">${r.phone ? `📞 <a href="tel:${esc(r.phone)}">${esc(r.phone)}</a> ` : ""}${r.email ? `✉️ <a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ""}${!r.phone && !r.email ? "No contact info" : ""}</div>
-      <details class="small" style="margin-top:8px"><summary>Details for troubleshooting</summary><div style="margin-top:6px">${esc(d.device || "")}${d.micLabel ? " · mic: " + esc(d.micLabel) : ""} · mic errors: ${esc(String(d.micErrors || 0))}${d.micLastError ? " (last: " + esc(d.micLastError) + ")" : ""} · restarts: ${esc(String(d.micRestarts || 0))} · ${d.online === "false" ? "offline" : "online"} · ${esc(d.screen || "")} · lessons passed: ${esc(String(d.lessonsPassed || 0))}<br><span style="opacity:.75">${esc(d.browser || "")}</span></div></details>
+      <details class="small" style="margin-top:8px"><summary>Details for troubleshooting</summary><div style="margin-top:6px">${esc(d.device || "")}${d.micLabel ? " · mic: " + esc(d.micLabel) : ""} · mic errors: ${esc(String(d.micErrors || 0))}${d.micLastError ? " (last: " + esc(d.micLastError) + ")" : ""} · restarts: ${esc(String(d.micRestarts || 0))} · ${d.online === "false" ? "offline" : "online"} · ${esc(d.screen || "")} · lessons passed: ${esc(String(d.lessonsPassed || 0))}<br><span style="opacity:.75">${esc(d.browser || "")}</span>${d.trail ? `<div style="margin-top:6px;white-space:pre-wrap;font-family:monospace;font-size:12px">${esc(d.trail.split(" | ").join("\n"))}</div>` : ""}${d.page ? `<div>Address: ${esc(d.page)}</div>` : ""}</div></details>
       ${r.status === "resolved" && r.resolvedBy ? `<p class="small" style="margin-top:6px">Resolved by ${esc(r.resolvedBy)} ${esc(ago(r.resolvedAt))}</p>` : ""}</div>`;
   }).join("");
   return h;
@@ -6336,7 +6343,7 @@ async function supportSend() {
   if (text.length < 5) { supportUi.err = "Tell us a little more about what happened."; render(); return; }
   const cat = $("#supCat").value, phone = $("#supPhone").value.trim(), email = $("#supEmail").value.trim();
   supportUi = { busy: true, done: false, err: "" }; render();
-  const diag = { browser: navigator.userAgent.slice(0, 200), device: devLabel(), online: navigator.onLine, screen: innerWidth + "x" + innerHeight, micErrors: MIC.errors, micRestarts: MIC.restarts, micLastError: MIC.lastError || "", micLabel: (mt && mt.label) || "", headphones: rp ? !!rp.headphones : "", course: STORE_KEY, lessonsPassed: passedCount(), page: location.pathname };
+  const diag = { browser: navigator.userAgent.slice(0, 200), device: devLabel(), online: navigator.onLine, screen: innerWidth + "x" + innerHeight, micErrors: MIC.errors, micRestarts: MIC.restarts, micLastError: MIC.lastError || "", micLabel: (mt && mt.label) || "", headphones: rp ? !!rp.headphones : "", course: STORE_KEY, lessonsPassed: passedCount(), page: location.host + location.pathname, trail: TRAIL.join(" | ") };
   try {
     const r = await fetch("/api/support", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: (store.invite && store.invite.token) || "", uid: store.uid || "", name: store.name || "", category: cat, text, phone, email, where: supportWhere(), diag }) });
     const j = await r.json().catch(() => ({}));
@@ -6491,13 +6498,22 @@ let browserRetry = null, browserFrom = null;
       if (!e) return; if (!base) { base = e; return; }
       if (e !== base) stale = true;
       if (!stale) return;
-      if (returning && !busy()) { location.reload(); return; }
+      if (returning && !busy()) { try { sessionStorage.setItem("vpa_resume_view", JSON.stringify({ name: view.name, id: view.id, at: Date.now() })); } catch (e) {} location.reload(); return; }
       bar();
     } catch (err) {}
   };
+  let hiddenAt = 0;
   check(false); setInterval(() => check(false), 5 * 60 * 1000);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(true); });
+  // Only reload on return after being away a while (not a quick switch to Messages), and come back to the same page.
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; } check(Date.now() - hiddenAt > 30000); });
 })();
+// After an automatic update reload, go back to the page the agent was on.
+try { const rv = JSON.parse(sessionStorage.getItem("vpa_resume_view") || "null"); sessionStorage.removeItem("vpa_resume_view"); if (rv && Date.now() - rv.at < 60000 && ["exam", "practice", "module", "objdrill", "drill", "quiz", "roleplay", "history", "mictest"].includes(rv.name)) setTimeout(() => { if (view && view.name === "home") { view = rv.id ? { name: rv.name, id: rv.id } : { name: rv.name }; render(); } }, 400); } catch (e) {}
+/* Recent activity, attached to "Report a problem" so issues like "the exam sends me back to the dashboard" can be traced. */
+const TRAIL = [];
+function trail(msg) { try { TRAIL.push(new Date().toTimeString().slice(0, 8) + " " + String(msg).slice(0, 140)); if (TRAIL.length > 30) TRAIL.shift(); } catch (e) {} }
+window.addEventListener("error", e => trail("error: " + (e.message || "") + " @" + String(e.lineno || "")));
+window.addEventListener("unhandledrejection", e => trail("rejected: " + String(e.reason && (e.reason.message || e.reason)).slice(0, 120)));
 let STT_OK = null; // live transcription (ElevenLabs) set up? null until we know
 if (/^https?:$/.test(location.protocol)) fetch("/api/stt/status").then(r => r.json()).then(j => { STT_OK = !!j.ok; }).catch(() => { STT_OK = false; });
 function needChrome(retry) { if (STT_OK !== false || callBrowserOk || !callBrowser()) return false; browserRetry = retry; browserFrom = view; view = { name: "browser" }; render(); return true; }

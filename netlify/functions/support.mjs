@@ -49,7 +49,7 @@ export default async (req) => {
       invite: token, org: inv ? (inv.org || "") : "", managerId: inv ? (inv.managerId || "") : "",
       where: str(b.where, 120), diag: {}
     };
-    try { rec.diag = typeof b.diag === "object" && b.diag ? Object.fromEntries(Object.entries(b.diag).slice(0, 25).map(([k, v]) => [str(k, 40), str(typeof v === "object" ? JSON.stringify(v) : v, 300)])) : {}; } catch (e) { rec.diag = {}; }
+    try { rec.diag = typeof b.diag === "object" && b.diag ? Object.fromEntries(Object.entries(b.diag).slice(0, 25).map(([k, v]) => [str(k, 40), str(typeof v === "object" ? JSON.stringify(v) : v, k === "trail" ? 3000 : 300)])) : {}; } catch (e) { rec.diag = {}; }
     await st.setJSON("r/" + id, rec);
 
     const first = "Brandon", label = CATEGORIES[category], short = text.length > 140 ? text.slice(0, 137) + "…" : text;
