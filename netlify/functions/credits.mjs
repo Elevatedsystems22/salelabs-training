@@ -100,8 +100,10 @@ function summary(a) {
 /* Decide how a start is paid for. Returns { mode, credits } or { error reason, need }. */
 function decide(a, kind, lead, format, required) {
   const t = today(a), b = BUCKET[kind], spent = (a.spent || {})[b] || 0, cost = est(kind, format);
-  // A certification exam the agent hasn't passed yet is never blocked by the budget, only by the daily limit (2 tries a day).
-  const dayOk = (t[kind] || 0) < daily(kind, a), budgetOk = (required && b === "exam") || spent + cost <= budget(b, a) + 1e-9;
+  // Required work is never blocked by the budget: an exam the agent hasn't passed yet (daily limit still applies), and
+  // role-plays and objection drills in a lesson they haven't finished (with a 3x daily limit, so retries don't stall them).
+  const req = required && (b === "exam" || b === "learn");
+  const dayOk = (t[kind] || 0) < daily(kind, a) * (required && b === "learn" ? 3 : 1), budgetOk = req || spent + cost <= budget(b, a) + 1e-9;
   const leadOk = kind !== "practice" || ((a.used || {})[lead] || 0) < C.freePerLead;
   if (dayOk && budgetOk && leadOk) return { mode: "free", cost };
   const reason = !leadOk ? "lead" : !budgetOk ? "budget" : "daily";
