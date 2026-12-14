@@ -248,7 +248,14 @@ export default async (req) => {
     }
     if (path === "/api/credits/refund") {
       const a = await load(acct), u = (a.uses || []).find(x => x.id === b.useId);
-      if (!u || u.refunded || Date.now() - u.at > 3 * 60 * 1000) return json({ ok: false, ...summary(a) });
+      // Normally only a call left in the first 3 minutes is given back. A call the grader couldn't grade is given back
+      // too, but only when the server's own grading record for this call shows it failed.
+      let gradeFailed = false;
+      if (b.reason === "grade_failed" && /^[A-Za-z0-9_-]{16,64}$/.test(String(b.gradeId || ""))) {
+        const job = await getStore({ name: "grades", consistency: "strong" }).get(String(b.gradeId), { type: "json" }).catch(() => null);
+        gradeFailed = !!(u && job && job.status === "error" && job.useId === String(b.useId) && Date.now() - u.at < 6 * 3600 * 1000);
+      }
+      if (!u || u.refunded || (!gradeFailed && Date.now() - u.at > 3 * 60 * 1000)) return json({ ok: false, ...summary(a) });
       u.refunded = true;
       if (u.mode === "free" || !u.mode) {
         const k = u.kind || "practice", t = today(a);

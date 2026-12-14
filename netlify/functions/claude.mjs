@@ -6,7 +6,7 @@
 import { allowed, json } from "../lib/guard.mjs";
 import { addUsage, claudePrice, whoFrom } from "../lib/usage.mjs";
 
-const MAX_PROMPT = 120000;
+const MAX_PROMPT = 400000;
 
 export default async (req) => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);

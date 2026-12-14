@@ -3576,7 +3576,7 @@ function render() {
   else if (view.name === "scenario") { main.innerHTML = scenarioView(view.id); bindScenario(); }
   else if (view.name === "practice" || view.name === "exam") main.innerHTML = (h => { const i = h.indexOf("</p>"), bn = creditsBanner(view.name); return i < 0 ? bn + h : h.slice(0, i + 4) + bn + h.slice(i + 4); })(familyPickView(view.name));
   else if (view.name === "call") { main.innerHTML = callView(); afterCallRender(); return; }
-  else if (view.name === "grading") main.innerHTML = gradingView();
+  else if (view.name === "grading") { main.innerHTML = gradingView(); const ga = $("#gradeAgain"); if (ga) ga.onclick = () => gradeAndSave(); }
   else if (view.name === "results") main.innerHTML = resultsView(view.attempt);
   else if (view.name === "history") main.innerHTML = historyView();
   else if (view.name === "help") main.innerHTML = helpView();
@@ -5160,6 +5160,26 @@ async function finishCall() {
   if (rp.decision === "none") rp.decision = "no_sale";
   rp.duration = rp.started ? Math.floor((Date.now() - rp.started) / 1000) : 0;
   view = { name: "grading" }; render();
+  gradeAndSave();
+}
+/* Grade in the background (no short time limit), check back every few seconds. Throws { gradeId } if the server gave up. */
+async function gradeJob(prompt, useId) {
+  const id = "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 14) + Math.random().toString(36).slice(2, 8);
+  const r = await fetch("/.netlify/functions/grade-background", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, prompt, useId: useId || "" }) });
+  if (r.status !== 202 && !r.ok) throw Object.assign(new Error("no background grading"), { gradeId: null });
+  const until = Date.now() + 8 * 60 * 1000;
+  await new Promise(x => setTimeout(x, 6000));
+  while (Date.now() < until) {
+    const j = await fetch("/api/grade/status?id=" + id, { cache: "no-store" }).then(x => x.json()).catch(() => ({}));
+    if (j.status === "done") return parseJSON(j.text);
+    if (j.status === "error") throw Object.assign(new Error(j.error || "grading failed"), { gradeId: id });
+    await new Promise(x => setTimeout(x, 3000));
+  }
+  throw Object.assign(new Error("grading timed out"), { gradeId: null });
+}
+async function gradeAndSave() {
+  if (!rp) return;
+  view = { name: "grading" }; render();
   const agentLines = rp.msgs.filter(m => m.who === "agent").length;
   let g;
   const RUB = rp.dial ? DIAL_RUBRIC : RUBRIC;
@@ -5167,8 +5187,18 @@ async function finishCall() {
     g = { categories: RUB.map(r => ({ key: r.key, score: 0, feedback: "Not enough of the presentation was delivered to grade this." })), critical_issues: [], strengths: [], missed_moments: [], summary: "The call ended before the presentation really started. Run the full appointment from the opening through the close.", coaching_plan: ["Restart and complete the full presentation flow."] };
   } else {
     const gp = rp.dial ? dialGradePrompt() : gradePrompt();
-    try { g = await askClaude(gp, "complex"); }
-    catch (e1) { try { g = await askClaude(gp, "default"); } catch (e2) { view = { name: "grading", error: true }; render(); return; } }
+    let gradeId = null;
+    try { g = await gradeJob(gp, rp.useId); }
+    catch (e0) {
+      gradeId = e0 && e0.gradeId;
+      try { g = await askClaude(gp, "complex"); }
+      catch (e1) { try { g = await askClaude(gp, "default"); } catch (e2) {
+        // Never throw the call away: keep it, offer "Grade again", and give the call back if the server confirms grading failed.
+        rp.gradeTries = (rp.gradeTries || 0) + 1;
+        if (gradeId && rp.useId && !rp.refunded) { rp.refunded = true; creditPost("/api/credits/refund", { useId: rp.useId, reason: "grade_failed", gradeId }).then(x => { if (x.j && x.j.ok) { rp && (rp.gradeRefunded = true); CREDITS = Object.assign(CREDITS || {}, x.j); if (view.name === "grading") render(); } }).catch(() => {}); }
+        view = { name: "grading", error: true }; render(); return;
+      } }
+    }
   }
   const cats = RUB.map(r => { const c = (g.categories || []).find(x => x.key === r.key) || {}; return { key: r.key, label: r.label, max: r.max, score: Math.max(0, Math.min(r.max, Math.round(+c.score || 0))), feedback: c.feedback || "" }; });
   const total = cats.reduce((a, c) => a + c.score, 0);
@@ -5238,7 +5268,9 @@ Output ONLY a JSON object, no markdown:
 Give 2 to 4 missed_moments, the most important first.`;
 }
 function gradingView() {
-  if (view.error) return `<div class="page"><div class="warn"><b>Grading didn't finish</b>Claude couldn't grade this call. Your transcript wasn't saved. Check your connection and try a new call.</div><div><button class="btn" data-go="home" type="button">Back to course home</button></div></div>`;
+  if (view.error) return `<div class="page"><div class="warn"><b>Grading didn't finish</b>Your call is still here, so you don't have to do it again. Press <b>Grade again</b>. If it keeps failing, check your internet connection, then try again in a minute.${rp && rp.gradeRefunded ? " This call has also been given back to you, so it doesn't count against your tries." : ""}</div>
+    <div class="row"><button class="btn" id="gradeAgain" type="button" ${rp ? "" : "disabled"}>Grade again</button><button class="btn secondary" data-go="home" type="button">Back to course home</button></div>
+    <p class="small">If you leave this page, this call can't be graded.</p></div>`;
   return `<div class="page"><div class="eyebrow">Call ended</div><h1>Grading your presentation…</h1><p class="lead">The trainer is reviewing your full transcript against the agency script and the 9-part rubric. This usually takes 20 to 40 seconds.</p><div class="progress"><div style="width:60%;animation:pulse 1.2s infinite"></div></div></div>`;
 }
 
