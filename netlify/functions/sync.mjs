@@ -21,6 +21,36 @@ async function inviteOk(token, device, key) {
 }
 const gate = r => r === "ok" ? null : r === "device" ? json({ error: "device" }, 403) : json({ error: "not_found" }, 404);
 
+/* An agent who gets a new invite (re-invited, or a new link to fix a problem) shouldn't start over. The first time a new
+   invite loads with no saved progress, bring over the progress saved under older invites with the same email or phone
+   (same team). Older progress is copied, never removed. */
+async function carryOver(token, key) {
+  try {
+    const invStore = getStore({ name: "invites", consistency: "strong" });
+    const inv = await invStore.get(token, { type: "json" }).catch(() => null);
+    if (!inv) return null;
+    const email = String(inv.email || "").trim().toLowerCase(), phone = String(inv.phone || "").replace(/\D/g, "").slice(-10);
+    if (!email && phone.length !== 10) return null;
+    const { blobs } = await invStore.list();
+    let merged = null, at = 0, from = [];
+    for (const b of blobs) {
+      if (b.key === token) continue;
+      const o = await invStore.get(b.key, { type: "json" }).catch(() => null);
+      if (!o || (o.org || "") !== (inv.org || "")) continue;
+      const same = (email && String(o.email || "").trim().toLowerCase() === email) || (phone.length === 10 && String(o.phone || "").replace(/\D/g, "").slice(-10) === phone);
+      if (!same) continue;
+      const old = await store().get(b.key + "/" + key, { type: "json" }).catch(() => null);
+      if (!old || !old.state) continue;
+      merged = merged ? mergeProgress(old.state, merged) : old.state; at = Math.max(at, old.updatedAt || 0); from.push(b.key);
+    }
+    if (!merged) return null;
+    merged = Object.assign({}, merged); delete merged.invite; delete merged.manager; delete merged.upline; // the new link's own details come from the new invite
+    const rec = { state: merged, updatedAt: at || Date.now(), savedAt: new Date().toISOString(), carriedFrom: from };
+    await store().setJSON(token + "/" + key, rec);
+    return rec;
+  } catch (e) { return null; }
+}
+
 export default async (req) => {
   if (!allowed(req) && req.method !== "GET") return json({ error: "forbidden" }, 403);
   const url = new URL(req.url);
@@ -29,7 +59,8 @@ export default async (req) => {
     const token = url.searchParams.get("token") || "", key = url.searchParams.get("key") || "";
     if (!TOKEN.test(token) || !KEYS.has(key)) return json({ error: "bad_request" }, 400);
     const g = gate(await inviteOk(token, url.searchParams.get("device"), url.searchParams.get("dkey"))); if (g) return g;
-    const rec = await store().get(token + "/" + key, { type: "json" }).catch(() => null);
+    let rec = await store().get(token + "/" + key, { type: "json" }).catch(() => null);
+    if (!rec) rec = await carryOver(token, key);
     return json(rec ? { state: rec.state, updatedAt: rec.updatedAt } : { state: null, updatedAt: 0 });
   }
 

@@ -2769,6 +2769,20 @@ function mergeProgress(older, newer) {
   } else if (!newer.refAct && older.refAct) out.refAct = older.refAct;
   return out;
 }
+/* Never let progress silently stay on one device: if saving to the agent's account fails, say so (and clear it once a save works). */
+let syncFails = 0;
+function syncWarn(err) {
+  const old = document.getElementById("syncBar");
+  if (!err) { syncFails = 0; if (old) old.remove(); return; }
+  if (++syncFails < 2 || old) return; // one blip is normal; warn when it keeps failing
+  const msg = err === "device" ? "This device isn't set up on your account, so your progress here isn't being saved. Open your personal link and enter the code we text you."
+    : err === "not_found" ? "Your invite link isn't active anymore, so your progress isn't being saved. Ask your manager for your current link."
+    : err === "offline" ? "You're offline, so your progress isn't reaching your account yet. It will save when you're back online; keep this tab open."
+    : "Your progress isn't saving to your account right now (" + err + "). Keep this tab open and tell your manager.";
+  const d = document.createElement("div"); d.id = "syncBar"; d.setAttribute("role", "alert");
+  d.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:9999;background:#8a1c1c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:14px;max-width:calc(100% - 24px)";
+  d.textContent = msg; document.body.appendChild(d);
+}
 async function pushState() {
   if (!SYNC_ON || !syncToken() || !store.updatedAt || DEVGATE) return;
   if (pushing) { pushAgain = true; return; }
@@ -2776,8 +2790,9 @@ async function pushState() {
   try {
     const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.assign({ token: syncToken(), key: STORE_KEY, state: store, updatedAt: store.updatedAt }, devAuth())) });
     const j = await r.json().catch(() => ({}));
+    syncWarn(r.ok ? null : j.error || "status " + r.status);
     if (j.stale) await pullState(true);
-  } catch (e) {}
+  } catch (e) { syncWarn("offline"); }
   pushing = false;
   if (pushAgain) { pushAgain = false; pushState(); }
 }
