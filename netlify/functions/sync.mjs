@@ -24,13 +24,14 @@ const gate = r => r === "ok" ? null : r === "device" ? json({ error: "device" },
 /* An agent who gets a new invite (re-invited, or a new link to fix a problem) shouldn't start over. The first time a new
    invite loads with no saved progress, bring over the progress saved under older invites with the same email or phone
    (same team). Older progress is copied, never removed. */
-async function carryOver(token, key) {
+async function carryOver(token, key, cur) {
   try {
     const invStore = getStore({ name: "invites", consistency: "strong" });
     const inv = await invStore.get(token, { type: "json" }).catch(() => null);
     if (!inv) return null;
     const email = String(inv.email || "").trim().toLowerCase(), phone = String(inv.phone || "").replace(/\D/g, "").slice(-10);
-    if (!email && phone.length !== 10) return null;
+    const mark = async () => { if (cur) { cur.carryChecked = true; await store().setJSON(token + "/" + key, cur).catch(() => {}); } return null; };
+    if (!email && phone.length !== 10) return mark();
     const { blobs } = await invStore.list();
     let merged = null, at = 0, from = [];
     for (const b of blobs) {
@@ -43,9 +44,11 @@ async function carryOver(token, key) {
       if (!old || !old.state) continue;
       merged = merged ? mergeProgress(old.state, merged) : old.state; at = Math.max(at, old.updatedAt || 0); from.push(b.key);
     }
-    if (!merged) return null;
+    if (!merged) return mark();
     merged = Object.assign({}, merged); delete merged.invite; delete merged.manager; delete merged.upline; // the new link's own details come from the new invite
-    const rec = { state: merged, updatedAt: at || Date.now(), savedAt: new Date().toISOString(), carriedFrom: from };
+    // Progress already saved on this link stays; older links can only add to it.
+    if (cur && cur.state) { merged = mergeProgress(merged, Object.assign({}, cur.state)); at = Math.max(at, cur.updatedAt || 0) + 1; }
+    const rec = { state: merged, updatedAt: at || Date.now(), savedAt: new Date().toISOString(), carriedFrom: from, carryChecked: true };
     await store().setJSON(token + "/" + key, rec);
     return rec;
   } catch (e) { return null; }
@@ -60,7 +63,7 @@ export default async (req) => {
     if (!TOKEN.test(token) || !KEYS.has(key)) return json({ error: "bad_request" }, 400);
     const g = gate(await inviteOk(token, url.searchParams.get("device"), url.searchParams.get("dkey"))); if (g) return g;
     let rec = await store().get(token + "/" + key, { type: "json" }).catch(() => null);
-    if (!rec) rec = await carryOver(token, key);
+    if (!rec || !rec.carryChecked) rec = (await carryOver(token, key, rec)) || rec;
     return json(rec ? { state: rec.state, updatedAt: rec.updatedAt } : { state: null, updatedAt: 0 });
   }
 
@@ -77,7 +80,7 @@ export default async (req) => {
     const merged = !cur ? b.state : cur.updatedAt > updatedAt ? mergeProgress(b.state, cur.state) : mergeProgress(cur.state, b.state);
     const changed = JSON.stringify(merged) !== JSON.stringify(b.state);
     const at = Math.max(updatedAt, cur ? cur.updatedAt : 0) + (changed ? 1 : 0);
-    await st.setJSON(id, { state: merged, updatedAt: at, savedAt: new Date().toISOString() });
+    await st.setJSON(id, { state: merged, updatedAt: at, savedAt: new Date().toISOString(), ...(cur && cur.carryChecked ? { carryChecked: true } : {}) });
     return json(changed ? { ok: true, changed: true, stale: true, updatedAt: at } : { ok: true, updatedAt: at });
   }
   return json({ error: "not_found" }, 404);
