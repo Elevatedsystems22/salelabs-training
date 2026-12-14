@@ -52,7 +52,11 @@ export default async (req) => {
     let body; try { body = await req.json(); } catch (e) { return json({ error: "bad_request" }, 400); }
     const s = body && body.snapshot;
     if (!s || !UID.test(String(s.uid || "")) || !String(s.name || "").trim()) return json({ error: "bad_request" }, 400);
-    const rec = clean(s);
+    let rec = clean(s);
+    // An old tab still open somewhere (from before lessons were added) reports fewer total lessons. Don't let it
+    // overwrite the newer numbers; just note that the agent was active.
+    const prev = await db.get(s.uid, { type: "json" }).catch(() => null);
+    if (prev && prev.course === rec.course && prev.lessonsTotal > rec.lessonsTotal) rec = Object.assign({}, prev, { lastActive: rec.lastActive > (prev.lastActive || "") ? rec.lastActive : prev.lastActive, savedAt: rec.savedAt });
     await db.setJSON(s.uid, rec);
     if (rec.invite) {
       const invites = getStore({ name: "invites", consistency: "strong" });

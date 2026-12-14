@@ -5677,7 +5677,12 @@ function managersTab() {
 }
 function traineesTab() {
   const byInvite = {}; mgr.invites.forEach(i => byInvite[i.token] = i);
-  const rows = mgr.rows.map(t => Object.assign({}, t, { st: mgrStatus(t), inv: byInvite[t.invite] }));
+  // One row per person: an agent who opened the course in several browsers or on several invite links (same phone or
+  // email) shows once, with the most progress; the others are noted, never deleted.
+  const all = mgr.rows.map(t => Object.assign({}, t, { inv: byInvite[t.invite] }));
+  const who = t => { const p = t.inv && String(t.inv.phone || "").replace(/\D/g, "").slice(-10), e = t.inv && String(t.inv.email || "").trim().toLowerCase(); return p && p.length === 10 ? "p" + p : e ? "e" + e : "u" + t.uid; };
+  const groups = {}; all.forEach(t => { (groups[who(t)] = groups[who(t)] || []).push(t); });
+  const rows = Object.values(groups).map(g => { g.sort((a, b) => (b.lessons || 0) - (a.lessons || 0) || (b.calls || 0) - (a.calls || 0) || String(b.lastActive || "").localeCompare(String(a.lastActive || ""))); const best = Object.assign({}, g[0]); best.lastActive = g.map(x => x.lastActive || "").sort().pop(); best.others = g.length - 1; return Object.assign(best, { st: mgrStatus(best) }); });
   const count = k => rows.filter(r => r.st[1] === k).length;
   const notStarted = mgr.invites.filter(i => !i.acceptedAt);
   const keep = { all: () => true, help: r => r.st[1] === "behind" || r.st[1] === "idle", on: r => r.st[1] === "on", cert: r => r.st[1] === "cert" }[mgr.filter];
@@ -5695,7 +5700,7 @@ function traineesTab() {
     <div class="row"><span class="small"><b>Show:</b></span>${[["all", "Everyone"], ["help", "Needs help"], ["on", "On track"], ["cert", "Certified"]].map(([k, l]) => `<button class="chip ${mgr.filter === k ? "on" : ""}" data-mfilter="${k}" type="button" aria-pressed="${mgr.filter === k}">${l}</button>`).join("")}</div>`;
   if (!rows.length && !notStarted.length) h += `<div class="card"><h2>Invite your first agent</h2><p>Trainees show up here after they open their invite link or sign in on your site.</p><div><button class="btn" data-mtab="invite" type="button">Invite an agent</button></div></div>`;
   else h += `<div class="card table-wrap"><table class="hist mgr-table"><thead><tr><th scope="col">Trainee</th><th scope="col">Manager</th><th scope="col">Lessons</th><th scope="col">Calls</th><th scope="col">Avg score</th><th scope="col">Role-plays</th><th scope="col">Weak spot</th><th scope="col">Last call</th><th scope="col">Active</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead><tbody>${shown.map(r => `<tr>
-      <td><b>${esc(r.name)}</b>${courseTag(r.course)}${r.inv && r.inv.promotedTo ? ` <span class="status cert">Manager</span>` : r.inv && mgr.me && mgr.me.admin ? ` <button class="linkbtn small" data-promote="${esc(r.inv.token)}" type="button">Make manager</button>` : ""}${r.inv && r.inv.phone ? `<div class="small"><a href="${telHref(r.inv.phone)}">${esc(r.inv.phone)}</a></div>` : ""}${r.next && !r.certified ? `<div class="small">Next: ${esc(r.next)}</div>` : ""}${r.invite || r.uid ? `<button class="linkbtn small" data-givecalls="${esc(r.invite ? "inv_" + r.invite : "uid_" + r.uid)}" data-gname="${esc(r.name)}" type="button">Calls and limits</button>` : ""}</td>
+      <td><b>${esc(r.name)}</b>${courseTag(r.course)}${r.inv && r.inv.promotedTo ? ` <span class="status cert">Manager</span>` : r.inv && mgr.me && mgr.me.admin ? ` <button class="linkbtn small" data-promote="${esc(r.inv.token)}" type="button">Make manager</button>` : ""}${r.inv && r.inv.phone ? `<div class="small"><a href="${telHref(r.inv.phone)}">${esc(r.inv.phone)}</a></div>` : ""}${r.next && !r.certified ? `<div class="small">Next: ${esc(r.next)}</div>` : ""}${r.invite || r.uid ? `<button class="linkbtn small" data-givecalls="${esc(r.invite ? "inv_" + r.invite : "uid_" + r.uid)}" data-gname="${esc(r.name)}" type="button">Calls and limits</button>` : ""}${r.others ? `<div class="small" style="color:var(--muted)">Also opened on ${r.others} other browser${r.others === 1 ? "" : "s"} or link${r.others === 1 ? "" : "s"}. Showing the one with the most progress.</div>` : ""}</td>
       <td>${r.inv ? esc(mName(r.inv.managerId)) : "–"}</td>
       <td><span class="minibar"><span style="width:${Math.round(r.lessons / r.lessonsTotal * 100)}%"></span></span>${r.lessons}/${r.lessonsTotal}</td>
       <td>${r.calls}</td><td><b>${r.calls ? r.avgScore : "–"}</b></td>
