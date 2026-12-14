@@ -4448,7 +4448,7 @@ async function startPracticeCall(fam) {
 async function startExamCall(format) {
   const pool = FAMILIES.filter(f => callOpen(f, format)); if (!pool.length) { render(); return; }
   const fam = pool[Math.floor(Math.random() * pool.length)];
-  const u = await allowStart(format === "zoom" ? "exam_zoom" : "exam_tele", { lead: fam.leadType, format }); if (!u) return;
+  const u = await allowStart(format === "zoom" ? "exam_zoom" : "exam_tele", { lead: fam.leadType, format, required: !examPassed(format) }); if (!u) return;
   startCall(fam, "exam", format);
   if (rp && u.useId) { rp.useId = u.useId; rp.creditKind = u.used; }
 }
@@ -4464,7 +4464,7 @@ function creditsBanner(page) {
   const chip = (n, label, out) => `<span class="${n ? "" : "out"}"><b>${n}</b> ${label}</span>`;
   const leads = Object.entries(c.free || {});
   return `<div class="card credits"><div class="row spread"><div><h2>${page === "exam" ? "Your exam tries" : "Your free practice"}</h2>
-    <p class="small">${page === "exam" ? `You get ${c.daily ? c.daily.exam_tele : 2} free phone and ${c.daily ? c.daily.exam_zoom : 2} free Zoom exam tries a day while your free exam time lasts. After that, a phone exam is ${c.calls.exam_tele} purchased call and a Zoom exam is ${c.calls.exam_zoom}.` : `Free practice calls reset every day, up to ${c.freePerLead} per lead type in all. Lesson role-plays, drills and exams have their own daily free tries. A call you leave in the first minute is given back.`}</p></div>
+    <p class="small">${page === "exam" ? `You get ${c.daily ? c.daily.exam_tele : 2} free phone and ${c.daily ? c.daily.exam_zoom : 2} free Zoom exam tries a day until you pass each exam, at no cost. After you pass, extra exam practice uses your free exam time, then purchased calls (a phone exam is ${c.calls.exam_tele}, a Zoom exam is ${c.calls.exam_zoom}).` : `Free practice calls reset every day, up to ${c.freePerLead} per lead type in all. Lesson role-plays, drills and exams have their own daily free tries. A call you leave in the first minute is given back.`}</p></div>
     <div class="credits-paid"><b>${c.paid || 0}</b><span>purchased call${c.paid === 1 ? "" : "s"}</span></div></div>
     <div class="credits-leads">${page === "exam" ? chip(t.exam_tele, "free phone exams today") + chip(t.exam_zoom, "free Zoom exams today") + (b.exam ? "" : `<span class="out">Free exam time used up</span>`)
       : chip(t.practice, "free calls today") + leads.map(([l, n]) => chip(n, "left · " + esc(l))).join("") + chip(t.roleplay, "role-plays today") + chip(t.drill, "drills today")}</div>

@@ -98,9 +98,10 @@ function summary(a) {
     price: C.callPriceCents, min: C.minCalls, payments: !!process.env.STRIPE_SECRET_KEY };
 }
 /* Decide how a start is paid for. Returns { mode, credits } or { error reason, need }. */
-function decide(a, kind, lead, format) {
+function decide(a, kind, lead, format, required) {
   const t = today(a), b = BUCKET[kind], spent = (a.spent || {})[b] || 0, cost = est(kind, format);
-  const dayOk = (t[kind] || 0) < daily(kind, a), budgetOk = spent + cost <= budget(b, a) + 1e-9;
+  // A certification exam the agent hasn't passed yet is never blocked by the budget, only by the daily limit (2 tries a day).
+  const dayOk = (t[kind] || 0) < daily(kind, a), budgetOk = (required && b === "exam") || spent + cost <= budget(b, a) + 1e-9;
   const leadOk = kind !== "practice" || ((a.used || {})[lead] || 0) < C.freePerLead;
   if (dayOk && budgetOk && leadOk) return { mode: "free", cost };
   const reason = !leadOk ? "lead" : !budgetOk ? "budget" : "daily";
@@ -233,7 +234,7 @@ export default async (req) => {
       // Access has run out: managers keep going; agents extend or join the monthly plan.
       const isMgr = !!(req.headers.get("authorization") && await authManager(req).catch(() => null));
       if (expired(a) && !isMgr) { await save(acct, a); return json({ error: "expired", kind, ...summary(a) }, 402); }
-      const d = decide(a, kind, lead, format);
+      const d = decide(a, kind, lead, format, !!b.required);
       if (d.error) return json({ error: "no_credits", reason: d.reason, need: d.need, kind, ...summary(a) }, 402);
       // Purchased calls are only spent after the agent says yes in the course.
       if (d.mode === "paid" && !b.allowPaid) return json({ error: "confirm_paid", reason: d.reason, need: d.credits, kind, ...summary(a) }, 402);
