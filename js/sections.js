@@ -359,7 +359,7 @@ Output ONLY JSON: {"score":0-100,"summary":"2 short sentences to the agent as 'y
       <div class="row" style="margin-top:14px"><button class="btn secondary" data-go="module" data-id="${id}" type="button">Back to the lesson</button>${rec.pass ? nextBtn(id) : ""}</div></div>`;
     return h + `</div>`;
   }
-  const famsFor = need => { const l = FAMILIES.filter(f => isManager() || moduleDone(need[f.id])); return l.length ? l : [FAMILIES.find(f => f.id === "brooks")]; };
+  const famsFor = need => { const l = FAMILIES.filter(f => isManager() || moduleDone(need[f.id]) || moduleDone({ c02: "q_ca", c03: "q_d_pre", c04: "q_d_globe", c05: "q_d_policy" }[need[f.id]])); return l.length ? l : [FAMILIES.find(f => f.id === "brooks")]; };
   const nextBtn = id => { const n = MODULES[MODULES.findIndex(m => m.id === id) + 1]; return n ? `<button class="btn" data-go="module" data-id="${n.id}" type="button">Next: ${esc(n.title)}</button>` : ""; };
 
   /* ---------- the eApp's Add Leads form on every call ---------- */

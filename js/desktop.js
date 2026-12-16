@@ -328,7 +328,7 @@
       if (M && M.live) { // a call that's part of a lesson never uses up the agent's free practice calls
         const gate = await allowStart("drill", { required: !moduleDone(M.id) }); if (P !== me) return; if (!gate) { P = null; return paint(); }
         liveOK = true; try { startCall(f, "practice", "dial"); } finally { liveOK = false; }
-        if (rp) { rp.useId = gate.useId; rp.creditKind = gate.used; rp.mis = { id: M.id, stage: M.stage }; rp.dialObjections = (rp.dialObjections || []).slice(0, M.stage === "call" ? 1 : 2); }
+        if (rp) { rp.useId = gate.useId; rp.creditKind = gate.used; rp.mis = { id: M.id, stage: M.stage }; rp.dialObjections = (rp.dialObjections || []).slice(0, M.stage === "first" ? 1 : 2); }
       } else await startPracticeCall(f);
     } catch (e) {}
     if (P !== me) return;
@@ -390,6 +390,7 @@
   }
   const DISPO = { "Appointment Set": "Appointment Booked" };
   function onCA(m) {
+    if (M && MIS[M.id] && MIS[M.id].ca) MIS[M.id].ca(m);
     const l = curLead(); if (m.act === "settings" && PAGES.settings) { if (U.br && !U.br.tabs.includes("settings")) U.br.tabs = U.br.tabs.concat("settings"); setTab("p:settings"); fire("pg:settings"); return; }
     if (m.act === "start") caStarted = l && l.id;
     if (m.act === "present") { setTimeout(() => { openCA(true, m.type); toast(`Presentation script is up for ${l ? l.name.split(" ")[0] : "your lead"}. ${l && !l.sent ? "Send the lead to eApp before you open it." : "Now open eApp."}`, "info"); }, 250); }
@@ -502,7 +503,7 @@
   function open(mission, part) {
     if (!room()) return confirmModal(small().t, small().p, "OK", () => {});
     on = true; document.body.classList.add("dk-open"); P = null; caStarted = "";
-    if (mission) begin(mission, part); else U.tab = "epic"; clearInterval(pollT); pollT = setInterval(poll, 300); paint();
+    if (mission) begin(mission, part); else if (PAGES.new) { U.br = { tabs: ["new"], bm: true }; U.tab = "p:new"; } else U.tab = "epic"; clearInterval(pollT); pollT = setInterval(poll, 300); paint();
   }
   function close(keepView) {
     if (BR.off) BR.off();
@@ -638,6 +639,6 @@
   const oR = render;
   render = function () { const r = oR.apply(this, arguments); addNav(); return r; };
   const oCO2 = callOpen; callOpen = function (f, fm) { return liveOK || oCO2(f, fm); };
-  window.__DESK = { int: { MIS, PAGES, BR, U: () => U, M: () => M, P: () => P, D: () => D, toast, paint, fire, miss, setTab, openCA, close, el, set, keep, agent, nowT, finish }, open, close, state: () => ({ U, D, M, P, on }), leads, L, ACT, go, G, flow, checkE };
+  window.__DESK = { int: { MIS, PAGES, BR, U: () => U, M: () => M, P: () => P, D: () => D, toast, paint, fire, miss, setTab, openCA, close, el, set, keep, agent, nowT, finish, paintCoach: () => paintCoach() }, open, close, state: () => ({ U, D, M, P, on }), leads, L, ACT, go, G, flow, checkE };
   render();
 })();

@@ -29,9 +29,14 @@
 
   const copy = t => { try { navigator.clipboard.writeText(t).catch(() => {}); } catch (e) {} };
   // The gear in Call Assist opens its settings as a tab on the practice computer.
-  BR.bar = () => `<div class="ad">Call Assist settings</div>`;
+  BR.bar = pg => `<div class="ad">${pg === "settings" ? "Call Assist settings" : pg === "login" ? EPIC_URL : "Search or type a web address"}</div>`;
+  // Every practice starts in Chrome on a new tab, like a real morning: click the Epic bookmark and Epic opens.
+  PAGES.new = { t: "New Tab", html: () => `<div class="pg" style="padding-top:90px;justify-items:center;text-align:center"><h2>You're in Chrome</h2><p>Click <b>Epic</b> on your bookmarks bar, at the top left.</p></div>` };
+  PAGES.login = { t: "Epic sign-in", html: () => `<div class="pg"><h2>Epic sign-in, practice copy</h2><p>On the real page, you put in your Globe Life username and password here. Don't type them in SaleLabs.</p><button type="button" class="pb" data-d="signin">Sign in to practice Epic</button></div>` };
+  const openEpic = () => { U().br = null; I.setTab("epic"); };
   PAGES.settings = { t: "Call Assist settings", html: () => { const n = U().caName == null ? (U().br ? "" : (ls("s:settings") || {}).agentName || store.name || "") : U().caName; return `<div class="pg"><h2>Call Assist settings</h2><label>Your name (fills in your name in the scripts)<input type="text" id="dkCaName" value="${esc(n)}" placeholder="First name"></label><label>CE3 link<input type="text" value="" placeholder="Leave this blank" disabled></label><button type="button" class="pb" data-d="caset">Save settings</button></div>`; } };
   Object.assign(DK.ACT, {
+    bmgo() { if (M() && M().stage === "first") { U().br.tabs = ["login"]; return I.setTab("p:login"); } openEpic(); }, signin: openEpic,
     caset() { const n = (($id("dkCaName") || {}).value || "").trim(); if (!n) { if (M()) I.miss(["Type your name first."]); return I.toast("Type your name first.", "err"); } U().caName = n; ls("s:settings", { agentName: n.split(" ")[0], ce3Url: "ce3" }); if (U().br) U().br.set = true; I.toast("Settings saved."); I.fire("caset"); if (!U().br) I.setTab("epic"); }
   });
 
@@ -162,38 +167,60 @@
   const LT = { brooks: "ADP Referral", johnson: "Pre-Submit", whitaker: "Globe Lapsed", delgado: "Policy Owner", boone: "Pre-Submit" };
   const WHO = { brooks: "Danielle", johnson: "Tasha", whitaker: "Earl", delgado: "Ray", boone: "Travis" };
   const LIVE = {
+    q_ca: { stage: "first", fams: ["brooks"], t: "Your First Live Call", after: "" },
     q_d_adp: { stage: "call", fams: ["brooks"], t: "Live Call: ADP Referral", after: "c06" }, q_d_pre: { stage: "call", fams: ["johnson"], t: "Live Call: Pre-Submit", after: "c03" },
     q_d_globe: { stage: "call", fams: ["whitaker"], t: "Live Call: Globe Lapsed", after: "c04" }, q_d_policy: { stage: "call", fams: ["delgado"], t: "Live Call: Policy Owner", after: "c05" },
     q_appt: { stage: "appt", fams: ["johnson", "boone"], t: "Live Calls: Set the Appointment", after: "c07" }, q_now: { stage: "now", fams: ["brooks", "whitaker"], t: "Live Calls: Start the Presentation Now", after: "q_appt" }
   };
+  // What each client pushes back with, and the button in Rebuttals that answers it.
+  const OBJ = { brooks: [/free/i, /insurance/i], johnson: [/quotes/i, /talk right now/i], whitaker: [/debt collector/i, /canceled/i], delgado: [/verify/i, /busy/i], boone: [/don't know what/i, /taken care of/i] };
+  const passOf = c => c.stage === "first" ? 60 : PASS;
   const PASS = 70;
   const age = f => { const k = (EAPP_KEY[f.id] || { people: [] }).people[0] || {}; return k; };
   const RULE = {
-    call: f => `- THIS IS ONE OF THE AGENT'S FIRST CALLS EVER. Be a believable but easygoing person. Raise only the one objection above, once. If they answer it reasonably, go along with the script. If they get stuck, give them a second and stay friendly. End by booking a specific time or agreeing to start now, whichever fits your situation, once they ask.`,
+    first: f => `- THIS IS THE AGENT'S FIRST CALL EVER. Be a believable, friendly person and keep your answers short. Answer their questions plainly: it's just you and your daughter Aubree at home, and she's six. Once they say the policy is no cost, raise the one objection above, once. If their answer is reasonable, accept it and go along. If they go quiet, they're finding their place on the screen, so be patient. Then say you're about to head out, and agree to a specific time once they offer one.`,
+    call: f => `- THIS IS ONE OF THE AGENT'S FIRST CALLS. Be a believable person who isn't rude. Raise each objection above once, at a natural moment, one at a time. If they answer it reasonably, go along with the script. If they get stuck, give them a second. End by booking a specific time or agreeing to start now, whichever fits your situation, once they ask.`,
     appt: f => `- THIS PRACTICE IS ABOUT BOOKING. You can't go through it right now no matter what they offer, so never set decision=now. Agree to a time only after they offer specific times. If they book without asking for your email or whether you'll really be available, mention at the end that your evenings get busy.`,
     now: f => { const k = age(f); return `- THIS PRACTICE IS ABOUT STARTING RIGHT NOW. You're home and free. Once the agent handles your objections and asks to start now, agree and set decision=now. Keep decision=now for the rest of the call.
 - After you agree, STAY ON THE LINE. The agent needs a minute or two to pull you up on their computer. Wait like a normal person: short, friendly answers, and no new objections. Say nothing if they're just reading something to themselves.
 - They'll verify your information. Answer only what they ask: your full name is ${k.first} ${k.last}, your date of birth is ${k.dob}. If they read you the company introduction, just listen and respond briefly.`; }
   };
   const oFP = familyPrompt;
-  familyPrompt = function (kind) { const t = oFP(kind); return rp && rp.mis ? t.replace(/(- OUTCOME RULES:[^\n]*\n)/, (m, a) => a + RULE[rp.mis.stage](rp.fam) + "\n") : t; };
+  familyPrompt = function (kind) { const t = oFP(kind); tapSample(); return rp && rp.mis ? t.replace(/(- OUTCOME RULES:[^\n]*\n)/, (m, a) => a + RULE[rp.mis.stage](rp.fam) + "\n- When your reply raises objection 1 from your list, and decision is still none, put note=OBJ1 on the #STATE line. For objection 2, note=OBJ2. Never say this out loud.\n") : t; };
+  // The client's reply carries a hidden tag when it's an objection, so the bar at the top can point the agent to Rebuttals.
+  function tapSample() {
+    if (!sampleFn || sampleFn.tapped) return; const o = sampleFn;
+    sampleFn = Object.assign(async function () { const r = await o.apply(this, arguments); try { const m = /#STATE[^\n]*note=\s*OBJ([12])/.exec(r.text || ""); if (m) pushback(+m[1] - 1); } catch (e) {} return r; }, o, { tapped: true });
+  }
+  function pushback(n) {
+    const m = M(); if (!m || !m.live || !rp || !rp.mis) return; const re = (OBJ[m.live] || [])[n]; if (!re) return;
+    (m.raised = m.raised || {})[n] = 1; m.now = n; const s = sc(), t = s && (s.rebs.find(r => re.test(r[0])) || [])[0], who = WHO[m.live];
+    m.flash = [m.stage === "first" && t ? `${who} pushed back. Open Rebuttals in Call Assist, tap “${t}” and read it out loud.` : `${who} pushed back. Open Rebuttals and find the answer.`]; I.paintCoach();
+    if (m.stage === "first") { const w = win(); if (w) w.highlight("[data-action='tab:reb']"); }
+  }
+  const sc = () => { try { const f = document.getElementById("caFrame").contentWindow, k = { brooks: "adpNew", johnson: "preNew", whitaker: "globe", delgado: "policy", boone: "preNew" }[M().live]; return f.CA_DATA.SCRIPTS[k]; } catch (e) { return null; } };
+  function onCall(d) {
+    const m = M(); if (!m || m.now == null) return; const re = OBJ[m.live][m.now];
+    if (d.act === "tab:reb" && m.stage === "first") setTimeout(() => { try { const f = document.getElementById("caFrame").contentDocument, b = [...f.querySelectorAll("[data-action^='reb:']")].find(x => re.test(x.textContent)); if (b) win().highlight(`[data-action='${b.dataset.action}']`); } catch (e) {} }, 120);
+    if (/^reb:/.test(d.act)) { if (re.test(d.text || "")) { (m.used = m.used || {})[m.now] = 1; m.now = null; m.flash = ["That's the one. Read it out loud, then go back to Script and keep going."]; const w = win(); if (w) w.highlight(null); } else m.flash = ["That's a different one. Find the one that matches what they said."]; I.paintCoach(); }
+  }
   const oDG = dialGradePrompt;
   dialGradePrompt = function () {
     const t = oDG(); if (!rp || !rp.mis) return t;
-    const n = { call: "This is one of the agent's first live calls. They read from a script on screen, which is expected. Only one objection was raised, so score Phone rebuttals on that one.", appt: "The goal was to book a specific day and time. Starting now wasn't possible, so don't mark them down for booking.", now: "The goal was to start the presentation on this call. After the lead agreed, the agent kept them on the line, verified their information and began the company introduction. Score the close on getting them to start now and keeping them engaged. Don't expect booking steps, and don't grade the company introduction." }[rp.mis.stage];
+    const n = { first: "This is the agent's very first call. They read from a script on screen, which is expected. Be encouraging. Only one objection was raised, so score Phone rebuttals on that one. Pauses are fine.", call: "This is one of the agent's first live calls. They read from a script on screen, which is expected.", appt: "The goal was to book a specific day and time. Starting now wasn't possible, so don't mark them down for booking.", now: "The goal was to start the presentation on this call. After the lead agreed, the agent kept them on the line, verified their information and began the company introduction. Score the close on getting them to start now and keeping them engaged. Don't expect booking steps, and don't grade the company introduction." }[rp.mis.stage];
     return t.replace("\nTRANSCRIPT:\n", `\nABOUT THIS PRACTICE: ${n}\n\nTRANSCRIPT:\n`);
   };
 
   Object.entries(LIVE).forEach(([id, c]) => {
     MIS[id] = {
-      begin(m, fam) { const D = I.D(); delete D.ch[fam]; I.keep(); m.live = fam; m.stage = c.stage; m.missed = 0; },
+      begin(m, fam) { const D = I.D(); delete D.ch[fam]; I.keep(); m.live = fam; m.stage = c.stage; U().br = { tabs: ["new"], bm: true }; U().tab = "p:new"; tapSample(); }, ca: onCall,
       goals(fam) {
         const n = L(fam).name, f1 = WHO[fam], now = c.stage === "now", live = () => I.P() && I.P().live && rp && !rp.ended;
-        return pull.concat([
+        return [{ p: "You're in Chrome. Open Epic: click it on your bookmarks bar.", ok: () => !U().br || U().tab === "p:login", h: "[data-d=bmgo]" }].concat(c.stage === "first" ? [{ p: "Sign in.", ok: () => !U().br, h: "[data-d=signin]" }] : [], pull, [
           { p: "Open Call Assist.", ok: () => CA.page === "panel", h: ".dk-url [data-d=ca]" },
-          { p: `Find ${n} in the list and click the row. This is ${/^[AEIOU]/.test(LT[fam]) ? "an" : "a"} ${LT[fam]} lead.`, ok: () => U().sel === fam, h: `tr[data-d='row:${fam}']` },
+          { p: `Find ${n} in the list and click that line. It loads in Call Assist. This is ${/^[AEIOU]/.test(LT[fam]) ? "an" : "a"} ${LT[fam]} lead.`, ok: () => U().sel === fam, h: `tr[data-d='row:${fam}']` },
           { p: "In Call Assist, check that it picked the right script. Then press Start call & load script.", ca: d => d.act === "start", h: "ca:[data-action=start]" },
-          { p: `Dial: click ${n.split(" ")[0]}'s phone number.`, ev: "live", h: `tr[data-d='row:${fam}'] .ep-ph` }
+          { p: `Now call: click the phone number on ${n.split(" ")[0]}'s line. It rings, and a real AI client picks up.`, ev: "live", h: `tr[data-d='row:${fam}'] .ep-ph` }
         ], now ? [
           { p: `You're live. Read what Call Assist shows, tap ${f1}'s answers, and get ${f1} to start right now.`, ok: () => rp && rp.decision === "now", h: "ca:.choices" },
           { p: `${f1} said yes. Stay on the phone. Open ${n.split(" ")[0]}'s record, go to Details, and press Send Lead to eApp.`, ok: () => !!L(fam).sent, h: `[data-d='send:${fam}'], [data-d='sub:${fam}:details'], [data-d='rec:${fam}'].lk` },
@@ -209,19 +236,20 @@
       score(m) {
         const a = view.attempt || {}, e = U().e, set = L(m.part).status, why = [];
         const started = e.lead === m.part && !["home", "leads", "entry"].includes(e.scr);
-        if ((a.total || 0) < PASS) why.push(`You need ${PASS} or better.`);
+        if ((a.total || 0) < passOf(c)) why.push(`You need ${passOf(c)} or better.`);
+        if (c.stage === "first" && m.raised && !m.used) why.push(`${WHO[m.part]} pushed back, and you didn't use Rebuttals. That's where your answer is.`);
         if ((a.critical || []).length) why.push(a.critical[0]);
         if (c.stage === "appt" && a.decision !== "booked") why.push("This one needs a booked day and time.");
-        if (c.stage === "appt" && a.decision === "booked" && set !== "Appointment Booked") why.push("You booked it, but didn't log it as Appointment Set.");
+        if (/first|appt/.test(c.stage) && a.decision === "booked" && set !== "Appointment Booked") why.push("You booked it, but didn't log it as Appointment Set.");
         if (c.stage === "now" && a.decision !== "now") why.push("This one needs them to start right now.");
         if (c.stage === "now" && a.decision === "now" && !started) why.push("They said yes, but you didn't get them into eApp before you hung up.");
-        if (c.stage === "call" && a.decision === "hung_up") why.push("They hung up on you.");
+        if (/first|call/.test(c.stage) && a.decision === "hung_up") why.push("They hung up on you.");
         const pass = !why.length; a.pass = pass; save();
-        return { score: a.total || 0, pass, why, moments: (a.moments || []).slice(0, 2), ok: c.fams };
+        return { score: a.total || 0, pass, why, reb: m.raised ? [Object.keys(m.used || {}).length, Object.keys(m.raised).length] : null, moments: (a.moments || []).slice(0, 2), ok: c.fams };
       },
       done(r) {
         const next = c.fams.find(f => !((store.zoomSim[id] || {}).ok || {})[f]), n = MODULES[MODULES.findIndex(m => m.id === id) + 1];
-        return `<div class="dk-done"><div role="dialog" aria-label="Your score"><h2>${r.pass ? "Passed" : "Not yet"}: ${r.score}</h2>${r.x.why.length ? `<ul>${r.x.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : `<p>You ran the whole thing yourself, from the lead list to ${c.stage === "now" ? "the first slide" : "the logged call"}.</p>`}${r.x.moments.map(m => `<p><b>Next time, say:</b> ${esc(m.better)}</p>`).join("")}<div class="row">${!r.pass ? `<button type="button" data-d="mdone:call-${r.part}">Call ${WHO[r.part]} again</button>` : next ? `<button type="button" data-d="mdone:call-${next}">Next: call ${WHO[next]}</button>` : n ? `<button type="button" data-d="mdone:next">Next: ${esc(n.title)}</button>` : ""}<button type="button" class="s" data-d="mdone:feedback">See all my feedback</button><button type="button" class="s" data-d="mdone:lesson">Back to the lesson</button></div></div></div>`;
+        return `<div class="dk-done"><div role="dialog" aria-label="Your score"><h2>${r.pass ? "Passed" : "Not yet"}: ${r.score}</h2>${r.x.why.length ? `<ul>${r.x.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : `<p>You ran the whole thing yourself, from the lead list to ${c.stage === "now" ? "the first slide" : "the logged call"}.</p>`}${r.x.reb ? `<p>Rebuttals used: ${r.x.reb[0]} of ${r.x.reb[1]}.</p>` : ""}${r.x.moments.map(m => `<p><b>Next time, say:</b> ${esc(m.better)}</p>`).join("")}<div class="row">${!r.pass ? `<button type="button" data-d="mdone:call-${r.part}">Call ${WHO[r.part]} again</button>` : next ? `<button type="button" data-d="mdone:call-${next}">Next: call ${WHO[next]}</button>` : n ? `<button type="button" data-d="mdone:next">Next: ${esc(n.title)}</button>` : ""}<button type="button" class="s" data-d="mdone:feedback">See all my feedback</button><button type="button" class="s" data-d="mdone:lesson">Back to the lesson</button></div></div></div>`;
       },
       after(a, r) {
         const n = MODULES[MODULES.findIndex(m => m.id === id) + 1];
@@ -235,8 +263,10 @@
   /* =========================================================  LESSON PAGES  ========================================================= */
   const STEPS_LI = { list: ["Pull up your leads in Epic.", "Open Call Assist and click the lead.", "Press <b>Start call & load script</b>, then dial.", "Read what it shows you. Tap the client's answer to get your next line.", "If they push back, open <b>Rebuttals</b>."] };
   const call = (id, sum, tip) => ({ title: LIVE[id].t, minutes: 10, summary: sum, quiz: [], blocks: [{ h: "You'll do the whole thing" }, STEPS_LI, { h: "When it's over" }, { p: "Hang up, pick how the call ended, and press <b>Save & log call</b>. Then you get your score." }, { tip }] });
+  const more = (id, t) => ({ p: `Want to read up first? <button type="button" class="btn small secondary" data-go="module" data-id="${id}">${t}</button>` });
   const TXT = {
-    q_d_adp: call("q_d_adp", "Danielle is an ADP Referral. Her coworker Keisha gifted her a no-cost policy and she never claimed it. Call her.", "Danielle will push back once. Her answer is in Rebuttals."),
+    q_ca: { title: LIVE.q_ca.t, minutes: 10, quiz: [], summary: "You'll call Danielle from Epic, and an AI client answers and talks back. You don't have to know anything yet. Call Assist shows you what to say.", blocks: [{ h: "What you'll do" }, { list: ["Open Epic from your bookmarks and pull up your leads.", "Open Call Assist and click Danielle's line.", "Press <b>Start call & load script</b>, then click her phone number.", "Read what Call Assist shows you. Tap her answer to get your next line.", "When she pushes back, open <b>Rebuttals</b> and read the answer.", "Book a time, hang up, and log the call."] }, { tip: "The bar at the top of the screen tells you each step. If you get stuck, press <b>Show me</b>." }] },
+    q_d_adp: call("q_d_adp", "Call Danielle again. Her coworker Keisha gifted her a no-cost policy and she never claimed it. She's tougher this time.", "Danielle pushes back twice this time, and the bar won't tell you which rebuttal to use."),
     q_d_pre: call("q_d_pre", "Tasha started an application online and didn't finish. Call her.", "Free benefits first. Quotes come after."),
     q_d_globe: call("q_d_globe", "Earl used to have a Globe Life policy and let it go. Call him.", "He may think you're a bill collector. Tell him right away that you're not."),
     q_d_policy: call("q_d_policy", "The Delgados already have a policy and haven't had a review in two years. Ray answers. Call him.", "He already knows the company. Keep it short and confident."),
@@ -245,19 +275,26 @@
   };
   Object.keys(TXT).forEach(id => { TXT[id].id = id; ZOOM_LESSON[id] = ["live"]; });
   const idx = id => MODULES.findIndex(m => m.id === id), put = (id, i) => MODULES.splice(i, 0, Object.assign({ section: (MODULES[Math.min(i, MODULES.length - 1)] || {}).section || "" }, TXT[id]));
-  Object.keys(LIVE).forEach(id => { const a = idx(LIVE[id].after); if (a >= 0) { put(id, a + 1); MODULES[a + 1].section = MODULES[a].section; } });
+  Object.entries({ q_ca: ["c02", "ADP Referral calls"], q_d_adp: ["c06", "ADP phone rebuttals"], q_d_pre: ["c03", "Pre-Submit calls"], q_d_globe: ["c04", "Globe Lapsed calls"], q_d_policy: ["c05", "Policy Owner calls"], q_appt: ["c07", "Start now or book it"] }).forEach(([id, [m, t]]) => { if (idx(m) >= 0) TXT[id].blocks.push(more(m, t)); });
+  if (idx("q_ca") >= 0) { delete MODULES[idx("q_ca")].drills; Object.assign(MODULES[idx("q_ca")], TXT.q_ca); }
+  Object.keys(LIVE).forEach(id => { if (!LIVE[id].after) return; const a = idx(LIVE[id].after); if (a >= 0) { put(id, a + 1); MODULES[a + 1].section = MODULES[a].section; } });
   // Quick Start order: set up, call every lead type, book, start now, then the presentation.
   if (QS) {
-    const PLAN = [["Day 1 · Your First Call", "q_ca c02 c06 q_d_adp"], ["Day 2 · Call Every Lead Type", "c03 q_d_pre c04 q_d_globe c05 q_d_policy"], ["Day 3 · Book It or Start Now", "c07 q_appt q_now"], ["Day 4 · Open the Presentation", "s02z q_join s02 s02t s04 q_form s05 q_eapp"]];
+    const PLAN = [["Day 1 · Your First Calls", "q_ca q_d_adp"], ["Day 2 · Call Every Lead Type", "q_d_pre q_d_globe q_d_policy"], ["Day 3 · Book It or Start Now", "q_appt q_now"], ["Day 4 · Open the Presentation", "s02z q_join s02 s02t s04 q_form s05 q_eapp"]];
     const take = []; PLAN.forEach(([sec, ids]) => ids.split(" ").forEach(id => { const i = idx(id); if (i < 0) return; const m = MODULES.splice(i, 1)[0]; m.section = sec; take.push(m); }));
     MODULES.unshift(...take);
+    // The reading lessons about phone calls are still there, but the live calls are the training.
+    "c02 c06 c03 c04 c05 c07".split(" ").forEach(id => { const i = idx(id); if (i < 0) return; const m = MODULES.splice(i, 1)[0]; m.optional = true; m.section = "Extra Help · Phone Calls"; MODULES.push(m); });
+    // A lead type's extra practice calls open once its live call is passed (or its old lesson was).
+    const CL = { "ADP Referral": ["q_ca", "c02"], "Pre-Submit": ["q_d_pre", "c03"], "Globe Lapsed": ["q_d_globe", "c04"], "Policy Owner": ["q_d_policy", "c05"] }, oCN = callNeeds;
+    callNeeds = function (fam, format) { const l = CL[fam.leadType]; if (!l) return oCN(fam, format); const r = oCN(fam, format).filter(x => x !== "c01" && x !== l[1]); return l.some(moduleDone) ? r : [l[0]].concat(r); };
     MODULES.forEach(m => { if (/^Day 4 · The Presentation/.test(m.section)) m.section = "Day 5 · The Presentation and Close"; if (/^Day 5 · The Close/.test(m.section)) m.section = "Day 5 · The Presentation and Close"; });
   }
 
   const oMV = moduleView;
   moduleView = function (id) {
     let h = oMV(id); if (!TXT[id]) return h;
-    h = h.replace(/Zoom practice(?=\s*(<span|<\/h3>))/g, "Live calls from Epic").replace(/Run a practice (Zoom )?meeting:.*?<\/p>/, "Epic, Call Assist, and a client who answers back." + "</p>").replace(/Start Zoom practice/g, "Start");
+    h = h.replace(/(Zoom|EPIC) practice(?=\s*(<span|<\/h3>))/g, "Live calls from Epic").replace(/Run a practice (Zoom )?meeting:.*?<\/p>/, "Epic, Call Assist, and a client who answers back." + "</p>").replace(/Start Zoom practice/g, "Start");
     return h;
   };
   const small = () => K.room() ? "" : `<div class="warn"><b>Make this window wider</b>Epic and Call Assist sit side by side, so they need more room. On a phone or tablet, open your SaleLabs link on a computer.</div>`;
@@ -267,7 +304,7 @@
     const m = MODULES.find(x => x.id === id), b = (store.zoomSim || {})[id], n = MODULES[MODULES.indexOf(m) + 1], c = LIVE[id], dis = K.room() ? "" : "disabled";
     const tail = `<div class="row"><button class="btn secondary" data-go="module" data-id="${id}" type="button">Back to the lesson</button>${b && b.pass && n ? `<button class="btn secondary" data-go="module" data-id="${n.id}" type="button">Next: ${esc(n.title)}</button>` : ""}</div>`;
     const head = `<div class="page"><div class="eyebrow">Practice computer</div><h1>${esc(m.title)}</h1><p class="lead">${m.summary}</p>${small()}`;
-    return head + `<div class="card"><p>Use a headset if you have one, and talk like it's a real call. If your mic isn't working, you can type instead. Pass with ${PASS} or better${c.fams.length > 1 ? ` on both calls` : ""}.</p>${c.fams.map(f => `<div class="mi-fam"><div><b>${esc(L(f).name)}</b><br><span class="small">${LT[f]} lead</span></div><div class="row">${b && b.ok && b.ok[f] ? `<span class="pill pass">Passed</span>` : ""}<button class="btn" data-mis="${id}" data-part="${f}" type="button" ${dis}>Call ${WHO[f]}</button></div></div>`).join("")}${tail}</div></div>`;
+    return head + `<div class="card"><p>Use a headset if you have one, and talk like it's a real call. If your mic isn't working, you can type instead. Pass with ${passOf(c)} or better${c.fams.length > 1 ? ` on both calls` : ""}.</p>${c.fams.map(f => `<div class="mi-fam"><div><b>${esc(L(f).name)}</b><br><span class="small">${LT[f]} lead</span></div><div class="row">${b && b.ok && b.ok[f] ? `<span class="pill pass">Passed</span>` : ""}<button class="btn" data-mis="${id}" data-part="${f}" type="button" ${dis}>Call ${WHO[f]}</button></div></div>`).join("")}${tail}</div></div>`;
   };
   bindZoomSim = function () { if (!TXT[view.id]) return oB(); document.querySelectorAll("[data-mis]").forEach(b => b.onclick = () => DK.open(b.dataset.mis, b.dataset.part)); };
 
