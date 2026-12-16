@@ -435,6 +435,7 @@
     [/Your presentation tool has a <b>client screen<\/b>.*?the client screen follows\./, "<b>eApp</b> is what the client sees: the slides and the e-App. <b>Call Assist</b> is what you read: your script, notes and rebuttals. On Zoom, share the <i>eApp window</i> and keep Call Assist beside it. Each time you move to a new slide in eApp, press Next in Call Assist too."],
     [/If you share your whole screen or the tool's window, the client sees your script, your notes about them, and the rebuttals\. Always share the client screen window\./, "If you share your whole screen or Call Assist, the client sees your script, your notes about them, and the rebuttals. Always share the eApp window."],
     [/share your eApp instead\. The client screen shows a plain Globe Life screen during those steps\./, "share the eApp so they see their own numbers."],
+    [/^How many claims are fulfilled every year, per the slide\?$/, "How many claims are fulfilled every year, per the script?"],
     [/^The client screen window$/, "The eApp window"],
     [/^The client screen$/, "The eApp slides"],
     [/^Your eApp$/, "The eApp"],

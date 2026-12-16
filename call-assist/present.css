@@ -86,3 +86,11 @@ button { font-family: inherit; cursor: pointer; }
 .p-eapp { margin: 0 0 10px !important; font-size: 12.5px; line-height: 1.45 !important; padding: 6px 10px; background: #EEF1F5; border-radius: 8px; color: #24324A; }
 .p-tabs .p-objbtn { border-color: #C2571A; color: #8A3B12; } .p-tabs .p-objbtn.on { background: #8A3B12; border-color: #8A3B12; color: #FFF; }
 .p-drawer { max-height: 52%; }
+
+/* the slide the client should see on Zoom */
+.p-slide { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 8px; border: 1px solid #D9DDE3; border-radius: 10px; background: #F6F7F9; }
+.p-slide button { flex: none; width: 168px; padding: 0; border: 0; background: none; display: grid; gap: 5px; line-height: 0; cursor: zoom-in; }
+.p-slide img { width: 100%; height: auto; aspect-ratio: 1334 / 543; border-radius: 5px; border: 1px solid #C3CAD3; background: #00507F; }
+.p-main .p-slide p { margin: 0; font-size: 13px; line-height: 1.35; color: #3A4452; }
+.p-slide b { display: block; color: #0F1B2D; } .p-slide span { display: block; margin-top: 2px; font-size: 12px; }
+.p-slide.big { flex-direction: column; align-items: stretch; } .p-slide.big button { width: 100%; cursor: zoom-out; }

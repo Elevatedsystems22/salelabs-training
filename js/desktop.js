@@ -156,14 +156,14 @@
   const age = d => { const m = String(d).match(/(\d{1,2})\D(\d{1,2})\D(\d{4})/); if (!m) return 0; return Math.floor((Date.now() - new Date(+m[3], +m[1] - 1, +m[2])) / 31557600000); };
   const money = k => +dig(String(V(k)).split(".")[0]) || 0;
   const HQ = ["Any form of Cancer?", "Covered under State Medicaid or Medicare?", "High blood pressure in excess of 150/100 or high cholesterol levels over 250?", "Diabetes?", "Any cardiovascular disease, heart attack, bypass surgery or heart related conditions?", "Currently taking any prescriptions or have any medical conditions?", "Any arrests or DUIs?"], MQ = ["Terminal Illness?", "Lou Gehrig's Disease or Amyotrophic Lateral Sclerosis (ALS)?", "Alzheimer's or Senile Dementia?", "Exclude Applicant?", "ALX (Modified Life)"];
-  const SL = { company: ["1Ync7mS", 3, 1], mtb: ["mtb2026", 4, 2], sports: ["sports2026", 5, 3], adp: ["ad2026", 6, 4], thanks: ["vb8IWWD", 8, 6], types: ["VRyZV9z", 9, 7], hill: ["kfqHNqL", 10, 8], fe1: ["zH21odE", 13, 11], fe2: ["lFkhsjG", 14, 12], hs1: ["gGkFgwe", 18, 18], ip1: ["vHzprjc", 16, 14], mp1: ["WmP1yNu", 17, 16] };
-  const DECK = [["company", "mtb", "sports", "adp"], ["thanks"], ["types", "hill"], ["fe1", "fe2"], ["hs1"], ["ip1"], ["mp1"]];
+  const SL = { company: ["1Ync7mS", 3, 1], mtb: ["mtb2026", 4, 2], sports: ["sports2026", 5, 3], adp: ["ad2026", 6, 4], thanks: ["vb8IWWD", 8, 6], types: ["VRyZV9z", 9, 7], hill: ["kfqHNqL", 10, 8], fe1: ["zH21odE", 13, 11], fe2: ["lFkhsjG", 14, 12], hs1: ["hs2026a", 18, 18], hs2: ["hs2026b", 18, 18], ip1: ["vHzprjc", 16, 14], mp1: ["WmP1yNu", 17, 16] };
+  const DECK = [["company", "mtb", "sports", "adp"], ["thanks"], ["types", "hill"], ["fe1", "fe2"], ["hs1", "hs2"], ["ip1"], ["mp1"]];
   const STEPNO = { entry: [2, 0], refs: [7, 5], s1: [11, 9], s2: [11, 9], s3: [11, 9], s4: [12, 10], s5: [12, 10], feR: [15, 13], ipR: [16, 15], mpR: [17, 17], hsR: [18, 19], offer: [19, 20] };
   const stepOf = s => SL[s] ? [SL[s][1], SL[s][2]] : STEPNO[s] || null;
   // The order the real eApp goes in. Head Start, Income and Mortgage only show when the survey calls for them.
   function flow() {
     const own = V("own") === "Own" && V("mi_") !== "Yes";
-    return ["entry", "company", "mtb", "sports", "adp", "refs", "gift", "thanks", "types", "hill", "s1", "s2", "s3", "s4", "s5", "feI", "fe1", "fe2", "feR"].concat(kidsIn().length ? ["hsI", "hs1", "hsR"] : [], ["ipI", "ip1", "ipR"], own ? ["mpI", "mp1", "mpR"] : [], ["offer", "pay", "fin"]);
+    return ["entry", "company", "mtb", "sports", "adp", "refs", "gift", "thanks", "types", "hill", "s1", "s2", "s3", "s4", "s5", "feI", "fe1", "fe2", "feR"].concat(kidsIn().length ? ["hsI", "hs1", "hs2", "hsR"] : [], ["ipI", "ip1", "ipR"], own ? ["mpI", "mp1", "mpR"] : [], ["offer", "pay", "fin"]);
   }
   const INTRO = { feI: "Final Expense", hsI: "Head Start", ipI: "Income Protection", mpI: "Mortgage Protection" };
   const rnd = n => Math.ceil(n / 1000) * 1000;

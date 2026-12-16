@@ -76,6 +76,12 @@
         return esc(p);
       }).join("");
     }
+    // Zoom only: a small copy of the slide the client should be looking at. Tap it to make it bigger.
+    function slideHtml(step) {
+      if (st.format !== "zoom" || !step.slides) return "";
+      const src = (n) => chrome.runtime.getURL("slides/" + n + ".jpg"), many = step.slides.length > 1;
+      return "<div class=\"p-slide" + (st.big ? " big" : "") + "\"><button type=\"button\" data-p=\"slide\" aria-label=\"" + (st.big ? "Make the slide smaller" : "Make the slide bigger") + "\">" + step.slides.map((n) => "<img src=\"" + esc(src(n)) + "\" alt=\"" + esc(step.title) + " slide\">").join("") + "</button><p><b>Share " + (many ? "these slides" : "this slide") + " in eApp</b>" + (st.big ? "" : "<span>Check that your client sees " + (many ? "them" : "it") + ". Tap to enlarge.</span>") + "</p></div>";
+    }
     const fsStyle = () => " style=\"font-size:" + st.fs + "px\"";
 
     function blocksHtml(blocks) {
@@ -132,7 +138,7 @@
         "</header>" +
         "<div class=\"p-jump\"><label class=\"sr\" for=\"p-jump\">Go to section</label><select id=\"p-jump\" data-jump=\"1\">" + opts + "</select><span class=\"p-count\">" + (st.step + 1) + "/" + steps.length + "</span></div>" +
         "<div class=\"p-progress\"><div style=\"width:" + Math.round(((st.step + 1) / steps.length) * 100) + "%\"></div></div>" +
-        "<main class=\"p-main\"><div class=\"p-sec\">" + esc(step.section) + "</div><h2>" + esc(body.title) + "</h2>" + (step.eapp ? "<p class=\"p-eapp\"><b>eApp screen:</b> " + esc(step.eapp) + "</p>" : "") + body.html + "</main>" +
+        "<main class=\"p-main\"><div class=\"p-sec\">" + esc(step.section) + "</div><h2>" + esc(body.title) + "</h2>" + (step.eapp ? "<p class=\"p-eapp\"><b>eApp screen:</b> " + esc(step.eapp) + "</p>" : "") + slideHtml(step) + body.html + "</main>" +
         (st.drawer === "tips" ? "<div class=\"p-drawer\"><b>" + esc(step.section) + " tips</b>" + tips.map((t) => "<div class=\"p-tip\"><span>" + esc(t[0]) + "</span>" + esc(t[1]) + "</div>").join("") + "</div>" : "") +
         (st.drawer === "obj" ? "<div class=\"p-drawer\"><b>What did they say?</b><div class=\"p-reb-btns\">" + closing.map((r, i) => "<button type=\"button\" data-p=\"obj:" + i + "\" class=\"" + (st.obj === i ? "on" : "") + "\">" + esc(r.label) + "</button>").join("") + "</div>" + (st.obj != null ? "<div class=\"p-reb\">" + closing[st.obj].paras.map((x) => "<p" + fsStyle() + ">" + fill(x) + "</p>").join("") + "</div>" : "") + "</div>" : "") +
         (st.drawer === "client" ? "<div class=\"p-drawer\"><b>Client details · tap to copy</b><div class=\"p-copy\">" + (details.length ? details.map((d, i) => "<button type=\"button\" data-p=\"copy:" + i + "\"><span>" + esc(d[0]) + (st.copied === d[0] ? " · copied" : "") + "</span><b>" + esc(d[1]) + "</b></button>").join("") : "<span class=\"muted\">No client details from EPIC.</span>") + "</div></div>" : "") +
@@ -154,6 +160,7 @@
       else if (a.startsWith("lead:")) st.lead = a.slice(5);
       else if (a === "next") { st.step = Math.min(n - 1, st.step + 1); st.reb = null; toTop = true; }
       else if (a === "back") { st.step = Math.max(0, st.step - 1); st.reb = null; toTop = true; }
+      else if (a === "slide") st.big = !st.big;
       else if (a === "smaller") st.fs = Math.max(13, st.fs - 1);
       else if (a === "bigger") st.fs = Math.min(24, st.fs + 1);
       else if (a.startsWith("reb:")) { const i = Number(a.slice(4)); st.reb = st.reb === i ? null : i; }

@@ -94,17 +94,17 @@ window.CA_PRES = (() => {
       { t: "Remember: don't make it an interrogation. The rapport building must have a purpose, so follow the F.O.R.M. guidelines naturally." }
     ] },
     { id: "leadIntro", eapp: "Customer and State Entry", section: "Lead Types", title: "Lead Type Opener", leadIntro: true },
-    { id: "company", eapp: "Welcome to Globe Life slide", section: "Presentation", title: "Company Introduction", blocks: [
+    { id: "company", slides: ["company"], eapp: "Welcome to Globe Life slide", section: "Presentation", title: "Company Introduction", blocks: [
       { s: "The name of our company is Globe Life Liberty National Division. We've been committed to protecting American families where we live and serve for over 120 years. Due to our unique one-on-one service, the Globe Life companies combined have more policyholders than any other life insurance company in the country. With more than 129,000 claims fulfilled every year, we're proud to help lessen the financial strain on the worst day in a family's life." }
     ] },
-    { id: "mtb", eapp: "Make Tomorrow Better slide", section: "Presentation", title: "Make Tomorrow Better", blocks: [
+    { id: "mtb", slides: ["mtb"], eapp: "Make Tomorrow Better slide", section: "Presentation", title: "Make Tomorrow Better", blocks: [
       { s: "As we grow, so do our efforts to give back to the communities we protect. Through our Make Tomorrow Better program, we donate millions of dollars and spend countless hours helping those in need. We're looking forward to helping you Make Tomorrow Better." }
     ] },
-    { id: "sports", eapp: "Sports Partnerships slide", section: "Presentation", title: "Sports Partnerships", blocks: [
+    { id: "sports", slides: ["sports"], eapp: "Sports Partnerships slide", section: "Presentation", title: "Sports Partnerships", blocks: [
       { s: "Now, {client}, are you a sports fan?" },
       { s: "After checking out our background, financial strength and mission, we're very proud to say that we're the official life insurance of the Texas Rangers, the Dallas Cowboys and the Los Angeles Lakers, and a proud partner of the Atlanta Braves." }
     ] },
-    { id: "adp", eapp: "Accidental Death Policy slide, then press Continue", section: "Presentation", title: "Accidental Death Policy", blocks: [
+    { id: "adp", slides: ["adp"], eapp: "Accidental Death Policy slide, then press Continue", section: "Presentation", title: "Accidental Death Policy", blocks: [
       { s: "{client}, the purpose of our meeting today is to set up your no-cost Accidental Death Policy. Accidents are the leading cause of death among those 1 to 44 years old, and the third leading cause overall. They can happen to anyone, unexpectedly. This benefit will cover you [(and your spouse)] with $3,000 [(with kids:)] and each of your children with $1,000. It's designed to provide an immediate payout to your family if an unexpected death occurs. I'm sure you can see how valuable that would be, right?" },
       { d: "Wait for an answer" }
     ] },
@@ -120,16 +120,16 @@ window.CA_PRES = (() => {
       { d: "Notes, always in this order: Married to (name), kids' names, where they work, what time they get off." },
       { formNotes: true }
     ] },
-    { id: "thanks", eapp: "Introductory Offer, press Continue, then A Word of Thanks", section: "Presentation", title: "A Word of Thanks", blocks: [
+    { id: "thanks", slides: ["thanks"], eapp: "Introductory Offer, press Continue, then A Word of Thanks", section: "Presentation", title: "A Word of Thanks", blocks: [
       { s: "What I have next is a brief thank you letter explaining the purpose of our meeting today outside of our no-cost benefits." },
       { s: "We'd like to thank you for listening to the agent who is speaking with you today. We are a trusted name in insurance. The Globe Life companies issue more life insurance policies and have more policyholders than any other life insurance company in the country. Our benefits are not in competition with any benefits you may already have and are meant to work in conjunction with any benefits through your employer, or other coverage you have in place. Please listen to the agent speaking with you. If we can help you with any of your needs, please take advantage of this coverage today." },
       { s: "In other words, after I've answered any questions you may have, I expect a simple 'yes' or 'no'. We anticipate these benefits will make sense to you, so go ahead and take advantage of them today. Any questions so far?" },
       { d: "Get a verbal confirmation that they understand" }
     ] },
-    { id: "types", eapp: "Which type of life insurance is right for you?", section: "Presentation", title: "Insurance Types", blocks: [
+    { id: "types", slides: ["types"], eapp: "Which type of life insurance is right for you?", section: "Presentation", title: "Insurance Types", blocks: [
       { s: "{client}, every person I meet with has different needs regarding insuring themselves and their families. Since every situation is unique, I will briefly explain the 2 kinds of life insurance. That way, you can make the best decision for those you would be leaving behind." }
     ] },
-    { id: "hill", eapp: "Term and Whole Life slide, then Continue", section: "Presentation", title: "Term & Whole Life (Hill Slide)", blocks: [
+    { id: "hill", slides: ["hill"], eapp: "Term and Whole Life slide, then Continue", section: "Presentation", title: "Term & Whole Life (Hill Slide)", blocks: [
       { s: "Generally speaking, life insurance is offered in whole life or term life policies." },
       { s: "Simply put, whole life insurance covers you from the time the policy begins through the end of your life. Once in force, the coverage will never decrease, and premiums will never increase. This makes the coverage best suited for needs that will never change, such as end-of-life expenses." },
       { s: "Term life, on the other hand, covers a specific length of time, or term. It's typically used for temporary needs, such as replacing income, covering the mortgage, or paying for your children's education." },
@@ -157,14 +157,14 @@ window.CA_PRES = (() => {
       { s: "The way you qualify for life insurance coverage is you must be in relatively good health. Some people who want coverage don't qualify medically, so I'll go ahead and ask you and {spouse} some questions about your family's health." },
       { d: "Answer exactly what they tell you. Not sure if they qualify? Use the underwriting guide in Agent Resources." }
     ] },
-    { id: "fe", eapp: "Final Expense slide 1", section: "Benefits", title: "Final Expense Protection", blocks: [
+    { id: "fe", slides: ["fe1"], eapp: "Final Expense slide 1", section: "Benefits", title: "Final Expense Protection", blocks: [
       { h: "Introduce and explain the benefit" },
       { s: "The first thing you qualify for is final expense protection. This benefit will provide the money needed to cover your final expenses." },
       { s: "Some things your loved ones may be asked to pay for include transportation, embalming or cremation, preparation of the body, the facility fee for viewing, the hearse, memorial materials, a metal casket, urn or vault, a cemetery plot, opening and closing of the grave, and a monument and marker." },
       { s: "Funeral and cemetery expenses can be up to $15,000 today, and cremation prices can range up to $10,000 depending on what services are selected. If you qualify, Social Security only pays a $255 death benefit." },
       { s: "Remember, just like other things, funerals are subject to inflation. In the next 20 years, final expenses are projected to cost up to $30,000." }
     ] },
-    { id: "foc", eapp: "Final Expense slide 2 (Freedom of Choice), then Continue", section: "Benefits", title: "Freedom of Choice", blocks: [
+    { id: "foc", slides: ["fe2"], eapp: "Final Expense slide 2 (Freedom of Choice), then Continue", section: "Benefits", title: "Freedom of Choice", blocks: [
       { s: "We also have what's called the Freedom of Choice Certificate to handle a massive burden for your family. Your beneficiary will take this to the funeral home instead of handing your policy to the funeral director." },
       { s: "What's great about the certificate is that it has no dollar amounts on it. {client}, if the funeral director knew you had $30,000 of coverage, how much would they charge your beneficiary for all your final expenses?" },
       { d: "Wait for response" },
@@ -175,7 +175,7 @@ window.CA_PRES = (() => {
       { s: "You don't have any protection here, so you'll need [(coverage needed)], which is the amount we're providing you with. Make sense so far?" },
       { s: "You only have [($X)] of coverage, so you'll need [(coverage needed)], which is the amount we're providing you with. Make sense so far?" }
     ].concat(TIE_DOWN("I'm sure you can see how important this benefit is when something happens to you, right?")) },
-    { id: "income", eapp: "Income Protection slide, then its table", section: "Benefits", title: "Income Protection", blocks: [
+    { id: "income", slides: ["ip1"], eapp: "Income Protection slide, then its table", section: "Benefits", title: "Income Protection", blocks: [
       { h: "Introduce and explain the benefit" },
       { only: "zoom", s: "Now, on your screen, you should see 'Income Protection.'" },
       { only: "phone", s: "Next, I want to talk about Income Protection." },
@@ -185,7 +185,7 @@ window.CA_PRES = (() => {
       { s: "{client}, we've provided 2 years of income protection for [(both of)] you. This would allow your family to maintain their quality of life in the event of your death." },
       { s: "Does that make sense so far?" }
     ].concat(TIE_DOWN("I'm sure you can see how vitally important this is when you die, right?")) },
-    { id: "mortgage", eapp: "Mortgage Protection slide, then its table", section: "Benefits", title: "Mortgage Protection", blocks: [
+    { id: "mortgage", slides: ["mp1"], eapp: "Mortgage Protection slide, then its table", section: "Benefits", title: "Mortgage Protection", blocks: [
       { h: "Introduce and explain the benefit" },
       { s: "Remember that there will be an adjustment period after the death of the breadwinner. But the most expensive bill, which is usually the mortgage, will still need to be paid." },
       { s: "{client}, the last thing we want is for your family to lose you and possibly their home in the same year." },
@@ -194,7 +194,7 @@ window.CA_PRES = (() => {
       { h: "Recap the benefit" },
       { s: "We'll provide [$(X)] of mortgage protection. This would pay off your home in the event of [(breadwinner's)] death. Does that make sense so far?" }
     ].concat(TIE_DOWN("Once again, I'm sure you can see how important this protection is for your family, right?")) },
-    { id: "college", eapp: "Use the Head Start table for the kids' numbers", section: "Benefits", title: "College Education", blocks: [
+    { id: "college", slides: ["hs1", "hs2"], eapp: "Head Start slides, then its table for the kids' numbers", section: "Benefits", title: "College Education", blocks: [
       { h: "Introduce and explain the benefit" },
       { only: "zoom", s: "Okay, the next slide discusses the importance of your children's college education. Can you see that?" },
       { only: "phone", s: "Okay, next I want to talk about the importance of your children's college education." },
