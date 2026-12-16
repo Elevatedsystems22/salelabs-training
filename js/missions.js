@@ -265,7 +265,7 @@
   const call = (id, sum, tip) => ({ title: LIVE[id].t, minutes: 10, summary: sum, quiz: [], blocks: [{ h: "You'll do the whole thing" }, STEPS_LI, { h: "When it's over" }, { p: "Hang up, pick how the call ended, and press <b>Save & log call</b>. Then you get your score." }, { tip }] });
   const more = (id, t) => ({ p: `Want to read up first? <button type="button" class="btn small secondary" data-go="module" data-id="${id}">${t}</button>` });
   const TXT = {
-    q_ca: { title: LIVE.q_ca.t, minutes: 10, quiz: [], summary: "You'll call Danielle from Epic, and an AI client answers and talks back. You don't have to know anything yet. Call Assist shows you what to say.", blocks: [{ h: "What you'll do" }, { list: ["Open Epic from your bookmarks and pull up your leads.", "Open Call Assist and click Danielle's line.", "Press <b>Start call & load script</b>, then click her phone number.", "Read what Call Assist shows you. Tap her answer to get your next line.", "When she pushes back, open <b>Rebuttals</b> and read the answer.", "Book a time, hang up, and log the call."] }, { tip: "The bar at the top of the screen tells you each step. If you get stuck, press <b>Show me</b>." }] },
+    q_ca: { title: LIVE.q_ca.t, minutes: 10, quiz: [], summary: "You'll call Danielle from Epic, and an AI client answers and talks back. You don't have to know anything yet. Call Assist shows you what to say.", blocks: [{ h: "What you'll do" }, { list: ["Open Epic from your bookmarks and pull up your leads.", "Open Call Assist and click Danielle's line.", "Press <b>Start call & load script</b>, then click her phone number.", "Read what Call Assist shows you. Tap her answer to get your next line.", "When she pushes back, open <b>Rebuttals</b> and read the answer.", "Book a time, hang up, and log the call."] }, { tip: "The bar at the top of the screen tells you each step. If you get stuck, press “Show me.”" }] },
     q_d_adp: call("q_d_adp", "Call Danielle again. Her coworker Keisha gifted her a no-cost policy and she never claimed it. She's tougher this time.", "Danielle pushes back twice this time, and the bar won't tell you which rebuttal to use."),
     q_d_pre: call("q_d_pre", "Tasha started an application online and didn't finish. Call her.", "Free benefits first. Quotes come after."),
     q_d_globe: call("q_d_globe", "Earl used to have a Globe Life policy and let it go. Call him.", "He may think you're a bill collector. Tell him right away that you're not."),
@@ -294,7 +294,7 @@
   const oMV = moduleView;
   moduleView = function (id) {
     let h = oMV(id); if (!TXT[id]) return h;
-    h = h.replace(/(Zoom|EPIC) practice(?=\s*(<span|<\/h3>))/g, "Live calls from Epic").replace(/Run a practice (Zoom )?meeting:.*?<\/p>/, "Epic, Call Assist, and a client who answers back." + "</p>").replace(/Start Zoom practice/g, "Start");
+    h = h.replace(/From your lead list to a lead that's ready to present: 23 quick steps\./, "Epic, Call Assist, and a client who answers back."); h = h.replace(/(Zoom|EPIC) practice(?=\s*(<span|<\/h3>))/g, "Live calls from Epic").replace(/Run a practice (Zoom )?meeting:.*?<\/p>/, "Epic, Call Assist, and a client who answers back." + "</p>").replace(/Start Zoom practice/g, "Start");
     return h;
   };
   const small = () => K.room() ? "" : `<div class="warn"><b>Make this window wider</b>Epic and Call Assist sit side by side, so they need more room. On a phone or tablet, open your SaleLabs link on a computer.</div>`;
