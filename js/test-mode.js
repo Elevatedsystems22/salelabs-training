@@ -20,5 +20,6 @@
   const b = document.createElement("div"); b.setAttribute("role", "note");
   b.textContent = "TEST COPY · Nothing here changes your agents' progress or numbers";
   b.style.cssText = "position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:99999;background:#ffe94d;color:#3a2a00;font:700 12px system-ui,sans-serif;padding:5px 12px;border-radius:20px;pointer-events:none;white-space:nowrap";
+  if (open) { const c = document.createElement("style"); c.textContent = ".qs-moved{display:none!important}"; document.head.appendChild(c); }
   document.body.appendChild(b); window.__TESTMODE = true; if (open) render();
 })();
