@@ -106,7 +106,7 @@
     if (!rp) return;
     if (rp.panel && window.innerWidth < BOTH) rp.panel = null;
     if (!rp.ca) rp.ca = { started: false, answers: 0, rebs: [], steps: [], dispo: "" };
-    rp.ca.opened = true; if (rp.sec && CA.openSection) { toolOpenAt = "ca"; CA.openSection(); return; } toolOpenAt = "ca";
+    rp.ca.opened = true; if (rp.sec && CA.openSection) { toolOpenAt = "ca"; CA.openSection(); return; } toolOpenAt = "ca"; if (CA.desk && CA.desk()) return;
     const lead = leadFor(rp.fam);
     if (rp.dial) openPanel("panel", lead); else openPanel("present", lead, { type: rp.format === "tele" ? "phone" : "zoom", keepNotes: !!rp.ca.notes });
     rp.ca.notes = true;

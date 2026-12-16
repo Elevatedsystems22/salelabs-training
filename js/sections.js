@@ -34,7 +34,7 @@
   document.head.appendChild(css);
 
   /* ---------- notes in the agency's order ---------- */
-  const STATUS = /\b(married|single|engaged|dating|divorced|widowed|separated|with)\b/i, NOKIDS = /\b(no|0|zero) (kids?|children)\b|\bkids? (are )?(grown|none)\b/i, WORK = /\b(works?|working|retired|owns?|employed|unemployed|job|stay(s)? at home|student)\b/i, OFF = /\boff\b|\b\d{1,2}(:\d\d)?\s*(am|pm)\b|\banytime\b|\bany time\b/i;
+  const STATUS = /\b(married|single|engaged|dating|divorced|widowed|separated|with)\b/i, NOKIDS = /\b(no|0|zero) (kids?|children)\b|\bkids? (are )?(grown|none)\b/i, WORK = /\b(works?|working|retired|owns?|employed|unemployed|job|stay(s|ing)?[- ]at[- ]home|student|runs?|drives?|driver|teach(es|er)?|nurses?|cna|manages?|manager|weld(s|er)?|self[- ]employed|business|disabled|at the|for the|military|army|navy)\b/i, OFF = /\boff\b|\b\d{1,2}(:\d\d)?\s*(am|pm)\b|\banytime\b|\bany time\b/i;
   function readNotes(n, p) {
     const t = String(n || ""), l = low(t), at = re => { const m = t.match(re); return m ? m.index : -1; };
     const kids = (p && p.kids) || [];
