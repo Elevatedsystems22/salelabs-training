@@ -489,7 +489,7 @@
     poll();
   }
   function open(mission) {
-    if (!room()) return confirmModal("Use a computer for this", "EPIC, eApp and Call Assist need a bigger screen. Open your SaleLabs link on a computer.", "OK", () => {});
+    if (!room()) return confirmModal(small().t, small().p, "OK", () => {});
     on = true; document.body.classList.add("dk-open"); P = null; caStarted = "";
     if (mission) begin(mission); else U.tab = "epic"; clearInterval(pollT); pollT = setInterval(poll, 300); paint();
   }
@@ -498,7 +498,15 @@
     on = false; M = null; P = null; clearInterval(pollT); document.body.classList.remove("dk-open"); closePanel(); toolOpenAt = null; CA.onMsg = null; CA.guard = null; el.innerHTML = ""; render();
   }
   const oKeep = CA.keep; CA.keep = () => on || (oKeep && oKeep());
-  window.addEventListener("resize", () => { if (on) paint(); });
+  // A narrow window on a computer just needs to be made wider; a phone or tablet needs a computer.
+  const small = () => window.matchMedia("(pointer: fine)").matches && screen.width >= 900 ? { t: "Make this window wider", p: "EPIC and Call Assist sit side by side, so they need more room. Widen or maximize this window and Start turns on." } : { t: "Use a computer for this one", p: "Open your SaleLabs link on a computer and pick up where you left off." };
+  let wasRoom = room();
+  window.addEventListener("resize", () => {
+    if (on) return paint();
+    if (room() === wasRoom) return; wasRoom = room();
+    if (["home", "zoomsim", "module", "practice", "history", "help"].includes(view.name) && !CA.page) { const r = document.querySelector(".rail nav, .rail"), y = r ? r.scrollTop : 0; render(); const n = document.querySelector(".rail nav, .rail"); if (n) n.scrollTop = y; }
+    if (!room()) { const b = document.getElementById("dkNav"); if (b) b.remove(); }
+  });
 
   /* =========================================================  GUIDED LESSONS  ========================================================= */
   const DN = "Danielle";
@@ -603,7 +611,7 @@
   const oZ = zoomSimView, oB = bindZoomSim;
   zoomSimView = function (id) {
     if (!INTRO_T[id]) return oZ(id); const m = MODULES.find(x => x.id === id), b = (store.zoomSim || {})[id], n = MODULES[MODULES.indexOf(m) + 1];
-    return `<div class="page"><div class="eyebrow">Practice computer</div><h1>${esc(m.title)}</h1><p class="lead">${INTRO_T[id][0]}</p>${room() ? "" : `<div class="warn"><b>Use a computer for this one</b>Open your SaleLabs link on a computer and pick up where you left off.</div>`}<div class="card"><p>${INTRO_T[id][1]}. The bar at the top tells you what to do next. Pass with 80 or better.${b ? ` Your best: ${b.best}.` : ""}</p><div class="row"><button class="btn" id="dkGo" type="button" ${room() ? "" : "disabled"}>Start</button><button class="btn secondary" data-go="module" data-id="${id}" type="button">Back to the lesson</button>${b && b.pass && n ? `<button class="btn secondary" data-go="module" data-id="${n.id}" type="button">Next: ${esc(n.title)}</button>` : ""}</div></div></div>`;
+    return `<div class="page"><div class="eyebrow">Practice computer</div><h1>${esc(m.title)}</h1><p class="lead">${INTRO_T[id][0]}</p>${room() ? "" : `<div class="warn"><b>${small().t}</b>${small().p}</div>`}<div class="card"><p>${INTRO_T[id][1]}. The bar at the top tells you what to do next. Pass with 80 or better.${b ? ` Your best: ${b.best}.` : ""}</p><div class="row"><button class="btn" id="dkGo" type="button" ${room() ? "" : "disabled"}>Start</button><button class="btn secondary" data-go="module" data-id="${id}" type="button">Back to the lesson</button>${b && b.pass && n ? `<button class="btn secondary" data-go="module" data-id="${n.id}" type="button">Next: ${esc(n.title)}</button>` : ""}</div></div></div>`;
   };
   bindZoomSim = function () { if (!INTRO_T[view.id]) return oB(); const b = document.getElementById("dkGo"), id = view.id; if (b) b.onclick = () => open(id); };
   const oR = render;
