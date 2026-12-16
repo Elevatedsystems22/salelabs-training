@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>SaleLabs test copy</title></head>
+<body style="font:16px system-ui,sans-serif;padding:40px"><p id="m">Opening the test copy…</p>
+<script>
+/* Opens the test copy with every lesson unlocked. Works only on Netlify preview addresses, and only with the private key in the link. */
+(async () => {
+  if (!/^[a-z0-9-]+--[a-z0-9-]+\.netlify\.app$/i.test(location.hostname)) { location.replace("/"); return; }
+  const key = location.hash.slice(1), d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  if ([...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("") !== "5faa4d8aff307836990a990fc50affbc31985206d9ea83766735cf0482955ea9") { document.getElementById("m").textContent = "This link isn't complete. Ask for the full test link."; return; }
+  localStorage.setItem("vpa_test_open", "1");
+  for (const k of ["vpa_qs1", "vpa_v2"]) { let s = {}; try { s = JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (e) {} if (!s.name) { s.name = "Brandon Carter"; s.uid = s.uid || "test-" + Math.random().toString(36).slice(2, 12) + Date.now(); s.joinedAt = s.joinedAt || new Date().toISOString(); localStorage.setItem(k, JSON.stringify(s)); } }
+  location.replace("/");
+})();
+</script></body></html>
