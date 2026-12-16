@@ -41,9 +41,11 @@
      ========================================================= */
   const PAR_URL = "https://www.parallels.com/products/desktop/download/";
   css.textContent += `
-  .gd-step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px 14px; padding: 22px 0; border-top: 1px solid #dfe4ea; } .gd-step:first-of-type { border-top: 0; } .gd-n { width: 32px; height: 32px; border-radius: 50%; background: #0B4DB5; color: #fff; font-weight: 700; display: grid; place-items: center; } .gd-step > div:last-child { display: grid; gap: 12px; justify-items: start; min-width: 0; } .gd-step p { margin: 0; font-size: 17px; line-height: 1.5; padding-top: 3px; } .gd-step .gd-ok { display: flex; align-items: center; gap: 9px; font-size: 14px; cursor: pointer; } .gd-ok input { width: 19px; height: 19px; } .gd-step.did .gd-n { background: #1d7a3a; }
-  .gd-step p .gd-dl { display: flex; width: fit-content; margin-top: 10px; text-decoration: none; }
-  .pc-pick { display: flex; gap: 10px; flex-wrap: wrap; } .gd-jump { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gd-page { display: grid; gap: 16px; } .gd-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; } .gd-top h1 { margin: 0; } .gd-chg { border: 0; background: none; color: #0B4DB5; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 6px; }
+  .gd-tabs { display: flex; gap: 8px; flex-wrap: wrap; } .gd-tabs button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 14px; border: 1px solid #c3ccd9; border-radius: 10px; background: #fff; font: inherit; font-weight: 600; color: #24324a; cursor: pointer; } .gd-tabs i { font-style: normal; width: 24px; height: 24px; border-radius: 50%; background: #e3e9f2; display: grid; place-items: center; font-size: 13px; } .gd-tabs [aria-selected=true] { background: #0B4DB5; border-color: #0B4DB5; color: #fff; } .gd-tabs [aria-selected=true] i { background: #fff; color: #0B4DB5; }
+  .gd-card { display: grid; gap: 16px; } .gd-card h2, .gd-card p { margin: 0; } .gd-where { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: #0B4DB5; } .gd-dots { display: flex; gap: 2px; } .gd-dots button { width: 22px; height: 24px; border: 0; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; } .gd-dots button::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: #cfd8e5; } .gd-dots .ok::before { background: #1d7a3a; } .gd-dots .on::before { background: #0B4DB5; outline: 2px solid #0B4DB5; outline-offset: 2px; }
+  .gd-txt { font-size: 20px; line-height: 1.45; } .gd-why { color: #4a5870; } .gd-card .gp { max-width: 680px; } .gd-txt .gd-dl { display: flex; width: fit-content; margin: 12px 0 4px; text-decoration: none; font-size: 16px; } .gd-nav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 4px; }
+  .gd-first { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; } .gd-first button { display: grid; gap: 5px; text-align: left; padding: 20px; border: 2px solid #c3ccd9; border-radius: 12px; background: #fff; font: inherit; color: #24324a; cursor: pointer; } .gd-first button:hover { border-color: #0B4DB5; background: #f3f7ff; } .gd-first b { font-size: 21px; } .gd-first small { color: #4a5870; }
   .gp { width: 100%; max-width: 600px; border: 1px solid #c3ccd9; border-radius: 10px; overflow: hidden; background: #fff; color: #222; font: 13px/1.4 Arial, Helvetica, sans-serif; position: relative; box-shadow: 0 2px 10px rgba(15,30,60,.10); } .gp * { box-sizing: border-box; } .gp .ab { display: flex; align-items: center; gap: 9px; background: #dfe8fb; padding: 9px 12px; } .gp .ab .u { flex: 1; min-width: 0; background: #fff; border-radius: 99px; padding: 7px 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gp .bk { display: flex; gap: 14px; align-items: center; background: #dfe8fb; padding: 0 14px 8px; } .gp .sq { width: 13px; height: 13px; border-radius: 4px; background: #1b4b74; display: inline-block; vertical-align: -2px; margin-right: 6px; }
   .gp .bd { padding: 18px; display: grid; gap: 12px; justify-items: start; } .gp .bt { display: inline-block; background: #1F4FD8; color: #fff; border-radius: 7px; padding: 8px 16px; font-weight: 700; } .gp .bt.g { background: #e8ebf0; color: #222; } .gp .in { border: 1px solid #9aa5b5; border-radius: 6px; padding: 7px 10px; min-width: 190px; display: inline-block; background: #fff; } .gp .pp { width: 270px; justify-self: end; border: 1px solid #ccd4df; border-radius: 10px; box-shadow: 0 5px 18px rgba(0,0,0,.2); padding: 13px; display: grid; gap: 9px; background: #fff; } .gp .ln { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .gp .gr { color: #5b6472; }
   .gp .ring { outline: 3px solid #E8590C; outline-offset: 3px; border-radius: 7px; } .gp .tg { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #E8590C; color: #fff; font-size: 12px; font-weight: 700; margin-right: 6px; flex: none; }
@@ -86,33 +88,51 @@
     ["Follow the setup to the end. Then open eApp and sign in. It may be called <b>CE3</b> on your computer.", gp("Double-click eApp to open it", wn("Windows desktop", fic("🟧", "eApp (CE3)", 1)))]
   ];
   const anyway = r => gp("Press Download anyway", ab("Google Drive") + `<div class="bd"><b>Google Drive can't scan this file for viruses</b><span class="gr">CE3_Setup.zip is too large to scan.</span>${ring(`<span class="bt">Download anyway</span>`)}</div>`);
-  const EAPP_S = () => (isMac() ? [
-    [`eApp only runs on Windows, so your Mac needs Parallels first.` + dlb("Get Parallels Desktop", PAR_URL, 'target="_blank" rel="noopener"'), gp("Press Download on the Parallels page", ab("parallels.com/products/desktop/download") + `<div class="bd"><b style="font-size:17px">Parallels Desktop for Mac</b>${ring(`<span class="bt">Download</span>`)}</div>`)],
+  const PAR_S = () => [
+    [`Press the button, then press <b>Download</b> on the Parallels page.` + dlb("Get Parallels Desktop", PAR_URL, 'target="_blank" rel="noopener"'), gp("Press Download on the Parallels page", ab("parallels.com/products/desktop/download") + `<div class="bd"><b style="font-size:17px">Parallels Desktop for Mac</b>${ring(`<span class="bt">Download</span>`)}</div>`)],
     ["Open the file from Downloads and double-click <b>Install Parallels Desktop</b>. Press <b>Accept</b>, and type your Mac password if it asks.", gp("Double-click Install Parallels Desktop", wn("Parallels Desktop", fic("📦", "Install Parallels Desktop", 1)))],
     ["When it offers Windows 11, press <b>Install Windows</b>. Let it finish. This can take a while.", gp("Press Install Windows", wn("Get Windows 11 from Microsoft", `<div style="margin-left:auto">${ring(`<span class="bt">Install Windows</span>`)}</div>`))],
     ["Make a Parallels account when it asks. You get 14 days free. After that you have to buy it, so ask your manager which one to get.", gp("Make a Parallels account", wn("Parallels account", `<div style="display:grid;gap:11px">${ring(`<span class="in">Your email</span>`, 1)}${ring(`<span class="bt">Create account</span>`, 2)}</div>`))],
+    ["Check that Windows is open in its own window on your Mac. You'll put eApp in there next.", gp("Windows open in its own window on the Mac", wn("Windows 11", fic("🗑️", "Recycle Bin") + fic("🌐", "Microsoft Edge")))]
+  ];
+  const EAPP_S = () => (isMac() ? [
     [`Copy the eApp download link. <span data-eapplink="copy">Getting your link…</span>`, ""],
-    ["Windows is now open in its own window on your Mac. <b>Inside that window</b>, open Microsoft Edge, paste the link in the address bar, and press Enter.", gp("Inside the Windows window, open Edge and paste the link", wn("Windows 11", `<div style="display:grid;gap:12px;width:100%"><span>${ring("🌐 Microsoft Edge", 1)}</span>${ring(`<span class="in" style="width:100%">Paste the link here</span>`, 2)}</div>`))],
+    ["Go to the <b>Windows window</b> on your Mac. Open Microsoft Edge in there, paste the link in the address bar, and press Enter.", gp("Inside the Windows window, open Edge and paste the link", wn("Windows 11", `<div style="display:grid;gap:12px;width:100%"><span>${ring("🌐 Microsoft Edge", 1)}</span>${ring(`<span class="in" style="width:100%">Paste the link here</span>`, 2)}</div>`))],
     ["If Google says it can't scan the file, press <b>Download anyway</b>.", anyway()]
   ] : [
     [`Press the button to download eApp. <span data-eapplink="open">Getting your download…</span> If Google says it can't scan the file, press <b>Download anyway</b>.`, anyway()]
   ]).concat(WIN_S());
 
-  const G3 = [
-    ["chrome", "Chrome", "", CHROME_S, ""],
-    ["epic", "Epic", "This is where your leads are. Save it so it's always one click away.", EPIC_S, ""],
-    ["ca", "Call Assist", "It sits beside Epic in Chrome and shows you what to say. Get your license key from your manager first. " + PRICE, CA_S, ""],
-    ["eapp", "eApp", "", EAPP_S, "See “Windows protected your PC,” or stuck on a step? Stop and send your manager a screenshot."]
-  ];
-  const did = k => { const d = (store.realSetup || {})[k + (k === "epic" ? "" : "_" + pc())]; return d || {}; };
-  const part = k => { const s = G3.find(g => g[0] === k)[3](), d = did(k); return [s.filter((_, i) => d[i]).length, s.length]; };
-  const pick = () => `<div class="card" style="display:grid;gap:12px"><h2 style="margin:0">Which computer do you have?</h2><div class="pc-pick">${[["win", "Windows PC"], ["mac", "Mac"]].map(([k, n]) => `<button type="button" class="btn ${pc() === k ? "" : "secondary"}" data-pc="${k}" aria-pressed="${pc() === k}">${pc() === k ? "✓ " : ""}${n}</button>`).join("")}</div>${pc() ? "" : `<p class="small" style="margin:0">If it has an Apple logo, it's a Mac. An HP, Dell or Lenovo is most likely Windows. A Chromebook won't run eApp.</p>`}</div>`;
+  // Each part: id, tab name, what it is (shown on its first step), its steps.
+  const PARTS = () => [
+    ["chrome", "Chrome", "Epic and Call Assist run in Google Chrome. Already have it? Open this page in Chrome and go to the next part.", CHROME_S],
+    ["epic", "Epic", "This is where your leads are. Save it so it's always one click away.", EPIC_S],
+    ["ca", "Call Assist", "It sits beside Epic in Chrome and shows you what to say. Get your license key from your manager first. " + PRICE, CA_S]
+  ].concat(isMac() ? [["par", "Parallels", "Parallels runs Windows on your Mac, because eApp only works on Windows. Set aside about an hour. Epic and Call Assist stay in Chrome on your Mac.", PAR_S]] : [],
+    [["eapp", "eApp", "You present and write the application in eApp. The download is almost 900 MB, so use good internet and have at least 5 GB free.", EAPP_S]]);
+  const did = k => (store.realSetup || {})[k + "_" + pc()] || {};
+  const part = p => { const d = did(p[0]), n = p[3]().length; return p[0] === "chrome" && inChrome() ? [n, n] : [p[3]().filter((_, i) => d[i]).length, n]; };
+  const full = p => { const [a, b] = part(p); return a === b; };
+  const allSet = () => !!pc() && PARTS().every(full);
+  let at = null; // { k: part, i: step }, or { k: "end" }
+  const firstOpen = () => { const p = PARTS().find(x => !full(x)); if (!p) return { k: "end" }; const d = did(p[0]); return { k: p[0], i: p[3]().findIndex((_, i) => !d[i]) }; };
   function setupView() {
-    const head = `<div class="page"><h1>Set up your computer</h1><p class="lead">Do these on the computer you'll work from. Follow the pictures and click what's circled. Yours may look a little different.</p>${pick()}`;
-    if (!pc()) return head + `</div>`;
-    const sub = { chrome: inChrome() ? "<b>✓ You're already in Chrome. Go on to Epic.</b>" : "Epic and Call Assist run in Google Chrome. Already have it? Open this page in Chrome and go on to Epic.", eapp: isMac() ? "You present and write the application in eApp. On a Mac: Parallels first, then Windows, then eApp. Set aside about an hour. Epic and Call Assist stay in Chrome on your Mac." : "You present and write the application in eApp. The download is almost 900 MB, so use good internet and have at least 5 GB free." };
-    setTimeout(eappLink, 0);
-    return head + `<div class="gd-jump">${G3.map(([k, t], i) => { const [a, b] = part(k); return `<button type="button" class="btn small secondary" data-gjump="${k}">${i + 1}. ${t} ${a === b ? "✓" : k === "chrome" && inChrome() ? "✓" : `${a}/${b}`}</button>`; }).join("")}</div>${G3.map(([k, t, s, f, foot], n) => { const d = did(k); return `<div class="card" id="gd_${k}"><h2>${n + 1}. ${t}</h2><p>${sub[k] || s}</p>${k === "chrome" && inChrome() ? `<details><summary style="cursor:pointer">Need Chrome on another computer?</summary>` : ""}${f().map(([x, p], i) => `<div class="gd-step ${d[i] ? "did" : ""}"><div class="gd-n">${i + 1}</div><div><p>${x}</p>${p}<label class="gd-ok"><input type="checkbox" data-real="${k}:${i}" ${d[i] ? "checked" : ""}>Done</label></div></div>`).join("")}${k === "chrome" && inChrome() ? "</details>" : ""}${foot ? `<p class="small">${foot}</p>` : ""}</div>`; }).join("")}</div>`;
+    if (!pc()) return `<div class="page"><h1>Set up your computer</h1><p class="lead">First, which computer will you work from?</p><div class="card gd-first">${[["win", "Windows PC", "HP, Dell, Lenovo and most others", "Chrome, Epic, Call Assist, eApp"], ["mac", "Mac", "Has an Apple logo", "Chrome, Epic, Call Assist, Parallels, eApp"]].map(([k, n, d, l]) => `<button type="button" data-pc="${k}"><b>${n}</b><span>${d}</span><small>You'll set up: ${l}</small></button>`).join("")}</div><p class="small">A Chromebook won't run eApp.</p></div>`;
+    const P = PARTS(); if (!at || (at.k !== "end" && !P.some(p => p[0] === at.k))) at = firstOpen();
+    const n = P.findIndex(p => p[0] === at.k), cur = P[n];
+    const tabs = `<div class="gd-tabs" role="tablist" aria-label="Setup parts">${P.map((p, i) => `<button type="button" role="tab" aria-selected="${i === n}" data-gpart="${p[0]}"><i>${full(p) ? "✓" : i + 1}</i>${p[1]}</button>`).join("")}</div>`;
+    const top = `<div class="page gd-page"><div class="gd-top"><h1>Set up your computer</h1><span class="small">${isMac() ? "Mac" : "Windows PC"} <button type="button" class="gd-chg" data-pc="none">Change</button></span></div>${tabs}`;
+    if (at.k === "end") { const left = P.filter(p => !full(p)); return top + `<div class="card gd-card">${left.length ? `<h2>Almost there</h2><p class="gd-txt">You still have steps left in ${left.map(p => p[1]).join(" and ")}.</p><div class="gd-nav"><button type="button" class="btn secondary" data-gback="1">Back</button><button type="button" class="btn" data-gpart="${left[0][0]}">Go to ${left[0][1]}</button></div>` : `<h2>You're set up</h2><p class="gd-txt">Your computer is ready. Next, make your first practice call.</p><div class="gd-nav"><button type="button" class="btn secondary" data-gback="1">Back</button><button type="button" class="btn" data-go="home">Go to your lessons</button></div>`}</div></div>`; }
+    const nx = P[n + 1], nextName = nx ? "Next: " + nx[1] : "Finish";
+    if (cur[0] === "chrome" && inChrome() && !at.show) return top + `<div class="card gd-card"><h2>You already have Chrome</h2><p class="gd-txt">You're using it right now, so this part is done.</p><div class="gd-nav"><button type="button" class="btn secondary" data-gshow="1">Show me the steps anyway</button><button type="button" class="btn" data-gnext="1">${nextName}</button></div></div></div>`;
+    const S = cur[3](), i = at.i = Math.min(at.i || 0, S.length - 1), [x, pic] = S[i], last = i === S.length - 1; setTimeout(eappLink, 0);
+    return top + `<div class="card gd-card"><div class="gd-where"><b>${cur[1]}: step ${i + 1} of ${S.length}</b><span class="gd-dots">${S.map((_, j) => `<button type="button" data-gstep="${j}" class="${j === i ? "on" : did(cur[0])[j] ? "ok" : ""}" aria-label="Step ${j + 1}"></button>`).join("")}</span></div>${i ? "" : `<p class="gd-why">${cur[2]}</p>`}<div class="gd-txt">${x}</div>${pic}${cur[0] === "eapp" ? `<p class="small">See “Windows protected your PC,” or stuck? Stop and send your manager a screenshot.</p>` : ""}<div class="gd-nav"><button type="button" class="btn secondary" data-gback="1" ${n || i ? "" : "disabled"}>Back</button><button type="button" class="btn" data-gnext="1">${last ? nextName : "Next"}</button></div></div></div>`;
+  }
+  function move(by) {
+    const P = PARTS(), n = P.findIndex(p => p[0] === at.k);
+    if (by < 0) { if (at.k === "end") { const p = P[P.length - 1]; at = { k: p[0], i: p[3]().length - 1 }; } else if (at.i > 0 && !(at.k === "chrome" && inChrome() && !at.show)) at.i--; else if (n > 0) { const p = P[n - 1]; at = { k: p[0], i: p[3]().length - 1 }; } return; }
+    const cur = P[n]; if (!(at.k === "chrome" && inChrome() && !at.show)) { store.realSetup = store.realSetup || {}; const id = at.k + "_" + pc(), o = store.realSetup[id] = store.realSetup[id] || {}; o[at.i] = true; save(); if (at.i < cur[3]().length - 1) { at.i++; return; } }
+    at = P[n + 1] ? { k: P[n + 1][0], i: 0 } : { k: "end" };
   }
   // The installer's link is only handed to invited agents and managers.
   const testKey = () => { try { return localStorage.getItem("vpa_test_key") || ""; } catch (e) { return ""; } };
@@ -122,18 +142,14 @@
     document.querySelectorAll("[data-eapplink]").forEach(x => { x.innerHTML = !EURL ? "<b>Ask your manager for the CE3_Setup.zip link.</b>" : x.dataset.eapplink === "copy" ? `<button type="button" class="btn gd-dl" data-eappcopy="1">Copy eApp link</button>` : dlb("Download eApp", esc(EURL), 'target="_blank" rel="noopener"'); });
   }
   document.addEventListener("click", e => {
-    const t = e.target.closest && e.target.closest("[data-pc], [data-eappcopy], [data-gjump], [data-setup]"); if (!t) return;
-    if (t.dataset.pc) { store.computer = t.dataset.pc; save(); return render(); }
-    if (t.dataset.setup) { view = { name: "setup" }; return render(); }
-    if (t.dataset.gjump) return $id("gd_" + t.dataset.gjump).scrollIntoView({ behavior: "smooth" });
-    copy(EURL); t.textContent = "Copied";
+    const t = e.target.closest && e.target.closest("[data-pc], [data-eappcopy], [data-gpart], [data-gstep], [data-gback], [data-gnext], [data-gshow], [data-setup]"); if (!t || t.disabled) return; const d = t.dataset;
+    if (d.eappcopy) { copy(EURL); t.textContent = "Copied"; return; }
+    if (d.setup) { view = { name: "setup" }; at = pc() ? firstOpen() : null; }
+    else if (d.pc) { store.computer = d.pc === "none" ? "" : d.pc; at = null; save(); }
+    else if (d.gpart) at = { k: d.gpart, i: Math.max(0, (PARTS().find(p => p[0] === d.gpart))[3]().findIndex((_, i) => !did(d.gpart)[i])) };
+    else if (d.gstep) at.i = +d.gstep; else if (d.gshow) at = { k: "chrome", i: 0, show: true }; else move(d.gback ? -1 : 1);
+    render(); const m = document.getElementById("main"); m.scrollTop = 0; const f = m.querySelector("[data-gnext]"); if (f) f.focus({ preventScroll: true });
   });
-  document.addEventListener("change", e => {
-    const t = e.target, r = t && t.dataset && t.dataset.real; if (!r) return; const [k, i] = r.split(":"), id = k + (k === "epic" ? "" : "_" + pc());
-    store.realSetup = store.realSetup || {}; const o = store.realSetup[id] = store.realSetup[id] || {}; o[i] = t.checked; save();
-    t.closest(".gd-step").classList.toggle("did", t.checked); const b = document.querySelector(`[data-gjump="${k}"]`), [a, n] = part(k), g = G3.findIndex(x => x[0] === k); if (b) b.textContent = `${g + 1}. ${G3[g][1]} ${a === n ? "✓" : a + "/" + n}`;
-  });
-  const allSet = () => !!pc() && G3.every(([k]) => { if (k === "chrome" && inChrome()) return true; const [a, b] = part(k); return a === b; });
 
 
   const pull = [
@@ -258,8 +274,8 @@
   const oHome = homeView;
   homeView = function () {
     const h = oHome().replace(/Zoom practice: (Live Call)/g, "Practice: $1"); if (allSet() || !store.name) return h;
-    const n = pc() ? G3.map(([k, t]) => [t, part(k)]).filter(([t, [a, b]]) => a < b && !(t === "Chrome" && inChrome())).map(x => x[0]) : G3.map(x => x[1]);
-    return h.replace(/<div class="card/, `<div class="card" style="display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:16px;margin-bottom:0"><div><h2 style="margin:0">Set up your computer</h2><p class="small" style="margin:4px 0 0">Picture steps for ${n.length > 2 ? "Chrome, Epic, Call Assist and eApp" : n.join(" and ")}. Do this before you start calling real leads.</p></div><button type="button" class="btn secondary" data-setup="1">Open the steps</button></div><div class="card`);
+    const n = pc() ? PARTS().filter(p => !full(p)).map(p => p[1]) : [];
+    return h.replace(/<div class="card/, `<div class="card" style="display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:16px;margin-bottom:0"><div><h2 style="margin:0">Set up your computer</h2><p class="small" style="margin:4px 0 0">${n.length ? "Left to do: " + n.join(", ") : "Picture steps for Windows and Mac"}. Do this before you start calling real leads.</p></div><button type="button" class="btn secondary" data-setup="1">Open the steps</button></div><div class="card`);
   };
   const W = [["Zoom basics, the ADP phone call and its rebuttals, then the full presentation on Zoom or by phone.", "your first call with Epic and Call Assist, every lead type, booking appointments, then the full presentation on Zoom or by phone."]];
   const oRen = render;
@@ -270,7 +286,7 @@
   document.addEventListener("click", () => setTimeout(addNav, 0), true);
   render = function () {
     const r = oRen.apply(this, arguments); addNav();
-    if (view.name === "setup" && store.name && !accessLocked() && !(typeof DEVGATE !== "undefined" && DEVGATE)) { const m = document.getElementById("main"), y = m.scrollTop; m.innerHTML = setupView(); m.scrollTop = y; } document.querySelectorAll(".page p.lead").forEach(p => W.forEach(([a, b]) => { if (p.textContent.includes(a)) p.textContent = p.textContent.replace(a, b); })); return r; };
+    if (view.name === "setup" && store.name && !accessLocked() && !(typeof DEVGATE !== "undefined" && DEVGATE)) { const m = document.getElementById("main"), y = m.scrollTop; m.innerHTML = setupView(); m.scrollTop = y; const h = m.querySelector("[data-go=home]"); if (h) h.onclick = () => { view = { name: "home" }; render(); }; } document.querySelectorAll(".page p.lead").forEach(p => W.forEach(([a, b]) => { if (p.textContent.includes(a)) p.textContent = p.textContent.replace(a, b); })); return r; };
   window.__MIS = { LIVE, TXT, setupView };
   render();
 })();
