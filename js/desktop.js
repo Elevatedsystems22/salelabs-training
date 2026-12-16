@@ -634,7 +634,7 @@
     const rail = document.querySelector(".rail");
     if (rail && room() && (store.name || isManager()) && !document.getElementById("dkNav")) { const ref = rail.querySelector('[data-go="practice"]'); if (ref) { const b = document.createElement("button"); b.id = "dkNav"; b.type = "button"; b.className = "navbtn main"; b.innerHTML = `<span class="badge">▣</span><span>EPIC + eApp practice</span><span></span>`; b.onclick = () => open(); ref.parentNode.insertBefore(b, ref); } }
   }
-  document.addEventListener("click", () => setTimeout(addNav, 0));
+  document.addEventListener("click", () => setTimeout(addNav, 0), true);
   const oR = render;
   render = function () { const r = oR.apply(this, arguments); addNav(); return r; };
   const oCO2 = callOpen; callOpen = function (f, fm) { return liveOK || oCO2(f, fm); };
