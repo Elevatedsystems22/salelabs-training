@@ -629,12 +629,14 @@
     return `<div class="page"><div class="eyebrow">Practice computer</div><h1>${esc(m.title)}</h1><p class="lead">${INTRO_T[id][0]}</p>${room() ? "" : `<div class="warn"><b>${small().t}</b>${small().p}</div>`}<div class="card"><p>${INTRO_T[id][1]}. The bar at the top tells you what to do next. Pass with 80 or better.${b ? ` Your best: ${b.best}.` : ""}</p><div class="row"><button class="btn" id="dkGo" type="button" ${room() ? "" : "disabled"}>Start</button><button class="btn secondary" data-go="module" data-id="${id}" type="button">Back to the lesson</button>${b && b.pass && n ? `<button class="btn secondary" data-go="module" data-id="${n.id}" type="button">Next: ${esc(n.title)}</button>` : ""}</div></div></div>`;
   };
   bindZoomSim = function () { if (!INTRO_T[view.id]) return oB(); const b = document.getElementById("dkGo"), id = view.id; if (b) b.onclick = () => open(id); };
-  const oR = render;
-  render = function () {
-    const r = oR.apply(this, arguments), rail = document.querySelector(".rail");
+  // Opening a day in the lesson list redraws the menu on its own, so the button is put back after clicks too.
+  function addNav() {
+    const rail = document.querySelector(".rail");
     if (rail && room() && (store.name || isManager()) && !document.getElementById("dkNav")) { const ref = rail.querySelector('[data-go="practice"]'); if (ref) { const b = document.createElement("button"); b.id = "dkNav"; b.type = "button"; b.className = "navbtn main"; b.innerHTML = `<span class="badge">▣</span><span>EPIC + eApp practice</span><span></span>`; b.onclick = () => open(); ref.parentNode.insertBefore(b, ref); } }
-    return r;
-  };
+  }
+  document.addEventListener("click", () => setTimeout(addNav, 0));
+  const oR = render;
+  render = function () { const r = oR.apply(this, arguments); addNav(); return r; };
   const oCO2 = callOpen; callOpen = function (f, fm) { return liveOK || oCO2(f, fm); };
   window.__DESK = { int: { MIS, PAGES, BR, U: () => U, M: () => M, P: () => P, D: () => D, toast, paint, fire, miss, setTab, openCA, close, el, set, keep, agent, nowT, finish }, open, close, state: () => ({ U, D, M, P, on }), leads, L, ACT, go, G, flow, checkE };
   render();
