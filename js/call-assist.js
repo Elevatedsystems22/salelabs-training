@@ -404,7 +404,7 @@
   const oModuleView = moduleView;
   moduleView = function (id) {
     const h = oModuleView(id); if (id !== ID) return h;
-    return h.replace(/Zoom practice( <span|<\/h3>)/g, "Call Assist practice$1").replace(/Run a practice (Zoom )?meeting:.*?<\/p>/, `From EPIC login to a lead that's ready to present: ${TASKS.length} quick tasks.</p>`).replace(/Start Zoom practice/g, "Start");
+    return h.replace(/Zoom practice(?=\s*(<span|<\/h3>))/g, "EPIC practice").replace(/Run a practice (Zoom )?meeting:.*?<\/p>/, `From your lead list to a lead that's ready to present: 23 quick steps.</p>`).replace(/Start Zoom practice/g, "Start");
   };
   const oHome = homeView;
   homeView = function () { return oHome().replace(/Zoom practice: (EPIC|The eApp|Rapport|Referral|The Close)/g, "Practice: $1"); };

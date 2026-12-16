@@ -438,8 +438,8 @@ Output ONLY JSON: {"score":0-100,"summary":"2 short sentences to the agent as 'y
   moduleView = function (id) {
     const h = oMV(id).replace(/Read the presentation out loud from the opening through this lesson/g, id === "q_full" ? "Run the whole presentation out loud" : "Read this section out loud with a client");
     if (id !== EID && !bySec(id)) return h;
-    const t = id === EID ? "eApp practice" : "Live practice", d = id === EID ? `${SCREENS.length} screens with a practice family, Call Assist beside you.` : "Out loud with an AI client who answers back.";
-    return h.replace(/Zoom practice( <span|<\/h3>)/g, t + "$1").replace(/Run a practice (Zoom )?meeting:.*?<\/p>/, d + "</p>").replace(/Start Zoom practice/g, "Start");
+    const t = id === EID ? "eApp practice" : "Live practice", d = id === EID ? "Every eApp screen with a practice family, Call Assist beside you." : "Out loud with an AI client who answers back.";
+    return h.replace(/Zoom practice(?=\s*(<span|<\/h3>))/g, t).replace(/Run a practice (Zoom )?meeting:.*?<\/p>/, d + "</p>").replace(/Start Zoom practice/g, "Start");
   };
   CA.keep = () => view.name === "zoomsim" && view.id === EID && ea && ea.phase === "run";
   const oRp2 = render;
