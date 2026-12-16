@@ -8,7 +8,7 @@
    ========================================================= */
 (() => {
   const DK = window.__DESK, I = DK.int, { MIS, PAGES, BR } = I, K = window.__CA, { CA, win, ls } = K, $id = i => document.getElementById(i);
-  const EPIC_URL = "https://sso.globelifeinc.com/SecureAuth89/", INSTALL_URL = "https://elevatedsystems.site/call-assist-install", PKEY = "CA-PRAC-TICE-2026";
+  const EPIC_URL = "https://sso.globelifeinc.com/SecureAuth89/", CHROME_URL = "https://www.google.com/chrome/", CA_ZIP = ASSET_BASE + "downloads/call-assist.zip";
   const pc = () => store.computer || "", isMac = () => pc() ? pc() === "mac" : /Mac/i.test(navigator.platform || navigator.userAgent), U = I.U, M = I.M, L = DK.L, low = t => String(t || "").trim().toLowerCase();
   const PRICE = "Call Assist is free while you're in training and for your first month after. Then it's $50 a month.";
   const QS = typeof QS_PLAN !== "undefined";
@@ -42,6 +42,7 @@
   const PAR_URL = "https://www.parallels.com/products/desktop/download/";
   css.textContent += `
   .gd-step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px 14px; padding: 22px 0; border-top: 1px solid #dfe4ea; } .gd-step:first-of-type { border-top: 0; } .gd-n { width: 32px; height: 32px; border-radius: 50%; background: #0B4DB5; color: #fff; font-weight: 700; display: grid; place-items: center; } .gd-step > div:last-child { display: grid; gap: 12px; justify-items: start; min-width: 0; } .gd-step p { margin: 0; font-size: 17px; line-height: 1.5; padding-top: 3px; } .gd-step .gd-ok { display: flex; align-items: center; gap: 9px; font-size: 14px; cursor: pointer; } .gd-ok input { width: 19px; height: 19px; } .gd-step.did .gd-n { background: #1d7a3a; }
+  .gd-step p .gd-dl { display: flex; width: fit-content; margin-top: 10px; text-decoration: none; }
   .pc-pick { display: flex; gap: 10px; flex-wrap: wrap; } .gd-jump { display: flex; flex-wrap: wrap; gap: 8px; }
   .gp { width: 100%; max-width: 600px; border: 1px solid #c3ccd9; border-radius: 10px; overflow: hidden; background: #fff; color: #222; font: 13px/1.4 Arial, Helvetica, sans-serif; position: relative; box-shadow: 0 2px 10px rgba(15,30,60,.10); } .gp * { box-sizing: border-box; } .gp .ab { display: flex; align-items: center; gap: 9px; background: #dfe8fb; padding: 9px 12px; } .gp .ab .u { flex: 1; min-width: 0; background: #fff; border-radius: 99px; padding: 7px 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gp .bk { display: flex; gap: 14px; align-items: center; background: #dfe8fb; padding: 0 14px 8px; } .gp .sq { width: 13px; height: 13px; border-radius: 4px; background: #1b4b74; display: inline-block; vertical-align: -2px; margin-right: 6px; }
   .gp .bd { padding: 18px; display: grid; gap: 12px; justify-items: start; } .gp .bt { display: inline-block; background: #1F4FD8; color: #fff; border-radius: 7px; padding: 8px 16px; font-weight: 700; } .gp .bt.g { background: #e8ebf0; color: #222; } .gp .in { border: 1px solid #9aa5b5; border-radius: 6px; padding: 7px 10px; min-width: 190px; display: inline-block; background: #fff; } .gp .pp { width: 270px; justify-self: end; border: 1px solid #ccd4df; border-radius: 10px; box-shadow: 0 5px 18px rgba(0,0,0,.2); padding: 13px; display: grid; gap: 9px; background: #fff; } .gp .ln { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .gp .gr { color: #5b6472; }
@@ -55,23 +56,28 @@
   const ab = (u, right = "") => `<div class="ab"><span class="u">${u}</span>${right}</div>`, bk = r => `<div class="bk"><span ${r ? `class="ring" style="padding:2px 6px"` : ""}><i class="sq"></i>Epic</span></div>`;
   const fic = (i, n, r) => `<div class="ic ${r ? "ring" : ""}"><span>${i}</span>${n}</div>`, wn = (t, h) => `<div class="dk"><div class="wn"><b>${t}</b><div>${h}</div></div></div>`;
   const extract = zip => gp(`Right-click ${zip} and choose Extract All`, wn("Downloads", fic("🗜️", zip) + `<div class="mn"><span>Open</span><span class="ring">Extract All...</span><span>Delete</span></div>`));
+  const dlb = (t, u, o = "") => `<a class="btn gd-dl" href="${u}" ${o}>⬇ ${t}</a>`;
+  const inChrome = () => /Chrome\//.test(navigator.userAgent) && !/Edg\/|OPR\/|CriOS/.test(navigator.userAgent);
+  const CHROME_S = () => [
+    ["Press the button, then press <b>Download Chrome</b> on Google's page." + dlb("Get Google Chrome", CHROME_URL, 'target="_blank" rel="noopener"'), gp("Press Download Chrome", ab("google.com/chrome") + `<div class="bd"><b style="font-size:17px">Google Chrome</b>${ring(`<span class="bt">Download Chrome</span>`)}</div>`)],
+    isMac() ? ["Open <b>googlechrome.dmg</b> from Downloads. Drag Chrome onto the <b>Applications</b> folder.", gp("Drag Chrome onto Applications", wn("Google Chrome", fic("🌐", "Google Chrome", 1) + `<div style="font-size:34px;padding-top:8px;color:#E8590C">➜</div>` + fic("🗂️", "Applications")))] : ["Open <b>ChromeSetup.exe</b> from Downloads. If Windows asks, press <b>Yes</b>.", gp("Double-click ChromeSetup.exe", wn("Downloads", fic("⚙️", "ChromeSetup.exe", 1)))],
+    ["Open Chrome, sign in to SaleLabs there, and come back to this page. Do the rest in Chrome.", ""]
+  ];
   const EPIC_S = () => [
-    [`Open Epic in Chrome: <a href="${EPIC_URL}" target="_blank" rel="noopener">Epic sign-in page</a>.`, gp("The Epic address in Chrome's address bar", ab(ring(EPIC_URL)) + `<div class="bd"><b>Epic sign-in</b><span class="in gr">Username</span></div>`)],
+    ["Open Epic in Chrome." + dlb("Open Epic", EPIC_URL, 'target="_blank" rel="noopener"').replace("⬇ ", ""), gp("The Epic address in Chrome's address bar", ab(ring(EPIC_URL)) + `<div class="bd"><b>Epic sign-in</b><span class="in gr">Username</span></div>`)],
     ["Click the star at the end of the address bar. Name it <b>Epic</b>, choose <b>Bookmarks bar</b>, and press <b>Done</b>.", gp("Click the star, type Epic for the name, choose Bookmarks bar, press Done", ab(EPIC_URL, ring("★", 1)) + `<div class="bd" style="justify-items:stretch"><div class="pp"><b>Bookmark added</b><div class="ln">Name ${ring(`<span class="in" style="min-width:120px">Epic</span>`, 2)}</div><div class="ln">Folder ${ring(`<span class="in" style="min-width:120px">Bookmarks bar</span>`, 3)}</div><div style="text-align:right">${ring(`<span class="bt">Done</span>`, 4)}</div></div></div>`)],
-    [`From now on, click <b>Epic</b> on your bookmarks bar. If you don't see the bar, press ${isMac() ? "⌘ + Shift + B" : "Ctrl + Shift + B"}. Sign in with your Globe Life login.`, gp("Epic on the bookmarks bar", ab("Search or type a web address") + bk(1) + `<div class="bd"><span class="in gr">Username</span><span class="in gr">Password</span><span class="bt">Sign in</span></div>`)],
-    ["Pull up your leads. Click these four, in order.", gp("Geopointe Map, then the yellow folder, then Everywhere, then Call Clinic Leads", `<div class="ep1"><span>Home</span><span>Leads</span>${ring("<span>Geopointe Map</span>", 1)}<span>Accounts</span></div><div class="ep2"><div><b>Saved Layers</b><div class="sg" style="align-items:center"><span>Nearby</span><span>Shape</span><span>Map View</span>&nbsp;&nbsp;${ring(`<span>Everywhere</span>`, 3)}</div><div style="padding-left:6px">${ring("Call Clinic Leads", 4)}</div><div class="sg" style="align-items:center;gap:16px;font-size:18px">${ring("📁", 2)}<b style="font-size:18px">🗂️</b><b style="font-size:18px">🔍</b></div></div></div>`)]
+    [`Check that <b>Epic</b> shows under the address bar. Don't see it? Press ${isMac() ? "⌘ + Shift + B" : "Ctrl + Shift + B"}.`, gp("Epic on the bookmarks bar", ab("Search or type a web address") + bk(1))]
   ];
   const CA_S = () => [
-    [`Open the <a href="${INSTALL_URL}" target="_blank" rel="noopener">Call Assist install page</a> and press <b>Download</b>.`, gp("Press Download on the install page", ab("elevatedsystems.site/call-assist-install") + `<div class="bd"><b style="font-size:17px">Install Call Assist</b>${ring(`<span class="bt">Download</span>`)}</div>`)],
-    isMac() ? ["Open your Downloads folder and double-click <b>call-assist0.zip</b>.", gp("Double-click call-assist0.zip in Downloads", wn("Downloads", fic("🗜️", "call-assist0.zip", 1)))] : ["Open your Downloads folder. Right-click <b>call-assist0.zip</b>, choose <b>Extract All</b>, then press <b>Extract</b>.", extract("call-assist0.zip")],
+    ["Press the button to download Call Assist." + dlb("Download Call Assist", CA_ZIP, "download"), gp("call-assist.zip in your Chrome downloads", ab("SaleLabs", ring("⬇ call-assist.zip")))],
+    isMac() ? ["Open your Downloads folder and double-click <b>call-assist.zip</b>.", gp("Double-click call-assist.zip in Downloads", wn("Downloads", fic("🗜️", "call-assist.zip", 1)))] : ["Open your Downloads folder. Right-click <b>call-assist.zip</b>, choose <b>Extract All</b>, then press <b>Extract</b>.", extract("call-assist.zip")],
     ["Drag the <b>call-assist</b> folder into <b>Documents</b> and leave it there. If it gets deleted, Call Assist stops working.", gp("Drag the call-assist folder from Downloads to Documents", wn("Your files", fic("📁", "call-assist", 1) + `<div style="font-size:34px;padding-top:8px;color:#E8590C">➜</div>` + fic("🗂️", "Documents")))],
     ["In Chrome, type <b>chrome://extensions</b> in the address bar and press Enter.", gp("chrome://extensions typed in the address bar", ab(ring("chrome://extensions")))],
     ["Turn on <b>Developer mode</b> at the top right. Then press <b>Load unpacked</b>.", gp("Developer mode switched on, then Load unpacked", ab("chrome://extensions") + `<div class="bd" style="justify-items:stretch"><div class="ln"><b style="font-size:16px">Extensions</b>${ring(`Developer mode&nbsp;&nbsp;<i class="sw"></i>`, 1)}</div><div>${ring(`<span class="bt g">Load unpacked</span>`, 2)}</div></div>`)],
     [`Open <b>Documents</b>, click the <b>call-assist</b> folder once, and press <b>${isMac() ? "Select" : "Select Folder"}</b>.`, gp("Pick the call-assist folder", wn("Documents", fic("📁", "call-assist", 1) + `<div style="margin-left:auto;align-self:end">${ring(`<span class="bt">${isMac() ? "Select" : "Select Folder"}</span>`)}</div>`))],
     ["Click the puzzle piece next to the address bar, then the pin next to <b>Call Assist</b>.", gp("Click the puzzle piece, then the pin", ab("Search or type a web address", ring("🧩", 1)) + `<div class="bd" style="justify-items:stretch"><div class="pp"><b>Extensions</b><div class="ln"><span style="display:flex;gap:8px;align-items:center">${CAI}Call Assist for EPIC</span>${ring("📌", 2)}</div></div></div>`)],
-    ["Open Epic and press Reload. Click the Call Assist icon, paste your license key, and press <b>Activate</b>.", gp("Click the Call Assist icon, paste your key, press Activate", ab(EPIC_URL, ring(CAI, 1)) + `<div class="bd" style="justify-items:stretch"><div class="pp"><b style="font-size:16px">Activate Call Assist</b>License key${ring(`<span class="in">CA-XXXX-XXXX-XXXX</span>`, 2)}${ring(`<span class="bt">Activate</span>`, 3)}</div></div>`)],
+    ["Open Epic. Click the Call Assist icon, paste your license key, and press <b>Activate</b>.", gp("Click the Call Assist icon, paste your key, press Activate", ab(EPIC_URL, ring(CAI, 1)) + `<div class="bd" style="justify-items:stretch"><div class="pp"><b style="font-size:16px">Activate Call Assist</b>License key${ring(`<span class="in">CA-XXXX-XXXX-XXXX</span>`, 2)}${ring(`<span class="bt">Activate</span>`, 3)}</div></div>`)],
     ["Press the gear, type your name, and press <b>Save settings</b>. Your name shows up in every script.", gp("Press the gear, type your name, press Save settings", `<div class="bd"><div class="ln" style="width:100%"><span style="display:flex;gap:8px;align-items:center">${CAI}<b>Call Assist</b></span>${ring("⚙️", 1)}</div><div>Your name</div>${ring(`<span class="in">Your first name</span>`, 2)}${ring(`<span class="bt">Save settings</span>`, 3)}</div>`)],
-    ["Click any lead's row in Epic. When their name shows up in Call Assist, it's working.", gp("Click a lead row in Epic and it loads in Call Assist", `<div style="display:grid;grid-template-columns:1.5fr 1fr"><div class="bd" style="align-content:start;border-right:1px solid #ccd4df"><b>Mapped Data</b>${ring("JANE SAMPLE &nbsp; (555) 555-0100")}<span class="gr">JOHN SAMPLE &nbsp; (555) 555-0101</span></div><div class="bd" style="align-content:start;background:#F6F7F9"><span style="display:flex;gap:8px;align-items:center">${CAI}<b>Call Assist</b></span>${ring("<b>Jane Sample</b>")}</div></div>`)]
   ];
   const WIN_S = () => [
     ["Open Downloads. Right-click <b>CE3_Setup.zip</b>, choose <b>Extract All</b>, then press <b>Extract</b>.", extract("CE3_Setup.zip")],
@@ -81,20 +87,21 @@
   ];
   const anyway = r => gp("Press Download anyway", ab("Google Drive") + `<div class="bd"><b>Google Drive can't scan this file for viruses</b><span class="gr">CE3_Setup.zip is too large to scan.</span>${ring(`<span class="bt">Download anyway</span>`)}</div>`);
   const EAPP_S = () => (isMac() ? [
-    [`eApp only runs on Windows, so your Mac needs Parallels first. <a href="${PAR_URL}" target="_blank" rel="noopener">Download Parallels Desktop</a>.`, gp("Press Download on the Parallels page", ab("parallels.com/products/desktop/download") + `<div class="bd"><b style="font-size:17px">Parallels Desktop for Mac</b>${ring(`<span class="bt">Download</span>`)}</div>`)],
+    [`eApp only runs on Windows, so your Mac needs Parallels first.` + dlb("Get Parallels Desktop", PAR_URL, 'target="_blank" rel="noopener"'), gp("Press Download on the Parallels page", ab("parallels.com/products/desktop/download") + `<div class="bd"><b style="font-size:17px">Parallels Desktop for Mac</b>${ring(`<span class="bt">Download</span>`)}</div>`)],
     ["Open the file from Downloads and double-click <b>Install Parallels Desktop</b>. Press <b>Accept</b>, and type your Mac password if it asks.", gp("Double-click Install Parallels Desktop", wn("Parallels Desktop", fic("📦", "Install Parallels Desktop", 1)))],
     ["When it offers Windows 11, press <b>Install Windows</b>. Let it finish. This can take a while.", gp("Press Install Windows", wn("Get Windows 11 from Microsoft", `<div style="margin-left:auto">${ring(`<span class="bt">Install Windows</span>`)}</div>`))],
     ["Make a Parallels account when it asks. You get 14 days free. After that you have to buy it, so ask your manager which one to get.", gp("Make a Parallels account", wn("Parallels account", `<div style="display:grid;gap:11px">${ring(`<span class="in">Your email</span>`, 1)}${ring(`<span class="bt">Create account</span>`, 2)}</div>`))],
-    [`Copy the eApp link: <span data-eapplink="copy">getting your link…</span>`, ""],
+    [`Copy the eApp download link. <span data-eapplink="copy">Getting your link…</span>`, ""],
     ["Windows is now open in its own window on your Mac. <b>Inside that window</b>, open Microsoft Edge, paste the link in the address bar, and press Enter.", gp("Inside the Windows window, open Edge and paste the link", wn("Windows 11", `<div style="display:grid;gap:12px;width:100%"><span>${ring("🌐 Microsoft Edge", 1)}</span>${ring(`<span class="in" style="width:100%">Paste the link here</span>`, 2)}</div>`))],
     ["If Google says it can't scan the file, press <b>Download anyway</b>.", anyway()]
   ] : [
-    [`Download eApp: <span data-eapplink="open">getting your link…</span> If Google says it can't scan the file, press <b>Download anyway</b>.`, anyway()]
+    [`Press the button to download eApp. <span data-eapplink="open">Getting your download…</span> If Google says it can't scan the file, press <b>Download anyway</b>.`, anyway()]
   ]).concat(WIN_S());
 
   const G3 = [
-    ["epic", "Epic", "Your leads live here. Use Chrome, on the computer you'll call from.", EPIC_S, "No Globe Life login yet? Do steps 1 and 2 now and come back for the rest."],
-    ["ca", "Call Assist", "It sits beside Epic and shows you what to say. Get your license key from your manager first. " + PRICE, CA_S, ""],
+    ["chrome", "Chrome", "", CHROME_S, ""],
+    ["epic", "Epic", "This is where your leads are. Save it so it's always one click away.", EPIC_S, ""],
+    ["ca", "Call Assist", "It sits beside Epic in Chrome and shows you what to say. Get your license key from your manager first. " + PRICE, CA_S, ""],
     ["eapp", "eApp", "", EAPP_S, "See “Windows protected your PC,” or stuck on a step? Stop and send your manager a screenshot."]
   ];
   const did = k => { const d = (store.realSetup || {})[k + (k === "epic" ? "" : "_" + pc())]; return d || {}; };
@@ -103,15 +110,16 @@
   function setupView() {
     const head = `<div class="page"><h1>Set up your computer</h1><p class="lead">Do these on the computer you'll work from. Follow the pictures and click what's circled. Yours may look a little different.</p>${pick()}`;
     if (!pc()) return head + `</div>`;
-    const sub = { eapp: isMac() ? "You present and write the application in eApp. On a Mac: Parallels first, then Windows, then eApp. Set aside about an hour. Epic and Call Assist stay in Chrome on your Mac." : "You present and write the application in eApp. The download is almost 900 MB, so use good internet and have at least 5 GB free." };
+    const sub = { chrome: inChrome() ? "<b>✓ You're already in Chrome. Go on to Epic.</b>" : "Epic and Call Assist run in Google Chrome. Already have it? Open this page in Chrome and go on to Epic.", eapp: isMac() ? "You present and write the application in eApp. On a Mac: Parallels first, then Windows, then eApp. Set aside about an hour. Epic and Call Assist stay in Chrome on your Mac." : "You present and write the application in eApp. The download is almost 900 MB, so use good internet and have at least 5 GB free." };
     setTimeout(eappLink, 0);
-    return head + `<div class="gd-jump">${G3.map(([k, t], i) => { const [a, b] = part(k); return `<button type="button" class="btn small secondary" data-gjump="${k}">${i + 1}. ${t} ${a === b ? "✓" : `${a}/${b}`}</button>`; }).join("")}</div>${G3.map(([k, t, s, f, foot], n) => { const d = did(k); return `<div class="card" id="gd_${k}"><h2>${n + 1}. ${t}</h2><p>${sub[k] || s}</p>${f().map(([x, p], i) => `<div class="gd-step ${d[i] ? "did" : ""}"><div class="gd-n">${i + 1}</div><div><p>${x}</p>${p}<label class="gd-ok"><input type="checkbox" data-real="${k}:${i}" ${d[i] ? "checked" : ""}>Done</label></div></div>`).join("")}${foot ? `<p class="small">${foot}</p>` : ""}</div>`; }).join("")}</div>`;
+    return head + `<div class="gd-jump">${G3.map(([k, t], i) => { const [a, b] = part(k); return `<button type="button" class="btn small secondary" data-gjump="${k}">${i + 1}. ${t} ${a === b ? "✓" : k === "chrome" && inChrome() ? "✓" : `${a}/${b}`}</button>`; }).join("")}</div>${G3.map(([k, t, s, f, foot], n) => { const d = did(k); return `<div class="card" id="gd_${k}"><h2>${n + 1}. ${t}</h2><p>${sub[k] || s}</p>${k === "chrome" && inChrome() ? `<details><summary style="cursor:pointer">Need Chrome on another computer?</summary>` : ""}${f().map(([x, p], i) => `<div class="gd-step ${d[i] ? "did" : ""}"><div class="gd-n">${i + 1}</div><div><p>${x}</p>${p}<label class="gd-ok"><input type="checkbox" data-real="${k}:${i}" ${d[i] ? "checked" : ""}>Done</label></div></div>`).join("")}${k === "chrome" && inChrome() ? "</details>" : ""}${foot ? `<p class="small">${foot}</p>` : ""}</div>`; }).join("")}</div>`;
   }
   // The installer's link is only handed to invited agents and managers.
+  const testKey = () => { try { return localStorage.getItem("vpa_test_key") || ""; } catch (e) { return ""; } };
   let EURL = null;
   async function eappLink() {
-    if (EURL == null) { try { const w = creditWho(), r = await fetch("/api/setup-links?" + new URLSearchParams({ invite: w.invite || "", device: w.device || "", key: w.deviceKey || "" }), { headers: creditAuth() }); EURL = r.ok ? (await r.json()).eapp || "" : ""; } catch (e) { EURL = null; } }
-    document.querySelectorAll("[data-eapplink]").forEach(x => { x.innerHTML = !EURL ? "ask your manager for the CE3_Setup.zip link." : x.dataset.eapplink === "copy" ? `<button type="button" class="btn small secondary" data-eappcopy="1">Copy link</button>` : `<a href="${esc(EURL)}" target="_blank" rel="noopener">CE3_Setup.zip</a>.`; });
+    if (EURL == null) { try { const w = creditWho(), r = await fetch("/api/setup-links?" + new URLSearchParams({ invite: w.invite || "", device: w.device || "", key: w.deviceKey || "", test: testKey() }), { headers: creditAuth() }); EURL = r.ok ? (await r.json()).eapp || "" : ""; } catch (e) { EURL = null; } }
+    document.querySelectorAll("[data-eapplink]").forEach(x => { x.innerHTML = !EURL ? "<b>Ask your manager for the CE3_Setup.zip link.</b>" : x.dataset.eapplink === "copy" ? `<button type="button" class="btn gd-dl" data-eappcopy="1">Copy eApp link</button>` : dlb("Download eApp", esc(EURL), 'target="_blank" rel="noopener"'); });
   }
   document.addEventListener("click", e => {
     const t = e.target.closest && e.target.closest("[data-pc], [data-eappcopy], [data-gjump], [data-setup]"); if (!t) return;
@@ -125,7 +133,7 @@
     store.realSetup = store.realSetup || {}; const o = store.realSetup[id] = store.realSetup[id] || {}; o[i] = t.checked; save();
     t.closest(".gd-step").classList.toggle("did", t.checked); const b = document.querySelector(`[data-gjump="${k}"]`), [a, n] = part(k), g = G3.findIndex(x => x[0] === k); if (b) b.textContent = `${g + 1}. ${G3[g][1]} ${a === n ? "✓" : a + "/" + n}`;
   });
-  const allSet = () => !!pc() && G3.every(([k]) => { const [a, b] = part(k); return a === b; });
+  const allSet = () => !!pc() && G3.every(([k]) => { if (k === "chrome" && inChrome()) return true; const [a, b] = part(k); return a === b; });
 
 
   const pull = [
@@ -250,8 +258,8 @@
   const oHome = homeView;
   homeView = function () {
     const h = oHome().replace(/Zoom practice: (Live Call)/g, "Practice: $1"); if (allSet() || !store.name) return h;
-    const n = pc() ? G3.map(([k, t]) => [t, part(k)]).filter(([, [a, b]]) => a < b).map(x => x[0]) : G3.map(x => x[1]);
-    return h.replace(/<div class="card/, `<div class="card" style="display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:16px;margin-bottom:0"><div><h2 style="margin:0">Set up your computer</h2><p class="small" style="margin:4px 0 0">Picture steps for ${n.length > 2 ? "Epic, Call Assist and eApp" : n.join(" and ")}. Do this before you start calling real leads.</p></div><button type="button" class="btn secondary" data-setup="1">Open the steps</button></div><div class="card`);
+    const n = pc() ? G3.map(([k, t]) => [t, part(k)]).filter(([t, [a, b]]) => a < b && !(t === "Chrome" && inChrome())).map(x => x[0]) : G3.map(x => x[1]);
+    return h.replace(/<div class="card/, `<div class="card" style="display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:16px;margin-bottom:0"><div><h2 style="margin:0">Set up your computer</h2><p class="small" style="margin:4px 0 0">Picture steps for ${n.length > 2 ? "Chrome, Epic, Call Assist and eApp" : n.join(" and ")}. Do this before you start calling real leads.</p></div><button type="button" class="btn secondary" data-setup="1">Open the steps</button></div><div class="card`);
   };
   const W = [["Zoom basics, the ADP phone call and its rebuttals, then the full presentation on Zoom or by phone.", "your first call with Epic and Call Assist, every lead type, booking appointments, then the full presentation on Zoom or by phone."]];
   const oRen = render;
