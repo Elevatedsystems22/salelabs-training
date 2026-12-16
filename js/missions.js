@@ -321,7 +321,7 @@
 
   const oHome = homeView;
   homeView = function () {
-    const h = oHome().replace(/Zoom practice: (Live Call)/g, "Practice: $1"); if (allSet() || !store.name) return h;
+    const nx = MODULES.find(m => !m.optional && !moduleDone(m.id)), h0 = oHome().replace(/Zoom practice: (Live Call)/g, "Practice: $1"), h = nx && LIVE[nx.id] ? h0.replace(/about (\d+) minutes to read, then practice it out loud/, "about $1 minutes, a live call in Epic and Call Assist") : h0; if (allSet() || !store.name) return h;
     const n = pc() ? PARTS().filter(p => !full(p)).map(p => p[1]) : [];
     return h.replace(/<div class="card/, `<div class="card" style="display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:16px;margin-bottom:0"><div><h2 style="margin:0">Set up your computer</h2><p class="small" style="margin:4px 0 0">${n.length ? "Left to do: " + n.join(", ") : "Picture steps for Windows and Mac"}. Do this before you start calling real leads.</p></div><button type="button" class="btn secondary" data-setup="1">Open the steps</button></div><div class="card`);
   };
