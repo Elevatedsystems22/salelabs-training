@@ -6874,5 +6874,8 @@ render();
 initCaps();
 Promise.resolve(handleInvite()).then(() => deviceCheck()).then(() => { if (DEVGATE) { render(); return; } return pullState(true); }).then(() => { if (store.name && !/[?&]paid=/.test(location.search)) return loadCredits(); }).then(() => { if (accessLocked() || (view.name === "home" && CREDITS && CREDITS.access)) render(); }).catch(() => {});
 </script>
+<script src="js/test-mode.js"></script>
+<script src="js/call-assist.js"></script>
+<script src="js/sections.js"></script>
 </body>
 </html>
