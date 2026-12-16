@@ -25,6 +25,7 @@
   /* ---------- screen state ---------- */
   const E0 = () => ({ scr: "home", menu: "", v: {}, bad: {}, refs: [], kids: 1, rows: null, pop: "", lead: null, pay: {} });
   const U0 = () => ({ tab: "epic", tabs: [], page: "Home", side: "layers", sideOpen: true, scope: "Shape", open: { Individual: 1, Management: 1 }, maps: [], cur: 0, sel: null, info: null, cam: { x: -88.1, y: 30.7, w: 2.4 }, rec: {}, listView: "All Open Leads", q: "", toast: null, e: E0(), big: false });
+  const MIS = {}, PAGES = {}, BR = {}; let liveOK = false;
   let U = U0(), on = false, P = null, M = null, pollT = null, caStarted = "", toastT = null, drag = null;
 
   const css = document.createElement("style");
@@ -313,6 +314,7 @@
     if (l.status === "Do Not Call") return toast(`${l.name} is marked Do Not Call. Don't dial this lead.`, "err");
     U.sel = id; tellCA(l); fire("dial:" + id);
     P = { id, st: "ring", t0: Date.now(), cap: "", who: l.name.split(" ")[0] }; const me = P;
+    if (M && M.live) { const g = G(); P = null; if (id !== M.live) { miss([`That's ${l.name}. This call is to ${L(M.live).name}.`]); return paint(); } if (g && g.ev !== "live") { miss(["Not yet. " + g.p]); return paint(); } P = me; return live(FAMILIES.find(x => x.id === l.live), "dial"), paint(); }
     if (M && M.script && id === "brooks") { ring(1); setTimeout(() => { if (P !== me) return; P.st = "script"; P.t0 = Date.now(); hear("Hello?"); fire("answered"); paint(); }, 2600); return paint(); }
     if (l.live && !M) { const f = FAMILIES.find(x => x.id === l.live); if (callOpen(f, "dial") || isManager()) { live(f, "dial"); return paint(); } }
     ring(2); setTimeout(() => { if (P !== me) return; const [say, tip] = (ENDS[l.end || "vm"])(l); P.st = "talk"; P.t0 = Date.now(); P.tip = l.live ? `${P.who} didn't pick up. Pass ${P.who}'s lead-type lesson and they'll answer.` : tip; hear(say); paint(); }, 6200); paint();
@@ -322,7 +324,13 @@
   async function live(f, kind) {
     const me = P; me.live = true; me.st = "ring"; me.kind = kind; ring(1);
     toolOpenAt = null; practiceFormat = kind; view = { name: "practice" };
-    try { await startPracticeCall(f); } catch (e) {}
+    try {
+      if (M && M.live) { // a call that's part of a lesson never uses up the agent's free practice calls
+        const gate = await allowStart("drill", { required: !moduleDone(M.id) }); if (P !== me) return; if (!gate) { P = null; return paint(); }
+        liveOK = true; try { startCall(f, "practice", "dial"); } finally { liveOK = false; }
+        if (rp) { rp.useId = gate.useId; rp.creditKind = gate.used; rp.mis = { id: M.id, stage: M.stage }; rp.dialObjections = (rp.dialObjections || []).slice(0, M.stage === "call" ? 1 : 2); }
+      } else await startPracticeCall(f);
+    } catch (e) {}
     if (P !== me) return;
     if (!rp || view.name !== "call") { P = null; return paint(); }
     const j = document.getElementById("joinBtn"); if (j) j.click(); paint();
@@ -345,9 +353,10 @@
     const r = rp; let s = P.st;
     if (P.live) {
       if (r && !r.ended && r.phase === "live") { s = "live"; const f = r.msgs.filter(m => m.who === "family").slice(-1)[0], a = r.msgs.filter(m => m.who === "agent").slice(-1)[0]; P.t0 = r.started; P.cap = f ? `<b>${esc(f.speaker || P.who)}:</b> ${esc(f.text)}` : ""; P.me = r.partial || r.buffer || (a && a.text) || ""; P.mute = r.micMuted || !r.micOn; }
-      else if (r && r.wrap) s = "wrap"; else if (view.name === "grading") s = "grade"; else if (view.name === "results") { s = "score"; P.score = view.attempt && view.attempt.total; P.pass = view.attempt && view.attempt.pass; } else if (!r && P.st !== "ring") { P = null; return paint(); }
+      else if (r && r.wrap) s = "wrap"; else if (view.name === "grading") s = view.error ? "gerr" : "grade"; else if (view.name === "results") { s = "score"; P.score = view.attempt && view.attempt.total; P.pass = view.attempt && view.attempt.pass; } else if (!r && P.st !== "ring") { P = null; return paint(); }
     }
-    if (s !== P.st) { P.st = s; return paint(); }
+    if (s !== P.st) { P.st = s; if (M && M.live) { if (s === "score") return finish(); if (s === "grade") { M.k = M.goals.length - 1; M.flash = []; } else fire(s); } return paint(); }
+    if (M && M.live) fire("tick");
     const c = el.querySelector("#dkCap"), t = el.querySelector("#dkTm"), m = el.querySelector("#dkMe"), q = P.live ? P.cap : esc(P.cap);
     if (c && c.innerHTML !== q && P.st !== "ring") { c.innerHTML = q; if (P.live) { const x = document.createElement("div"); x.innerHTML = q; q !== x.innerHTML && (P.cap = x.innerHTML); } }
     if (m) m.textContent = P.me ? "You: " + P.me.slice(-140) : ""; if (t) t.textContent = tm();
@@ -356,11 +365,12 @@
   const tm = () => { const s = Math.max(0, Math.floor((Date.now() - P.t0) / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   function phoneHTML() {
     if (!P) return "";
-    const l = L(P.id), st = { ring: "Ringing…", script: "On the call", talk: "Connected", live: "On the call", wrap: "Call ended", grade: "Scoring…", score: "Scored", over: "Ended" }[P.st];
+    const l = L(P.id), st = { ring: "Ringing…", script: "On the call", talk: "Connected", live: "On the call", wrap: "Call ended", grade: "Scoring…", score: "Scored", gerr: "Not scored yet", over: "Ended" }[P.st];
     const goal = M && M.script ? G() : null;
     const h = `<div class="h"><div><b>${esc(l.name)}</b><br>${l.phone}</div><div style="text-align:right">${st}<br><span id="dkTm">${P.st === "ring" ? "" : tm()}</span></div></div>`;
     if (P.st === "ring") return h + `<div class="b"><button type="button" class="end" data-d="hang">Hang up</button></div>`;
     if (P.st === "wrap") return h + `<div class="c">Log the call in Call Assist: pick the disposition, then press Save &amp; log call.</div>`;
+    if (P.st === "gerr") return h + `<div class="c">Your call is saved, but the scoring didn't finish.</div><div class="b"><button type="button" class="go" data-d="regrade">Score it again</button></div>`;
     if (P.st === "grade") return h + `<div class="c">Listening back to your call. This takes about 20 seconds.</div>`;
     if (P.st === "score") return h + `<div class="c" style="font-size:17px"><b>${P.score == null ? "Done" : P.score + (P.pass ? " · Passed" : " · Not yet")}</b></div><div class="b"><button type="button" class="go" data-d="feedback">See my feedback</button><button type="button" data-d="phx">Next lead</button></div>`;
     return h + `<div class="c"><div id="dkCap" aria-live="polite">${P.live ? P.cap : esc(P.cap)}</div>${P.tip ? `<div style="margin-top:7px;color:#ffd479">${esc(P.tip)}</div>` : ""}</div>${P.live ? `<div id="dkMe" style="opacity:.8;font-size:12.5px;max-height:52px;overflow:hidden"></div><input id="dkType" placeholder="Or type what you'd say, then Enter" aria-label="Type what you'd say">` : ""}<div class="b">${P.live ? `<button type="button" data-d="mute" id="dkMute">Mute</button>` : ""}${goal && goal.say && !M.said ? `<button type="button" class="go" data-d="said">I read my line</button>` : ""}<button type="button" class="end" data-d="hang">Hang up</button></div>`;
@@ -372,6 +382,7 @@
   function wire() { CA.onMsg = onCA; CA.guard = M && M.guard ? M.guard : null; const w = win(); if (w) w.setGuard(CA.guard); }
   function openCA(present, type) {
     const l = present ? (U.e.lead && L(U.e.lead)) || curLead() : curLead();
+    if (M && MIS[M.id] && MIS[M.id].openCA && MIS[M.id].openCA() === false) return;
     if (present && !l) return toast("Pick a lead first.", "err");
     if (!room()) return toast("Make this window wider to open Call Assist.", "err");
     openPanel(present ? "present" : "panel", l ? caLead(l) : null, { type: type || "zoom", keepNotes: true, onReady: () => { wire(); const n = stepOf(U.e.scr); if (present && U.tab === "eapp" && n && n[0]) { const w = win(); if (w) w.go(n[0]); } fire(present ? "ca:present" : "ca:open"); } });
@@ -379,9 +390,9 @@
   }
   const DISPO = { "Appointment Set": "Appointment Booked" };
   function onCA(m) {
-    const l = curLead();
+    const l = curLead(); if (m.act === "settings" && PAGES.settings) { if (U.br && !U.br.tabs.includes("settings")) U.br.tabs = U.br.tabs.concat("settings"); setTab("p:settings"); fire("pg:settings"); return; }
     if (m.act === "start") caStarted = l && l.id;
-    if (m.act === "present") { setTimeout(() => { openCA(true, m.type); toast(`Presentation script is up for ${l ? l.name.split(" ")[0] : "your lead"}. ${l && !l.sent ? "Send the lead to eApp before you open it." : "Open eApp from the bookmarks."}`, "info"); }, 250); }
+    if (m.act === "present") { setTimeout(() => { openCA(true, m.type); toast(`Presentation script is up for ${l ? l.name.split(" ")[0] : "your lead"}. ${l && !l.sent ? "Send the lead to eApp before you open it." : "Now open eApp."}`, "info"); }, 250); }
     if (m.act === "ce3") setTab("eapp");
     if (m.act === "logged" && l) { const s = DISPO[m.dispo] || m.dispo; set(l.id, { status: s, reason: m.dispo + (m.when ? ", " + String(m.when).replace("T", " ") : ""), notes: [l.notes, m.notes].filter(Boolean).join("\n") }, `logged a call in Call Assist. Lead Status changed to ${s}.${m.notes ? " Notes: " + m.notes : ""}`); if (P && !P.live) P = null; caStarted = ""; toast(`EPIC updated: ${l.name} is now ${s}.`); }
     fire(m.act, m);
@@ -431,7 +442,7 @@
     },
     recalc() { price(); toast("Recalculated."); }, bank() { go("bank"); }, banksave() { const b = req([["payor", "Payor name"], ["prel", "Relationship"], ["draft", "Draft date"]]); if (Object.keys(b).length) { U.e.bad = b; return toast("Please fill in: " + Object.values(b).join(", ") + ".", "err"); } U.e.bank = V("draft"); go("pay"); toast("Payment method saved."); },
     /* lessons */
-    hint() { M.hints++; hintNow(); }, again() { sayAgain(); }, opt(i) { M.opt(+i); }, mdone(a) { const r = M && M.res; M = null; if (a === "stay") { wire(); return paint(); } close(); if (a === "redo") open(r.id); }, stopm() { confirmModal("Stop this lesson?", "You can start it again any time.", "Stop", () => { M = null; close(); }); }
+    hint() { M.hints++; hintNow(); }, again() { sayAgain(); }, opt(i) { M.opt(+i); }, mdone(a) { const r = M && M.res; M = null; if (r && MIS[r.id] && MIS[r.id].after && MIS[r.id].after(a, r)) return; if (a === "stay") { wire(); return paint(); } close(); if (a === "redo") open(r.id); }, regrade() { gradeAndSave(); }, stopm() { if (P && P.live && rp && !rp.ended) return toast("Hang up first.", "err"); if (document.getElementById("caWrap")) return toast("Log the call in Call Assist first.", "err"); confirmModal("Stop this lesson?", "You can start it again any time.", "Stop", () => { M = null; close(); }); }
   };
   function startE(l) {
     const e = U.e = E0(); e.scr = "entry"; e.lead = l ? l.id : null; e.v.lang = "English"; e.v.inf = "Inflation";
@@ -445,7 +456,7 @@
     const t = ev.target.closest("[data-d]"); if (!t || !el.contains(t) || t.disabled) return;
     if (t.tagName === "TR" && ev.target.closest("input")) return;
     const s = t.dataset.d, i = s.indexOf(":"), k = i < 0 ? s : s.slice(0, i), a = i < 0 ? "" : s.slice(i + 1);
-    if (drag && drag.moved) return; if (ACT[k]) ACT[k](a);
+    if (drag && drag.moved) return; if (ACT[k]) ACT[k](a); if (M && MIS[M.id]) fire("tick");
   });
   el.addEventListener("input", ev => {
     const t = ev.target, f = t.dataset.f, x = t.dataset.x;
@@ -466,7 +477,7 @@
   });
   el.addEventListener("keydown", ev => {
     if (ev.key !== "Enter") return; const t = ev.target;
-    if (t.id === "dkTop") ACT.topgo(); if (t.id === "dkCalc") ACT.calcok(); if (t.id === "dkFeed") ACT.feedsave(U.tab.slice(5));
+    if (t.id === "dkUrl") BR.go(t.value); if (t.id === "dkTop") ACT.topgo(); if (t.id === "dkCalc") ACT.calcok(); if (t.id === "dkFeed") ACT.feedsave(U.tab.slice(5));
     if (t.id === "dkType" && rp && rp.phase === "live" && t.value.trim()) { const v = t.value.trim(); t.value = ""; if (rp.familySpeaking) interruptFamily(); commitTurn(v); }
   });
   el.addEventListener("pointerdown", ev => { drag = null; const m = ev.target.closest("#dkMap"); if (m) drag = { x: ev.clientX, y: ev.clientY, c: Object.assign({}, U.cam), w: m.clientWidth }; });
@@ -477,23 +488,24 @@
     if (!on) return;
     const pg = el.querySelector(".dk-page"), key = U.tab + (U.tab === "eapp" ? U.e.scr : U.page), y = pg && pg.dataset.k === key ? pg.scrollTop : 0, of = el.querySelector("[data-keep=offer]"), oy = of ? of.scrollTop : 0, sd = el.querySelector(".ep-scroll"), sy = sd ? sd.scrollTop : 0;
     const a = document.activeElement, fid = a && el.contains(a) && a.id, ss = fid && a.selectionStart, tv = fid === "dkType" ? a.value : "", cv = (document.getElementById("dkCalc") || {}).value;
-    const app = U.tab === "eapp", tab = (t, n, x) => `<button type="button" class="dk-tab ${U.tab === t ? "on" : ""}" data-d="tab:${t}"><span>${esc(n)}</span>${x ? `<i data-d="${x}" role="button" aria-label="Close tab">✕</i>` : ""}</button>`;
-    el.innerHTML = `<div class="dk-tabs">${tab("epic", "EPIC" + (U.page === "Home" ? "" : " · " + U.page))}${U.tabs.map(id => tab("lead:" + id, "Lead: " + up((L(id) || {}).name), "close:" + id)).join("")}${U.appOpen ? tab("eapp", "eApp") : ""}<span class="dk-prac">PRACTICE COMPUTER · MADE-UP LEADS</span></div>
-      <div class="dk-url"><div class="ad">${app ? "eApp" : "EPIC"} practice copy</div><button type="button" class="ic ${CA.page ? "on" : ""}" data-d="ca" aria-label="Call Assist" title="Call Assist"><img src="${ASSET_BASE}call-assist/icons/icon48.png" width="22" height="22" alt=""></button><button type="button" class="dk-out" data-d="${M ? "stopm" : "quit"}">Back to SaleLabs</button></div>
-      <div class="dk-bm"><button type="button" data-d="tab:epic"><b style="background:#1b4b74"></b>EPIC</button><button type="button" data-d="tab:eapp"><b style="background:#f4703a"></b>eApp</button></div>${M ? coachHTML() : ""}
-      <div class="dk-page ${P && !app ? "ph" : ""}" data-k="${key}">${app ? eappHTML() : epicHTML()}</div>${U.toast ? `<div class="dk-toast ${U.toast.k}" role="status" style="top:${M ? 190 : 108}px">${esc(U.toast.t)}</div>` : ""}<div id="dkPhone" class="${P ? "show" : ""} ${app ? "bar" : "r"}" role="region" aria-label="Phone">${phoneHTML()}</div>${M && M.res ? doneHTML() : ""}`;
+    const app = U.tab === "eapp", pgk = U.tab.startsWith("p:") ? U.tab.slice(2) : "", br = U.br, tab = (t, n, x) => `<button type="button" class="dk-tab ${U.tab === t ? "on" : ""}" data-d="tab:${t}"><span>${esc(n)}</span>${x ? `<i data-d="${x}" role="button" aria-label="Close tab">✕</i>` : ""}</button>`;
+    el.innerHTML = `<div class="dk-tabs">${br && br.tabs ? br.tabs.map(k => tab("p:" + k, PAGES[k].t)).join("") : pgk ? tab(U.tab, PAGES[pgk].t) : ""}${br && !br.epic ? "" : tab("epic", "EPIC" + (U.page === "Home" ? "" : " · " + U.page))}${U.tabs.map(id => tab("lead:" + id, "Lead: " + up((L(id) || {}).name), "close:" + id)).join("")}${U.appOpen ? tab("eapp", "eApp") : ""}<span class="dk-prac">PRACTICE COMPUTER · MADE-UP LEADS</span></div>
+      <div class="dk-url">${br || pgk ? BR.bar(pgk) : `<div class="ad">${app ? "eApp" : "EPIC"} practice copy</div>`}<button type="button" class="ic ${CA.page ? "on" : ""}" ${br && br.noCA ? 'style="display:none"' : ""} data-d="ca" aria-label="Call Assist" title="Call Assist"><img src="${ASSET_BASE}call-assist/icons/icon48.png" width="22" height="22" alt=""></button><button type="button" class="dk-out" data-d="${M ? "stopm" : "quit"}">Back to SaleLabs</button></div>
+      <div class="dk-bm">${br && !br.bm ? `<span style="color:#5b6472">Your bookmarks will show here</span>` : `<button type="button" data-d="${br ? "bmgo" : "tab:epic"}"><b style="background:#1b4b74"></b>Epic</button>`}${br ? "" : `<button type="button" data-d="tab:eapp" style="margin-left:auto" title="On your real computer, eApp is its own program"><b style="background:#f4703a"></b>Open eApp</button>`}</div>${M ? coachHTML() : ""}
+      <div class="dk-page ${P && !app ? "ph" : ""}" data-k="${key}">${app ? eappHTML() : pgk ? PAGES[pgk].html() : epicHTML()}</div>${U.toast ? `<div class="dk-toast ${U.toast.k}" role="status" style="top:${M ? 190 : 108}px">${esc(U.toast.t)}</div>` : ""}<div id="dkPhone" class="${P ? "show" : ""} ${app ? "bar" : "r"}" role="region" aria-label="Phone">${phoneHTML()}</div>${M && M.res ? doneHTML() : ""}`;
     const np = el.querySelector(".dk-page"); np.scrollTop = y; const no = el.querySelector("[data-keep=offer]"); if (no) no.scrollTop = oy; const ns = el.querySelector(".ep-scroll"); if (ns) ns.scrollTop = sy;
     const m = document.getElementById("dkMap"); if (m) m.setAttribute("viewBox", vb().join(" "));
     if (cv && document.getElementById("dkCalc")) document.getElementById("dkCalc").value = cv;
     if (fid) { const n = document.getElementById(fid); if (n && !n.disabled) { n.focus(); if (tv) n.value = tv; try { n.setSelectionRange(ss, ss); } catch (e) {} } }
     poll();
   }
-  function open(mission) {
+  function open(mission, part) {
     if (!room()) return confirmModal(small().t, small().p, "OK", () => {});
     on = true; document.body.classList.add("dk-open"); P = null; caStarted = "";
-    if (mission) begin(mission); else U.tab = "epic"; clearInterval(pollT); pollT = setInterval(poll, 300); paint();
+    if (mission) begin(mission, part); else U.tab = "epic"; clearInterval(pollT); pollT = setInterval(poll, 300); paint();
   }
   function close(keepView) {
+    if (BR.off) BR.off();
     if (P && P.live && rp && !rp.ended) return toast("Hang up first.", "err");
     on = false; M = null; P = null; clearInterval(pollT); document.body.classList.remove("dk-open"); closePanel(); toolOpenAt = null; CA.onMsg = null; CA.guard = null; el.innerHTML = ""; render();
   }
@@ -531,7 +543,7 @@
     { p: "EPIC updated itself. It's 1:00 now, so get her into eApp. Click Danielle's name to open her record.", ev: "rec:brooks", h: "[data-d='rec:brooks'].lk" },
     { p: "Open the Details tab.", ev: "sub:brooks:details", h: "[data-d='sub:brooks:details']" },
     { p: "Under Additional Information, click Send Lead to eApp.", ev: "send:brooks", h: "[data-d='send:brooks']" },
-    { p: "Open eApp from the bookmarks bar.", ev: "eapp", h: ".dk-bm [data-d='tab:eapp']" },
+    { p: "Open eApp: press Open eApp at the top right. On your real computer, it's its own program.", ev: "eapp", h: ".dk-bm [data-d='tab:eapp']" },
     { p: "Click Individual eApp, then Start Presentation.", ev: "scr:leads", h: "[data-d='menu:Individual eApp'], [data-d='mi:Start Presentation']" },
     { p: "There she is. Click Danielle's row.", ev: "pick:brooks", h: "[data-d='pick:brooks']" },
     { p: "Press Start Presentation With Lead.", ev: "scr:entry", h: "[data-d=with]" }
@@ -567,10 +579,11 @@
   }
   const G = () => M && M.goals ? M.goals[M.k] : null;
   const cue = () => { const c = EAPP_P[U.e.scr]; return Array.isArray(c) ? c[Math.min(U.e.refs.length, 2)] : c || { p: "Read it from Call Assist, then keep going." }; };
-  function begin(id) {
+  function begin(id, part) {
     D.ch.brooks = undefined; delete D.ch.brooks; delete D.ch.miller; D.added = D.added.filter(l => !/^(Rachel|Danielle) /.test(l.sponsor || "")); keep(); ls("l:callLog", []); dead.clear(); closePanel();
     U = U0(); M = { id, k: 0, wrong: 0, hints: 0, log: [], flash: [], said: false };
-    if (id === "q_ca") { M.goals = EPIC_GOALS; M.script = true; M.guard = guard; }
+    if (MIS[id]) { Object.assign(M, { goals: MIS[id].goals(part), part }); MIS[id].begin(M, part); }
+    else if (id === "q_ca") { M.goals = EPIC_GOALS; M.script = true; M.guard = guard; }
     else { set("miller", { sent: nowT() }); U.appOpen = true; U.tab = "eapp"; M.check = checkE; M.ref = checkRef; M.opt = i => { if (i === 1) return finish(); miss([i ? "That's a yes-or-no question. Give them two options instead." : "Too much. Going line by line confuses them."]); paint(); }; }
   }
   // In the lesson, a wrong press in Call Assist is stopped and explained, so the call stays on track. Everything else stays clickable.
@@ -583,7 +596,8 @@
   function miss(a) { M.wrong++; M.flash = [...new Set(a)]; M.log.push(...a); }
   function fire(ev, d) {
     if (!M || M.res) return;
-    if (M.goals) { const g = G(); if (!g) return; if ((g.ev && g.ev === ev) || (g.ca && d && g.ca(d))) { M.k++; M.flash = []; M.said = false; const w = win(); if (w) w.highlight(null); if (!G()) return finish(); setTimeout(paint, 0); } return; }
+    if (M.goals) { const g = G(); if (!g) return; if ((g.ev && g.ev === ev) || (g.ca && d && g.ca(d))) { M.k++; M.flash = []; M.said = false; const w = win(); if (w) w.highlight(null); if (!G()) return finish(); while (G() && G().ok && G().ok()) M.k++; if (!G()) return finish(); setTimeout(paint, 0); }
+      else if (g.ok && g.ok()) { while (G() && G().ok && G().ok()) { M.k++; M.flash = []; } const w = win(); if (w) w.highlight(null); if (!G()) return finish(); setTimeout(paint, 0); } return; }
     if (/^(scr:|ref:)/.test(ev)) { M.flash = []; setTimeout(sayAgain, 250); }
   }
   let sayRun = 0;
@@ -596,15 +610,16 @@
   const paintCoach = () => { const c = el.querySelector(".dk-coach"); if (c) c.outerHTML = coachHTML(); };
   function coachHTML() {
     const g = G(), c = g || cue(), fl = flow(), i = fl.indexOf(U.e.scr);
-    return `<div class="dk-coach" aria-live="polite"><span class="n">${M.goals ? `${M.k + 1} of ${M.goals.length}` : i < 0 ? "Start" : `Screen ${i + 1}`}<br>Mistakes: ${M.wrong}</span><div class="t"><b>${esc(c.p)}</b>${!M.goals && c.say ? `<div class="s">${c.say.map(l => `<div><b>${l[0]}:</b> ${esc(l[1])}</div>`).join("")}</div>` : ""}${M.flash.length ? M.flash.length === 1 ? `<div class="w">${esc(M.flash[0])}</div>` : `<ul>${M.flash.slice(0, 6).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${c.opts ? `<div class="dk-bt" style="justify-content:flex-start;margin-top:8px">${c.opts.map((o, n) => `<button type="button" class="go" data-d="opt:${n}">${esc(o)}</button>`).join("")}</div>` : ""}</div><div class="dk-bt">${!M.goals && c.say ? `<button type="button" data-d="again">Hear it again</button>` : ""}${M.goals ? `<button type="button" data-d="hint">Show me</button>` : ""}<button type="button" data-d="stopm">Stop</button></div></div>`;
+    return `<div class="dk-coach" aria-live="polite"><span class="n">${M.goals ? `${M.k + 1} of ${M.goals.length}` : i < 0 ? "Start" : `Screen ${i + 1}`}<br>Mistakes: ${M.wrong}</span><div class="t"><b>${esc(typeof c.p === "function" ? c.p() : c.p)}</b>${c.x ? c.x() : ""}${!M.goals && c.say ? `<div class="s">${c.say.map(l => `<div><b>${l[0]}:</b> ${esc(l[1])}</div>`).join("")}</div>` : ""}${M.flash.length ? M.flash.length === 1 ? `<div class="w">${esc(M.flash[0])}</div>` : `<ul>${M.flash.slice(0, 6).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${c.opts ? `<div class="dk-bt" style="justify-content:flex-start;margin-top:8px">${c.opts.map((o, n) => `<button type="button" class="go" data-d="opt:${n}">${esc(o)}</button>`).join("")}</div>` : ""}</div><div class="dk-bt">${!M.goals && c.say ? `<button type="button" data-d="again">Hear it again</button>` : ""}${M.goals ? `<button type="button" data-d="hint">Show me</button>` : ""}<button type="button" data-d="stopm">Stop</button></div></div>`;
   }
   function finish() {
-    const score = Math.max(0, 100 - M.wrong * 4 - M.hints * 2), pass = score >= 80, id = M.id; sayRun++;
+    const X1 = MIS[M.id] && MIS[M.id].score && MIS[M.id].score(M), score = X1 ? X1.score : Math.max(0, 100 - M.wrong * 4 - M.hints * 2), pass = X1 ? X1.pass : score >= 80, id = M.id; sayRun++;
     if (!store.zoomSim) store.zoomSim = {}; const p = store.zoomSim[id] || {};
-    store.zoomSim[id] = { pass: !!(p.pass || pass), best: Math.max(p.best || 0, score), tries: (p.tries || 0) + 1, at: new Date().toISOString() }; save(); try { notify("desktop_practice", { module: id, score, passed: pass }); } catch (e) {} checkModuleDone(id);
-    M.res = { id, score, pass }; if (P) P = null; CA.guard = null; const w = win(); if (w) w.setGuard(null); paint();
+    const okk = X1 && X1.ok ? Object.assign({}, p.ok, pass ? { [M.part]: 1 } : {}) : null, all = okk ? X1.ok.every(k => okk[k]) : pass;
+    store.zoomSim[id] = { ...(okk ? { ok: okk } : {}), pass: !!(p.pass || all), best: Math.max(p.best || 0, score), tries: (p.tries || 0) + 1, at: new Date().toISOString() }; save(); try { notify("desktop_practice", { module: id, score, passed: pass }); } catch (e) {} checkModuleDone(id);
+    M.res = { id, score, pass, x: X1, part: M.part }; if (P) P = null; CA.guard = null; const w = win(); if (w) w.setGuard(null); paint();
   }
-  const doneHTML = () => { const r = M.res; return `<div class="dk-done"><div role="dialog"><h2>${r.pass ? "Passed" : "Not yet"}: ${r.score}</h2><p>${r.id === "q_ca" ? r.pass ? "You pulled up your leads, worked the call, logged it, and got the lead into eApp." : "You made it through. Run it again with fewer wrong presses." : r.pass ? "You took a family from the lead list to the final offer." : "You made it through. Run it again with fewer mistakes."}</p>${M.log.length ? `<ul>${[...new Set(M.log)].slice(0, 5).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}<div class="row">${r.pass ? `<button type="button" data-d="mdone:back">Back to the lesson</button><button type="button" class="s" data-d="mdone:stay">Keep practicing on my own</button>` : `<button type="button" data-d="mdone:redo">Run it again</button><button type="button" class="s" data-d="mdone:back">Back to the lesson</button>`}</div></div></div>`; };
+  const doneHTML = () => { const r = M.res; if (MIS[r.id]) return MIS[r.id].done(r, M); return `<div class="dk-done"><div role="dialog"><h2>${r.pass ? "Passed" : "Not yet"}: ${r.score}</h2><p>${r.id === "q_ca" ? r.pass ? "You pulled up your leads, worked the call, logged it, and got the lead into eApp." : "You made it through. Run it again with fewer wrong presses." : r.pass ? "You took a family from the lead list to the final offer." : "You made it through. Run it again with fewer mistakes."}</p>${M.log.length ? `<ul>${[...new Set(M.log)].slice(0, 5).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}<div class="row">${r.pass ? `<button type="button" data-d="mdone:back">Back to the lesson</button><button type="button" class="s" data-d="mdone:stay">Keep practicing on my own</button>` : `<button type="button" data-d="mdone:redo">Run it again</button><button type="button" class="s" data-d="mdone:back">Back to the lesson</button>`}</div></div></div>`; };
 
   /* =========================================================  WHERE IT SHOWS UP IN THE COURSE  ========================================================= */
   const INTRO_T = { q_ca: ["You'll pull up leads in EPIC, work a call from Call Assist, book it, and send the lead to eApp. Everything on the screen works like the real thing.", "About 8 minutes"], q_eapp: ["You'll take the Miller family through the whole eApp with Call Assist beside it. They tell you their answers out loud and you type them.", "About 15 minutes"] };
@@ -620,6 +635,7 @@
     if (rail && room() && (store.name || isManager()) && !document.getElementById("dkNav")) { const ref = rail.querySelector('[data-go="practice"]'); if (ref) { const b = document.createElement("button"); b.id = "dkNav"; b.type = "button"; b.className = "navbtn main"; b.innerHTML = `<span class="badge">▣</span><span>EPIC + eApp practice</span><span></span>`; b.onclick = () => open(); ref.parentNode.insertBefore(b, ref); } }
     return r;
   };
-  window.__DESK = { open, close, state: () => ({ U, D, M, P, on }), leads, L, ACT, go, G, flow, checkE };
+  const oCO2 = callOpen; callOpen = function (f, fm) { return liveOK || oCO2(f, fm); };
+  window.__DESK = { int: { MIS, PAGES, BR, U: () => U, M: () => M, P: () => P, D: () => D, toast, paint, fire, miss, setTab, openCA, close, el, set, keep, agent, nowT, finish }, open, close, state: () => ({ U, D, M, P, on }), leads, L, ACT, go, G, flow, checkE };
   render();
 })();

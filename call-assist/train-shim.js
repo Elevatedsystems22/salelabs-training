@@ -75,8 +75,9 @@
     go(i) { const s = document.getElementById("p-jump"); if (!s) return; s.value = String(i); s.dispatchEvent(new Event("change", { bubbles: true })); },
     section() { const s = document.getElementById("p-jump"); return s ? +s.value : null; }
   };
+  try { if (parent.document.body.classList.contains("dk-open")) document.documentElement.classList.add("desk"); } catch (e) {} // the practice computer has a settings page
   const st = document.createElement("style");
-  st.textContent = ".ca-hint{outline:3px solid #F59E0B !important;outline-offset:2px;border-radius:10px;animation:cah 1.1s ease-in-out infinite}@keyframes cah{50%{outline-color:#FCD34D}}@media (prefers-reduced-motion:reduce){.ca-hint{animation:none}}#float-bar,[data-action=diagnose],.top-right .icon-btn{display:none !important}";
+  st.textContent = ".ca-hint{outline:3px solid #F59E0B !important;outline-offset:2px;border-radius:10px;animation:cah 1.1s ease-in-out infinite}@keyframes cah{50%{outline-color:#FCD34D}}@media (prefers-reduced-motion:reduce){.ca-hint{animation:none}}#float-bar,[data-action=diagnose],html:not(.desk) .top-right .icon-btn{display:none !important}";
   document.head.appendChild(st);
   window.addEventListener("load", () => setTimeout(() => tell({ act: "ready", page: /present/.test(location.pathname) ? "present" : "panel" }), 60));
 })();
