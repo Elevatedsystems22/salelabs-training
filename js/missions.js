@@ -244,7 +244,7 @@
         if (c.stage === "now" && a.decision !== "now") why.push("This one needs them to start right now.");
         if (c.stage === "now" && a.decision === "now" && !started) why.push("They said yes, but you didn't get them into eApp before you hung up.");
         if (/first|call/.test(c.stage) && a.decision === "hung_up") why.push("They hung up on you.");
-        const pass = !why.length; a.pass = pass; save();
+        const pass = !why.length; a.pass = pass; a.lesson = { id, need: passOf(c), why }; save();
         return { score: a.total || 0, pass, why, reb: m.raised ? [Object.keys(m.used || {}).length, Object.keys(m.raised).length] : null, moments: (a.moments || []).slice(0, 2), ok: c.fams };
       },
       done(r) {
@@ -295,6 +295,8 @@
   moduleView = function (id) {
     let h = oMV(id); if (!TXT[id]) return h;
     h = h.replace(/From your lead list to a lead that's ready to present: 23 quick steps\./, "Epic, Call Assist, and a client who answers back."); h = h.replace(/(Zoom|EPIC) practice(?=\s*(<span|<\/h3>))/g, "Live calls from Epic").replace(/Run a practice (Zoom )?meeting:.*?<\/p>/, "Epic, Call Assist, and a client who answers back." + "</p>").replace(/Start Zoom practice/g, "Start");
+    // One client: Start goes straight to the practice computer.
+    if (LIVE[id] && LIVE[id].fams.length === 1 && K.room()) h = h.replace(`data-go="zoomsim" data-id="${id}"`, `data-golive="${id}"`);
     return h;
   };
   const small = () => K.room() ? "" : `<div class="warn"><b>Make this window wider</b>Epic and Call Assist sit side by side, so they need more room. On a phone or tablet, open your SaleLabs link on a computer.</div>`;
@@ -306,7 +308,16 @@
     const head = `<div class="page"><div class="eyebrow">Practice computer</div><h1>${esc(m.title)}</h1><p class="lead">${m.summary}</p>${small()}`;
     return head + `<div class="card"><p>Use a headset if you have one, and talk like it's a real call. If your mic isn't working, you can type instead. Pass with ${passOf(c)} or better${c.fams.length > 1 ? ` on both calls` : ""}.</p>${c.fams.map(f => `<div class="mi-fam"><div><b>${esc(L(f).name)}</b><br><span class="small">${LT[f]} lead</span></div><div class="row">${b && b.ok && b.ok[f] ? `<span class="pill pass">Passed</span>` : ""}<button class="btn" data-mis="${id}" data-part="${f}" type="button" ${dis}>Call ${WHO[f]}</button></div></div>`).join("")}${tail}</div></div>`;
   };
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-golive]"); if (b) DK.open(b.dataset.golive, LIVE[b.dataset.golive].fams[0]); });
   bindZoomSim = function () { if (!TXT[view.id]) return oB(); document.querySelectorAll("[data-mis]").forEach(b => b.onclick = () => DK.open(b.dataset.mis, b.dataset.part)); };
+
+  // The feedback page for a lesson's call uses that lesson's pass mark and its reasons, not the exam's.
+  const oRV = resultsView;
+  resultsView = function (a) {
+    const h = oRV(a), l = a.lesson; if (!l) return h;
+    return h.replace(/pass is \d+\+/, `pass is ${l.need}+`).replace(/That's how a first call should go\./, "You passed this lesson.").replace(/Not passed: [^<]*\.<\/p>/, () => `Not passed yet. ${esc((l.why || []).join(" "))}</p>`)
+      .replace(/data-go="(practice|exam)" type="button">(Practice a harder family|Try the exam again|Practice again)/, `data-go="module" data-id="${l.id}" type="button">Back to the lesson`);
+  };
 
   const oHome = homeView;
   homeView = function () {

@@ -30,7 +30,7 @@
 
   const css = document.createElement("style");
   css.textContent = `
-  #dk { position: fixed; inset: 0; z-index: 45; display: none; flex-direction: column; background: #c9d9f7; color: #222; font: 12.5px/1.35 Arial, Helvetica, sans-serif; } body.dk-open #dk { display: flex; } body.dk-open.ca-open #dk { right: 400px; } body.dk-open { overflow: hidden; } body.dk-open #caWrap { z-index: 47; } body.dk-open #nbBar, body.dk-open [aria-label="Help"] { display: none; }
+  #dk { position: fixed; inset: 0; z-index: 45; display: none; flex-direction: column; background: #c9d9f7; color: #222; font: 12.5px/1.35 Arial, Helvetica, sans-serif; } body.dk-open #dk { display: flex; } body.dk-open.ca-open #dk { right: 400px; } body.dk-open { overflow: hidden; } body.dk-open #caWrap { z-index: 47; } body.dk-open:has(.dk-coach) #caWrap { display: none; } body.dk-open #micWarn { left: 16px; transform: none; bottom: 16px; width: auto; max-width: max(300px, min(560px, calc(100vw - 370px))); } body.dk-open.ca-open #micWarn { max-width: max(300px, min(560px, calc(100vw - 770px))); } body.dk-open:has(#dkPhone.show:not(.r):not(.bar)) #micWarn { left: 350px; } body.dk-open #nbBar, body.dk-open [aria-label="Help"] { display: none; }
   :where(#dk) * { box-sizing: border-box; } :where(#dk) button { font: inherit; cursor: pointer; } #dk button:focus-visible, #dk a:focus-visible, #dk input:focus-visible, #dk select:focus-visible { outline: 2px solid #1F4FD8; outline-offset: 1px; } :where(#dk) :is(h1, h2, h3, h4, p) { margin: 0; font-family: inherit; letter-spacing: 0; } #dk a, #dk .lk { color: #015ba7; text-decoration: none; background: none; border: 0; padding: 0; } #dk a:hover, #dk .lk:hover { text-decoration: underline; }
   .dk-tabs { display: flex; align-items: flex-end; gap: 2px; padding: 7px 10px 0; background: #88aaec; } .dk-tab { display: flex; align-items: center; gap: 8px; max-width: 210px; min-width: 0; border: 0; border-radius: 10px 10px 0 0; padding: 8px 12px; background: transparent; color: #10203f; } .dk-tab.on { background: #dfe8fb; font-weight: 700; } .dk-tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dk-tab i { font-style: normal; opacity: .7; padding: 0 3px; } .dk-prac { margin: 0 0 6px auto; background: #ffe94d; color: #8d1d12; font-weight: 800; font-size: 11px; letter-spacing: .04em; border-radius: 4px; padding: 4px 9px; white-space: nowrap; }
   .dk-url { display: flex; align-items: center; gap: 8px; background: #dfe8fb; padding: 6px 10px; } .dk-url .ad { flex: 1; background: #fff; border-radius: 99px; padding: 7px 14px; color: #444; white-space: nowrap; overflow: hidden; } .dk-url .ic { border: 0; background: none; border-radius: 8px; padding: 5px 7px; line-height: 0; } .dk-url .ic.on { background: #b9cdf6; } .dk-url .ic:hover { background: #cbd9f8; } .dk-out { border: 1px solid #7d93c4; background: #fff; border-radius: 99px; padding: 6px 12px; font-weight: 700; white-space: nowrap; }
@@ -348,6 +348,8 @@
     if (rp.dial) { if (CA.page === "panel") { rp.ca.started = !!P && caStarted === P.id; return true; } return false; }
     return CA.page === "present";
   };
+  const tailOf = t => t.length <= 140 ? t : "…" + t.slice(-138).replace(/^\S*\s+/, "");
+  const whenOf = w => { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(w); return m ? `${+m[2]}/${+m[3]}/${m[1]}, ${(+m[4] % 12) || 12}:${m[5]} ${+m[4] < 12 ? "AM" : "PM"}` : String(w); };
   function poll() {
     if (!on || !P) return;
     const r = rp; let s = P.st;
@@ -359,7 +361,7 @@
     if (M && M.live) fire("tick");
     const c = el.querySelector("#dkCap"), t = el.querySelector("#dkTm"), m = el.querySelector("#dkMe"), q = P.live ? P.cap : esc(P.cap);
     if (c && c.innerHTML !== q && P.st !== "ring") { c.innerHTML = q; if (P.live) { const x = document.createElement("div"); x.innerHTML = q; q !== x.innerHTML && (P.cap = x.innerHTML); } }
-    if (m) m.textContent = P.me ? "You: " + P.me.slice(-140) : ""; if (t) t.textContent = tm();
+    if (m) m.textContent = P.me ? "You: " + tailOf(P.me) : ""; if (t) t.textContent = tm();
     const b = el.querySelector("#dkMute"); if (b) b.textContent = P.mute ? "Unmute" : "Mute";
   }
   const tm = () => { const s = Math.max(0, Math.floor((Date.now() - P.t0) / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
@@ -395,7 +397,7 @@
     if (m.act === "start") caStarted = l && l.id;
     if (m.act === "present") { setTimeout(() => { openCA(true, m.type); toast(`Presentation script is up for ${l ? l.name.split(" ")[0] : "your lead"}. ${l && !l.sent ? "Send the lead to eApp before you open it." : "Now open eApp."}`, "info"); }, 250); }
     if (m.act === "ce3") setTab("eapp");
-    if (m.act === "logged" && l) { const s = DISPO[m.dispo] || m.dispo; set(l.id, { status: s, reason: m.dispo + (m.when ? ", " + String(m.when).replace("T", " ") : ""), notes: [l.notes, m.notes].filter(Boolean).join("\n") }, `logged a call in Call Assist. Lead Status changed to ${s}.${m.notes ? " Notes: " + m.notes : ""}`); if (P && !P.live) P = null; caStarted = ""; toast(`EPIC updated: ${l.name} is now ${s}.`); }
+    if (m.act === "logged" && l) { const s = DISPO[m.dispo] || m.dispo; set(l.id, { status: s, reason: m.dispo + (m.when ? ", " + whenOf(m.when) : ""), notes: [l.notes, m.notes].filter(Boolean).join("\n") }, `logged a call in Call Assist. Lead Status changed to ${s}.${m.notes ? " Notes: " + m.notes : ""}`); if (P && !P.live) P = null; caStarted = ""; toast(`EPIC updated: ${l.name} is now ${s}.`); }
     fire(m.act, m);
   }
 
