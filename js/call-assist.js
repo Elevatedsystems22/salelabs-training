@@ -46,11 +46,11 @@
 
   /* ---------- the practice leads, as EPIC shows them ---------- */
   const LEADS = {
-    brooks: { name: "Danielle Brooks", phone: "(251) 555-0142", leadType: "Accidental Death Policy", campaignType: "Referral", sponsor: "Keisha Moore", relationship: "Coworker", address: "Prichard, AL" },
-    johnson: { name: "Tasha Johnson", phone: "(251) 555-0117", leadType: "Pre-Submit", spouse: "Marcus", address: "Mobile, AL" },
-    whitaker: { name: "Earl Whitaker", phone: "(251) 555-0168", leadType: "WS Lapsed Policies", spouse: "Linda", address: "Saraland, AL" },
-    delgado: { name: "Angie Delgado", phone: "(251) 555-0193", leadType: "Policy Owner", spouse: "Ray", address: "Daphne, AL" },
-    boone: { name: "Travis Boone", phone: "(251) 555-0125", leadType: "Pre-Submit", address: "Mobile, AL" }
+    brooks: { name: "Danielle Brooks", phone: "(251) 555-0142", leadType: "Accidental Death Policy", campaignType: "eApp Referral", sponsor: "Keisha Moore", relationship: "Coworker", address: "Prichard, AL" },
+    johnson: { name: "Tasha Johnson", phone: "(251) 555-0117", leadType: "Globe Inquiry", campaignType: "Pre Submit", spouse: "Marcus", address: "Mobile, AL" },
+    whitaker: { name: "Earl Whitaker", phone: "(251) 555-0168", leadType: "Lapsed Policy", campaignType: "Globe Life", spouse: "Linda", address: "Saraland, AL" },
+    delgado: { name: "Angie Delgado", phone: "(251) 555-0193", leadType: "Policy Owner Service", campaignType: "Policy Service", spouse: "Ray", address: "Daphne, AL" },
+    boone: { name: "Travis Boone", phone: "(251) 555-0125", leadType: "Globe Inquiry", campaignType: "Pre Submit", address: "Mobile, AL" }
   };
   const RP_LEAD = { adp: "brooks", presubmit: "johnson", lapsed: "whitaker", policy: "delgado" };
   const KEY = { "ADP Referral": "adp", "Pre-Submit": "pre", "Globe Lapsed": "globe", "Policy Owner": "policy" };
@@ -59,7 +59,7 @@
     const last = fam.name.replace(/^The /, "").split(" ").pop().replace(/s$/, "");
     return { name: fam.speakers[0] + " " + last, phone: "(251) 555-0100", leadType: fam.leadType === "ADP Referral" ? "Accidental Death Policy" : fam.leadType, spouse: fam.speakers[1] || "" };
   }
-  const scriptKeyOf = l => /accidental|referral/i.test(l.leadType) ? "adp" : /pre-?submit/i.test(l.leadType) ? "pre" : /lapse/i.test(l.leadType) ? "globe" : "policy";
+  const scriptKeyOf = l => /accidental|referral/i.test(l.leadType) ? "adp" : /pre[- ]?submit/i.test(l.leadType + (l.campaignType || "")) ? "pre" : /lapse/i.test(l.leadType) ? "globe" : "policy";
   const agentFirst = () => (store.name || "").trim().split(/\s+/)[0] || "";
   const ls = (k, v) => { try { v === null ? localStorage.removeItem("catrain:" + k) : localStorage.setItem("catrain:" + k, JSON.stringify(v)); } catch (e) {} };
 
@@ -77,11 +77,12 @@
     ls("s:settings", { agentName: agentFirst(), ce3Url: "ce3" });
     ls("lead", lead || null);
     if (!o.keepNotes) { try { Object.keys(localStorage).filter(k => k.startsWith("catrain:l:form:")).forEach(k => localStorage.removeItem(k)); } catch (e) {} }
-    if (page === "present") {
+    if (page === "present") { // works with no lead picked, too
+      if (!lead) lead = { name: "(client)", leadType: "", campaignType: "" };
       const first = lead.name.split(" ")[0];
       ls("l:presentCtx", { lead: { fields: lead }, names: { client: first, CLIENT: first.toUpperCase(), agent: agentFirst() || "(agent)", sponsor: lead.sponsor || "(sponsor)", rel: lead.relationship ? lead.relationship.toLowerCase() : "(relationship)", full: lead.name }, scriptKey: scriptKeyOf(lead), rawType: [lead.leadType, lead.campaignType].filter(Boolean).join(" ") });
     }
-    CA.page = page; CA.lead = lead; CA.ready = false; CA.onReady = o.onReady || null;
+    CA.page = page; CA.lead = lead && lead.name === "(client)" ? null : lead; CA.ready = false; CA.onReady = o.onReady || null;
     document.getElementById("caSub").textContent = page === "present" ? "· beside eApp" : "· beside EPIC";
     document.getElementById("caFrame").src = DIR + (page === "present" ? "train-present.html?type=" + (o.type || "zoom") : "train-panel.html") + (page === "present" ? "&" : "?") + "t=" + Date.now();
     document.body.classList.add("ca-open");

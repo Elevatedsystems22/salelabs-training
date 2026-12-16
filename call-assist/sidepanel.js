@@ -348,8 +348,8 @@
     if (S.stage === "live") h += "<button type=\"button\" class=\"btn btn-danger\" data-action=\"end\">End call → Disposition</button>";
     if (S.stage === "dispo") h += "<button type=\"button\" class=\"btn btn-primary\" data-action=\"save\"" + (S.dispo ? "" : " disabled") + ">Save &amp; log call</button><button type=\"button\" class=\"foot-link\" data-action=\"back\">← Back to script</button>";
     if (S.stage === "done") h += "<button type=\"button\" class=\"btn btn-primary\" data-action=\"reset\">Next lead</button>";
-    h += "<button type=\"button\" class=\"foot-link\" data-action=\"ce3\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" aria-hidden=\"true\"><rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M8 21h8M12 17v4\"/></svg>How to send a lead to eApp</button>";
-    if (S.showSend) h = sendSteps(displayName((S.lead.fields || {}).name)) + h;
+    // The disposition and done screens already have their own presentation buttons.
+    if (S.stage === "ready" || S.stage === "live") h += "<button type=\"button\" class=\"btn btn-ghost\" data-action=\"present:zoom\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" aria-hidden=\"true\"><rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M8 21h8M12 17v4\"/></svg>Presentation</button>";
     $("foot").innerHTML = h;
   }
 
@@ -470,12 +470,6 @@
     saveCall();
   }
 
-  function openCe3() {
-    const u = (S.settings.ce3Url || "").trim();
-    if (!u) { toast("Add your CE3 link in Settings first."); chrome.runtime.openOptionsPage(); return; }
-    chrome.tabs.create({ url: u });
-  }
-
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-action]");
     if (!btn || btn.disabled) return;
@@ -517,7 +511,6 @@
     else if (a.startsWith("reb:")) { const j = Number(a.slice(4)); S.reb = S.reb === j ? null : j; render(); $("body").scrollTop = 0; }
     else if (a.startsWith("dispo:")) { S.dispo = dispositions()[Number(a.slice(6))].label; render(); }
     else if (a === "smaller" || a === "bigger") { S.fs = Math.max(13, Math.min(22, S.fs + (a === "bigger" ? 1 : -1))); chrome.storage.local.set({ fs: S.fs }); render(); }
-    else if (a === "ce3") { if ((S.settings.ce3Url || "").trim()) openCe3(); else { S.showSend = !S.showSend; render(); } }
     else if (a.startsWith("appt:")) { const [, ts, ty] = a.split(":"); const r = S.log.find((x) => String(x.ts) === ts); if (r) startPresentation(ty, r); }
     else if (a.startsWith("present:")) startPresentation(a.slice(8));
     else if (a.startsWith("pdispo:")) presentFromDispo(a.slice(7));

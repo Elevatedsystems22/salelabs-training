@@ -9,19 +9,19 @@ window.DESKDATA = (() => {
   const END = ["vm", "vm", "busy", "vm", "no", "vm", "wrong"]; // what happens when you dial someone who isn't a live practice client
   const NUM = Array.from({ length: 99 }, (_, i) => 101 + i).filter(n => ![117, 125, 142, 150, 168, 193].includes(n) && (n < 120 || n > 154)); // skips numbers the course already uses
   const cn = Object.keys(CITY);
-  const mk = (id, name, phone, city, o) => Object.assign({ id, name, phone, city, st: CITY[city][2], zip: CITY[city][3] + "0" + (id.length % 9 + 1), addr: "", company: "Individual Lead", leadType: "Accidental Death Policy", campaign: "Referral", sponsor: "", rel: "", spouse: "", status: "New", reason: "", created: "12/2/2026, 10:14 AM" }, o);
+  const mk = (id, name, phone, city, o) => Object.assign({ id, name, phone, city, st: CITY[city][2], zip: CITY[city][3] + "0" + (id.length % 9 + 1), addr: "", company: "Individual Lead", leadType: "Accidental Death Policy", campaign: "eApp Referral", sponsor: "", rel: "", spouse: "", status: "New", reason: "", created: "12/2/2026, 10:14 AM" }, o);
   const leads = [
     mk("brooks", "Danielle Brooks", "(251) 555-0142", "Prichard", { sponsor: "Keisha Moore", rel: "COWORKER", campaign: "eApp Referral", live: "brooks" }),
-    mk("johnson", "Tasha Johnson", "(251) 555-0117", "Mobile", { leadType: "Pre-Submit", campaign: "Pre-Submit", spouse: "Marcus", addr: "1208 Azalea Rd", live: "johnson" }),
-    mk("whitaker", "Earl Whitaker", "(251) 555-0168", "Saraland", { leadType: "WS Lapsed Policies", campaign: "Lapsed", spouse: "Linda", addr: "77 Cedar Crest Ct", live: "whitaker" }),
-    mk("delgado", "Angie Delgado", "(251) 555-0193", "Daphne", { leadType: "Policy Owner", campaign: "Policy Owner Service", spouse: "Ray", addr: "310 Bayou St", live: "delgado" }),
-    mk("boone", "Travis Boone", "(251) 555-0125", "Mobile", { leadType: "Pre-Submit", campaign: "Pre-Submit", live: "boone" }),
+    mk("johnson", "Tasha Johnson", "(251) 555-0117", "Mobile", { leadType: "Globe Inquiry", campaign: "Pre Submit", spouse: "Marcus", addr: "1208 Azalea Rd", live: "johnson" }),
+    mk("whitaker", "Earl Whitaker", "(251) 555-0168", "Saraland", { leadType: "Lapsed Policy", campaign: "Globe Life", spouse: "Linda", addr: "77 Cedar Crest Ct", live: "whitaker" }),
+    mk("delgado", "Angie Delgado", "(251) 555-0193", "Daphne", { leadType: "Policy Owner Service", campaign: "Policy Service", spouse: "Ray", addr: "310 Bayou St", live: "delgado" }),
+    mk("boone", "Travis Boone", "(251) 555-0125", "Mobile", { leadType: "Globe Inquiry", campaign: "Pre Submit", live: "boone" }),
     mk("miller", "Rachel Miller", "(251) 555-0150", "Mobile", { sponsor: "Keisha Moore", rel: "FRIEND", campaign: "eApp Referral", spouse: "Drew", status: "Appointment Booked", addr: "418 Oak Ridge Dr" })
   ];
   F.forEach((f, i) => {
     const city = cn[(i * 5 + (i % 3)) % (i % 2 ? cn.length : 10)], t = i % 5, st = CITY[city][2];
     leads.push(mk("L" + i, f + " " + N[(i * 7 + 3) % N.length], `(${AREA[st]}) 555-0${NUM[i]}`, city, Object.assign({ end: END[i % END.length], created: `${11 + i % 2}/${1 + (i * 3) % 14}/2026, ${1 + i % 11}:${10 + i} PM` },
-      t === 1 ? { leadType: "Pre-Submit", campaign: "Pre-Submit", addr: (100 + i * 37) + " " + ST[i % 7] } : t === 3 ? { leadType: "WS Lapsed Policies", campaign: "Lapsed", addr: (100 + i * 41) + " " + ST[i % 7] } : t === 4 ? { leadType: "Policy Owner", campaign: "Policy Owner Service", addr: (100 + i * 29) + " " + ST[i % 7] } : { sponsor: SP[i % 6], rel: REL[i % 6], campaign: "eApp Referral" })));
+      t === 1 ? { leadType: "Globe Inquiry", campaign: "Pre Submit", addr: (100 + i * 37) + " " + ST[i % 7] } : t === 3 ? { leadType: "Lapsed Policy", campaign: "Globe Life", addr: (100 + i * 41) + " " + ST[i % 7] } : t === 4 ? { leadType: "Policy Owner Service", campaign: "Policy Service", addr: (100 + i * 29) + " " + ST[i % 7] } : { sponsor: SP[i % 6], rel: REL[i % 6], campaign: "eApp Referral" })));
   });
   leads.forEach((l, i) => { const c = CITY[l.city]; l.lat = c[0] + ((i * 37) % 11 - 5) * .009; l.lng = c[1] + ((i * 53) % 11 - 5) * .011; });
   // Rough outlines, drawn for this course (lng, lat)

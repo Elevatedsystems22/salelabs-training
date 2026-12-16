@@ -157,6 +157,11 @@
     { p: "Press Everywhere, so you get every lead in your state.", ok: () => U().scope === "Everywhere" || U().maps.length, h: "[data-d='scope:Everywhere']" },
     { p: "Click Call Clinic Leads.", ok: () => U().maps.some(m => m.name === "Call Clinic Leads"), h: "[data-d='layer:Call Clinic Leads']" }
   ];
+  // Where a lead is right now: its row, or the search box that finds it.
+  const $q = x => document.querySelector("#dk " + x), rowH = (id, x) => () => $q(`tr[data-d='row:${id}']`) ? `tr[data-d='row:${id}']${x || ""}` : $q("#dkMq") ? "#dkMq" : "[data-d='layer:Call Clinic Leads'], [data-d='nav:Geopointe Map'], .dk-tabs [data-d='tab:epic']";
+  const tomorrow = t => { const d = new Date(Date.now() + 864e5); return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}, ${t}`; };
+  // Booking an appointment in Epic: ••• on the lead, Chatter Feed, Set Activity, date and time, Log a Call.
+  const chatH = id => { const c = U().chat; return !c ? $q(`[data-d='chat:${id}']`) ? `[data-d='chat:${id}']` : rowH(id, ` [data-d='dots:${id}']`)() : c.act !== "Appointment" ? "[data-x='ch:act']" : !c.when ? "#dkf_chwhen" : !c.det ? "#dkf_chdet" : "[data-d=chlog]"; };
   /* =========================================================  LIVE CALLS  ========================================================= */
   const LT = { brooks: "ADP Referral", johnson: "Pre-Submit", whitaker: "Globe Lapsed", delgado: "Policy Owner", boone: "Pre-Submit" };
   const WHO = { brooks: "Danielle", johnson: "Tasha", whitaker: "Earl", delgado: "Ray", boone: "Travis" };
@@ -168,6 +173,12 @@
   };
   // What each client pushes back with, and the button in Rebuttals that answers it.
   const OBJ = { brooks: [/free/i, /insurance/i], johnson: [/quotes/i, /talk right now/i], whitaker: [/debt collector/i, /canceled/i], delgado: [/verify/i, /busy/i], boone: [/don't know what/i, /taken care of/i] };
+  const BRIEF = {
+    first: (w, n) => `Run the whole call yourself. Pull up your leads, call ${n}, book a time, log it in Call Assist, then book it in Epic.`,
+    call: (w, n, t) => `Find ${n} and make the call (${t}). ${w === n.split(" ")[0] ? "" : w + " answers. "}If you book it, log it in Call Assist, then book it in Epic.`,
+    appt: (w, n) => `Call ${n}. ${w} can't do it now, so lock in a day and time. Log it in Call Assist, then book it in Epic.`,
+    now: (w, n) => `Call ${n}. Get ${w} to start now, send the lead to eApp, and get to the Company Introduction before you hang up.`
+  };
   const passOf = c => c.stage === "first" ? 60 : PASS;
   const PASS = 70;
   const age = f => { const k = (EAPP_KEY[f.id] || { people: [] }).people[0] || {}; return k; };
@@ -189,14 +200,13 @@
   function pushback(n) {
     const m = M(); if (!m || !m.live || !rp || !rp.mis) return; const re = (OBJ[m.live] || [])[n]; if (!re) return;
     (m.raised = m.raised || {})[n] = 1; m.now = n; const s = sc(), t = s && (s.rebs.find(r => re.test(r[0])) || [])[0], who = WHO[m.live];
-    m.flash = [m.stage === "first" && t ? `${who} pushed back. Open Rebuttals in Call Assist, tap “${t}” and read it out loud.` : `${who} pushed back. Open Rebuttals and find the answer.`]; I.paintCoach();
-    if (m.stage === "first") { const w = win(); if (w) w.highlight("[data-action='tab:reb']"); }
+    if (m.stage === "first" && t) { m.flash = [`${who} pushed back. Your answer is in Rebuttals.`]; I.paintCoach(); }
   }
   const sc = () => { try { const f = document.getElementById("caFrame").contentWindow, k = { brooks: "adpNew", johnson: "preNew", whitaker: "globe", delgado: "policy", boone: "preNew" }[M().live]; return f.CA_DATA.SCRIPTS[k]; } catch (e) { return null; } };
   function onCall(d) {
     const m = M(); if (!m || m.now == null) return; const re = OBJ[m.live][m.now];
-    if (d.act === "tab:reb" && m.stage === "first") setTimeout(() => { try { const f = document.getElementById("caFrame").contentDocument, b = [...f.querySelectorAll("[data-action^='reb:']")].find(x => re.test(x.textContent)); if (b) win().highlight(`[data-action='${b.dataset.action}']`); } catch (e) {} }, 120);
-    if (/^reb:/.test(d.act)) { if (re.test(d.text || "")) { (m.used = m.used || {})[m.now] = 1; m.now = null; m.flash = ["That's the one. Read it out loud, then go back to Script and keep going."]; const w = win(); if (w) w.highlight(null); } else m.flash = ["That's a different one. Find the one that matches what they said."]; I.paintCoach(); }
+if (!re) return;
+    if (/^reb:/.test(d.act)) { if (re.test(d.text || "")) { (m.used = m.used || {})[m.now] = 1; m.now = null; m.flash = []; } else if (m.stage === "first") m.flash = ["That's a different one. Find the one that matches what they said."]; I.paintCoach(); }
   }
   const oDG = dialGradePrompt;
   dialGradePrompt = function () {
@@ -207,24 +217,25 @@
 
   Object.entries(LIVE).forEach(([id, c]) => {
     MIS[id] = {
-      begin(m, fam) { const D = I.D(); delete D.ch[fam]; I.keep(); m.live = fam; m.stage = c.stage; U().tab = "epic"; tapSample(); }, ca: onCall,
+      begin(m, fam) { const D = I.D(); delete D.ch[fam]; I.keep(); m.live = fam; m.stage = c.stage; m.solo = true; m.brief = BRIEF[c.stage](WHO[fam], L(fam).name, LT[fam]); U().tab = "epic"; tapSample(); }, ca(d) { const m = M(); if (d.act === "logged") m.dispo = d.dispo; onCall(d); },
       goals(fam) {
         const n = L(fam).name, f1 = WHO[fam], now = c.stage === "now", live = () => I.P() && I.P().live && rp && !rp.ended;
-        return (c.stage === "first" ? [{ ...pull[0], p: "This is Epic, and that's Call Assist on the right. Start in Epic: click Geopointe Map." }, ...pull.slice(1)] : pull).concat([
-          { p: `Your leads are under the map. Find ${n} and click that line. It loads in Call Assist. This is ${/^[AEIOU]/.test(LT[fam]) ? "an" : "a"} ${LT[fam]} lead.`, ok: () => U().sel === fam, h: `tr[data-d='row:${fam}']` },
+        return pull.concat([
+          { p: `Your leads are under the map. Find ${n} and click that line. It loads in Call Assist. This is ${/^[AEIOU]/.test(LT[fam]) ? "an" : "a"} ${LT[fam]} lead.`, ok: () => U().sel === fam, h: rowH(fam) },
           { p: "In Call Assist, check that it picked the right script. Then press Start call & load script.", ca: d => d.act === "start", h: "ca:[data-action=start]" },
-          { p: `Now call: click the phone number on ${n.split(" ")[0]}'s line. It rings, and a real AI client picks up.`, ev: "live", h: `tr[data-d='row:${fam}'] .ep-ph` }
+          { p: `Now call: click the phone number on ${n.split(" ")[0]}'s line. It rings, and a real AI client picks up.`, ev: "live", h: rowH(fam, " .ep-ph") }
         ], now ? [
           { p: `You're live. Read what Call Assist shows, tap ${f1}'s answers, and get ${f1} to start right now.`, ok: () => rp && rp.decision === "now", h: "ca:.choices" },
-          { p: `${f1} said yes. Stay on the phone. Open ${n.split(" ")[0]}'s record, go to Details, and press Send Lead to eApp.`, ok: () => !!L(fam).sent, h: `[data-d='send:${fam}'], [data-d='sub:${fam}:details'], [data-d='rec:${fam}'].lk` },
+          { p: `${f1} said yes. Stay on the phone. Press ••• on ${n.split(" ")[0]}'s line and choose Send Lead to eApp.`, ok: () => !!L(fam).sent, h: () => $q(`[data-d='send:${fam}']`) ? `[data-d='send:${fam}']` : rowH(fam, ` [data-d='dots:${fam}']`)() },
           { p: `Keep talking while you open the eApp tab at the top. Individual eApp, Start Presentation, click ${n.split(" ")[0]}, then Start Presentation With Lead.`, ok: () => U().e.lead === fam, h: "[data-d=with], [data-d='mi:Start Presentation'], [data-d='menu:Individual eApp'], .dk-tabs [data-d='tab:eapp']" },
           { p: `Confirm ${f1}'s info out loud and fill in what's missing. Then press Continue.`, ok: () => ["company", "mtb"].includes(U().e.scr), h: "[data-d=next]" },
           { p: "Press Next in Call Assist until you see the Company Introduction. Read it to your client, then press Next in eApp.", ok: () => U().e.scr === "mtb", h: "[data-d=next]" },
           { p: "That's a presentation started. Hang up to get your score.", ok: () => !live() && I.P() && I.P().st !== "ring", h: "#dkPhone [data-d=hang]" }
         ] : [
-          { p: c.stage === "appt" ? `You're live. Handle what ${f1} says, then set a day and time. Hang up when it's booked.` : `You're live. Read what Call Assist shows and tap ${f1}'s answers. Open Rebuttals if ${f1} pushes back. Hang up when you're done.`, ev: "wrap", ok: () => rp && rp.ended, h: "ca:.choices" },
-          { p: "Log the call in Call Assist: pick how it ended, then press Save & log call.", ev: "logged", h: "ca:[data-action=save]" }
-        ], [{ p: "Nice work. Scoring your call, about 20 seconds.", ev: "never", h: "" }]);
+          { p: c.stage === "appt" ? `You're live. Handle what ${f1} says, then set a day and time. Hang up when it's booked.` : `You're live. Read what Call Assist shows and tap ${f1}'s answers. Open Rebuttals if ${f1} pushes back. Hang up when you're done.`, ok: () => { if (!rp || !rp.ended) return false; M().needBook = rp.decision === "booked"; return true; }, h: "ca:.choices" },
+          { p: "Log the call in Call Assist: pick how it ended, then press Save & log call.", ev: "logged", h: "ca:[data-action=save]" },
+          { p: `Now book it in Epic, so it's on your list. Press ••• on ${n.split(" ")[0]}'s line, then Chatter Feed. Set Activity is Appointment. Put in the date and time, add your notes, and press Log a Call.`, ok: () => !I.bookDue(), h: () => chatH(fam) }
+        ], [{ p: "Nice work. Scoring your call, about 20 seconds.", ev: "never", ok: () => !!(M() && M().scored), h: "" }]);
       },
       score(m) {
         const a = view.attempt || {}, e = U().e, set = L(m.part).status, why = [];
@@ -233,16 +244,16 @@
         if (c.stage === "first" && m.raised && !m.used) why.push(`${WHO[m.part]} pushed back, and you didn't use Rebuttals. That's where your answer is.`);
         if ((a.critical || []).length) why.push(a.critical[0]);
         if (c.stage === "appt" && a.decision !== "booked") why.push("This one needs a booked day and time.");
-        if (/first|appt/.test(c.stage) && a.decision === "booked" && set !== "Appointment Booked") why.push("You booked it, but didn't log it as Appointment Set.");
+        if (/first|appt/.test(c.stage) && a.decision === "booked" && m.dispo !== "Appointment Set") why.push("You booked it, but Call Assist has it logged as something else. Pick Appointment Set.");
         if (c.stage === "now" && a.decision !== "now") why.push("This one needs them to start right now.");
         if (c.stage === "now" && a.decision === "now" && !started) why.push("They said yes, but you didn't get them into eApp before you hung up.");
         if (/first|call/.test(c.stage) && a.decision === "hung_up") why.push("They hung up on you.");
         const pass = !why.length; a.pass = pass; a.lesson = { id, need: passOf(c), why }; save();
-        return { score: a.total || 0, pass, why, reb: m.raised ? [Object.keys(m.used || {}).length, Object.keys(m.raised).length] : null, moments: (a.moments || []).slice(0, 2), ok: c.fams };
+        return { score: a.total || 0, pass, why, reb: m.raised ? [Object.keys(m.used || {}).length, Object.keys(m.raised).length] : null, moments: (a.moments || []).slice(0, 2), ok: window.__COURSE ? window.__COURSE.parts(id) : c.fams };
       },
       done(r) {
         const next = c.fams.find(f => !((store.zoomSim[id] || {}).ok || {})[f]), n = MODULES[MODULES.findIndex(m => m.id === id) + 1];
-        return `<div class="dk-done"><div role="dialog" aria-label="Your score"><h2>${r.pass ? "Passed" : "Not yet"}: ${r.score}</h2>${r.x.why.length ? `<ul>${r.x.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : `<p>You ran the whole thing yourself, from the lead list to ${c.stage === "now" ? "the first slide" : "the logged call"}.</p>`}${r.x.reb ? `<p>Rebuttals used: ${r.x.reb[0]} of ${r.x.reb[1]}.</p>` : ""}${r.x.moments.map(m => `<p><b>Next time, say:</b> ${esc(m.better)}</p>`).join("")}<div class="row">${!r.pass ? `<button type="button" data-d="mdone:call-${r.part}">Call ${WHO[r.part]} again</button>` : next ? `<button type="button" data-d="mdone:call-${next}">Next: call ${WHO[next]}</button>` : n ? `<button type="button" data-d="mdone:next">Next: ${esc(n.title)}</button>` : ""}<button type="button" class="s" data-d="mdone:feedback">See all my feedback</button><button type="button" class="s" data-d="mdone:lesson">Back to the lesson</button></div></div></div>`;
+        return `<div class="dk-done"><div role="dialog" aria-label="Your score"><h2>${r.pass ? "Passed" : "Not yet"}: ${r.score}</h2>${r.x.why.length ? `<ul>${r.x.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : `<p>You ran the whole thing yourself, from the lead list to ${c.stage === "now" ? "the first slide" : "the booked appointment"}.</p>`}${r.x.reb ? `<p>Rebuttals used: ${r.x.reb[0]} of ${r.x.reb[1]}.</p>` : ""}${r.x.moments.map(m => `<p><b>Next time, say:</b> ${esc(m.better)}</p>`).join("")}<div class="row">${!r.pass ? `<button type="button" data-d="mdone:call-${r.part}">Call ${WHO[r.part]} again</button>` : next ? `<button type="button" data-d="mdone:call-${next}">Next: call ${WHO[next]}</button>` : n ? `<button type="button" data-d="mdone:next">Next: ${esc(n.title)}</button>` : ""}<button type="button" class="s" data-d="mdone:feedback">See all my feedback</button><button type="button" class="s" data-d="mdone:lesson">Back to the lesson</button></div></div></div>`;
       },
       after(a, r) {
         const n = MODULES[MODULES.findIndex(m => m.id === id) + 1];
@@ -328,6 +339,6 @@
   render = function () {
     const r = oRen.apply(this, arguments); addNav();
     if (view.name === "setup" && store.name && !accessLocked() && !(typeof DEVGATE !== "undefined" && DEVGATE)) { const m = document.getElementById("main"), y = m.scrollTop; m.innerHTML = setupView(); m.scrollTop = y; const h = m.querySelector("[data-go=home]"); if (h) h.onclick = () => { view = { name: "home" }; render(); }; } document.querySelectorAll(".page p.lead").forEach(p => W.forEach(([a, b]) => { if (p.textContent.includes(a)) p.textContent = p.textContent.replace(a, b); })); return r; };
-  window.__MIS = { LIVE, TXT, setupView };
+  window.__MIS = { LIVE, TXT, setupView, pull, rowH, tomorrow, WHO, LT, passOf, small };
   render();
 })();
