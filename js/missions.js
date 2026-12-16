@@ -1,6 +1,6 @@
 /* =========================================================
    SET UP, THEN DO IT
-   1. "Set up your computer": picture instructions for Epic, Call Assist and eApp (Windows or Mac). Not a lesson, never scored.
+   1. "Go live setup" (last in the menu; not needed for training): picture instructions for Epic, Call Assist and eApp (Windows or Mac). Not a lesson, never scored.
    2. Live calls from EPIC with Call Assist and an AI client: every lead type first, then booking appointments, then starting a
       presentation on the spot. Every call runs the whole routine: pull up leads, open Call Assist, pick the lead, dial, talk, log.
    3. The course order that goes with them.
@@ -29,15 +29,9 @@
 
   const copy = t => { try { navigator.clipboard.writeText(t).catch(() => {}); } catch (e) {} };
   // The gear in Call Assist opens its settings as a tab on the practice computer.
-  BR.bar = pg => `<div class="ad">${pg === "settings" ? "Call Assist settings" : pg === "login" ? EPIC_URL : "Search or type a web address"}</div>`;
-  // Every practice starts in Chrome on a new tab, like a real morning: click the Epic bookmark and Epic opens.
-  PAGES.new = { t: "New Tab", html: () => `<div class="pg" style="padding-top:90px;justify-items:center;text-align:center"><h2>You're in Chrome</h2><p>Click <b>Epic</b> on your bookmarks bar, at the top left.</p></div>` };
-  PAGES.login = { t: "Epic sign-in", html: () => `<div class="pg"><h2>Epic sign-in, practice copy</h2><p>On the real page, you put in your Globe Life username and password here. Don't type them in SaleLabs.</p><button type="button" class="pb" data-d="signin">Sign in to practice Epic</button></div>` };
-  const openEpic = () => { U().br = null; I.setTab("epic"); };
-  PAGES.settings = { t: "Call Assist settings", html: () => { const n = U().caName == null ? (U().br ? "" : (ls("s:settings") || {}).agentName || store.name || "") : U().caName; return `<div class="pg"><h2>Call Assist settings</h2><label>Your name (fills in your name in the scripts)<input type="text" id="dkCaName" value="${esc(n)}" placeholder="First name"></label><label>CE3 link<input type="text" value="" placeholder="Leave this blank" disabled></label><button type="button" class="pb" data-d="caset">Save settings</button></div>`; } };
+  PAGES.settings = { t: "Call Assist settings", html: () => { const n = U().caName == null ? ((ls("s:settings") || {}).agentName || store.name || "") : U().caName; return `<div class="pg"><h2>Call Assist settings</h2><label>Your name (fills in your name in the scripts)<input type="text" id="dkCaName" value="${esc(n)}" placeholder="First name"></label><label>CE3 link<input type="text" value="" placeholder="Leave this blank" disabled></label><button type="button" class="pb" data-d="caset">Save settings</button></div>`; } };
   Object.assign(DK.ACT, {
-    bmgo() { if (M() && M().stage === "first") { U().br.tabs = ["login"]; return I.setTab("p:login"); } openEpic(); }, signin: openEpic,
-    caset() { const n = (($id("dkCaName") || {}).value || "").trim(); if (!n) { if (M()) I.miss(["Type your name first."]); return I.toast("Type your name first.", "err"); } U().caName = n; ls("s:settings", { agentName: n.split(" ")[0], ce3Url: "ce3" }); if (U().br) U().br.set = true; I.toast("Settings saved."); I.fire("caset"); if (!U().br) I.setTab("epic"); }
+    caset() { const n = (($id("dkCaName") || {}).value || "").trim(); if (!n) { if (M()) I.miss(["Type your name first."]); return I.toast("Type your name first.", "err"); } U().caName = n; ls("s:settings", { agentName: n.split(" ")[0], ce3Url: "ce3" }); I.toast("Settings saved."); I.fire("caset"); I.setTab("epic"); }
   });
 
   /* =========================================================
@@ -122,12 +116,12 @@
   let at = null; // { k: part, i: step }, or { k: "end" }
   const firstOpen = () => { const p = PARTS().find(x => !full(x)); if (!p) return { k: "end" }; const d = did(p[0]); return { k: p[0], i: p[3]().findIndex((_, i) => !d[i]) }; };
   function setupView() {
-    if (!pc()) return `<div class="page"><h1>Set up your computer</h1><p class="lead">First, which computer will you work from?</p><div class="card gd-first">${[["win", "Windows PC", "HP, Dell, Lenovo and most others", "Chrome, Epic, Call Assist, eApp"], ["mac", "Mac", "Has an Apple logo", "Chrome, Epic, Call Assist, Parallels, eApp"]].map(([k, n, d, l]) => `<button type="button" data-pc="${k}"><b>${n}</b><span>${d}</span><small>You'll set up: ${l}</small></button>`).join("")}</div><p class="small">A Chromebook won't run eApp.</p></div>`;
+    if (!pc()) return `<div class="page"><h1>Go live: set up your computer</h1><p class="lead">You don't need any of this for training. Do it when you're ready to call real leads. Which computer will you work from?</p><div class="card gd-first">${[["win", "Windows PC", "HP, Dell, Lenovo and most others", "Chrome, Epic, Call Assist, eApp"], ["mac", "Mac", "Has an Apple logo", "Chrome, Epic, Call Assist, Parallels, eApp"]].map(([k, n, d, l]) => `<button type="button" data-pc="${k}"><b>${n}</b><span>${d}</span><small>You'll set up: ${l}</small></button>`).join("")}</div><p class="small">A Chromebook won't run eApp.</p></div>`;
     const P = PARTS(); if (!at || (at.k !== "end" && !P.some(p => p[0] === at.k))) at = firstOpen();
     const n = P.findIndex(p => p[0] === at.k), cur = P[n];
     const tabs = `<div class="gd-tabs" role="tablist" aria-label="Setup parts">${P.map((p, i) => `<button type="button" role="tab" aria-selected="${i === n}" data-gpart="${p[0]}"><i>${full(p) ? "✓" : i + 1}</i>${p[1]}</button>`).join("")}</div>`;
-    const top = `<div class="page gd-page"><div class="gd-top"><h1>Set up your computer</h1><span class="small">${isMac() ? "Mac" : "Windows PC"} <button type="button" class="gd-chg" data-pc="none">Change</button></span></div>${tabs}`;
-    if (at.k === "end") { const left = P.filter(p => !full(p)); return top + `<div class="card gd-card">${left.length ? `<h2>Almost there</h2><p class="gd-txt">You still have steps left in ${left.map(p => p[1]).join(" and ")}.</p><div class="gd-nav"><button type="button" class="btn secondary" data-gback="1">Back</button><button type="button" class="btn" data-gpart="${left[0][0]}">Go to ${left[0][1]}</button></div>` : `<h2>You're set up</h2><p class="gd-txt">Your computer is ready. Next, make your first practice call.</p><div class="gd-nav"><button type="button" class="btn secondary" data-gback="1">Back</button><button type="button" class="btn" data-go="home">Go to your lessons</button></div>`}</div></div>`; }
+    const top = `<div class="page gd-page"><div class="gd-top"><h1>Go live: set up your computer</h1><span class="small">${isMac() ? "Mac" : "Windows PC"} <button type="button" class="gd-chg" data-pc="none">Change</button></span></div>${tabs}`;
+    if (at.k === "end") { const left = P.filter(p => !full(p)); return top + `<div class="card gd-card">${left.length ? `<h2>Almost there</h2><p class="gd-txt">You still have steps left in ${left.map(p => p[1]).join(" and ")}.</p><div class="gd-nav"><button type="button" class="btn secondary" data-gback="1">Back</button><button type="button" class="btn" data-gpart="${left[0][0]}">Go to ${left[0][1]}</button></div>` : `<h2>You're set up</h2><p class="gd-txt">Your computer is ready for real leads. Epic and Call Assist work the same way you practiced.</p><div class="gd-nav"><button type="button" class="btn secondary" data-gback="1">Back</button><button type="button" class="btn" data-go="home">Go to your lessons</button></div>`}</div></div>`; }
     const nx = P[n + 1], nextName = nx ? "Next: " + nx[1] : "Finish";
     if (cur[0] === "chrome" && inChrome() && !at.show) return top + `<div class="card gd-card"><h2>You already have Chrome</h2><p class="gd-txt">You're using it right now, so this part is done.</p><div class="gd-nav"><button type="button" class="btn secondary" data-gshow="1">Show me the steps anyway</button><button type="button" class="btn" data-gnext="1">${nextName}</button></div></div></div>`;
     const S = cur[3](), i = at.i = Math.min(at.i || 0, S.length - 1), [x, pic] = S[i], last = i === S.length - 1; setTimeout(eappLink, 0);
@@ -158,7 +152,7 @@
 
 
   const pull = [
-    { p: "Open the Geopointe Map tab.", ok: () => U().page === "Geopointe Map", h: "[data-d='nav:Geopointe Map']" },
+    { p: "Open the Geopointe Map tab.", ok: () => U().page === "Geopointe Map", h: "[data-d='nav:Geopointe Map']:not(.lk)" },
     { p: "Click the yellow folder to open Saved Layers.", ok: () => U().side === "folder" || U().maps.length, h: "[data-d='side:folder']" },
     { p: "Press Everywhere, so you get every lead in your state.", ok: () => U().scope === "Everywhere" || U().maps.length, h: "[data-d='scope:Everywhere']" },
     { p: "Click Call Clinic Leads.", ok: () => U().maps.some(m => m.name === "Call Clinic Leads"), h: "[data-d='layer:Call Clinic Leads']" }
@@ -213,18 +207,17 @@
 
   Object.entries(LIVE).forEach(([id, c]) => {
     MIS[id] = {
-      begin(m, fam) { const D = I.D(); delete D.ch[fam]; I.keep(); m.live = fam; m.stage = c.stage; U().br = { tabs: ["new"], bm: true }; U().tab = "p:new"; tapSample(); }, ca: onCall,
+      begin(m, fam) { const D = I.D(); delete D.ch[fam]; I.keep(); m.live = fam; m.stage = c.stage; U().tab = "epic"; tapSample(); }, ca: onCall,
       goals(fam) {
         const n = L(fam).name, f1 = WHO[fam], now = c.stage === "now", live = () => I.P() && I.P().live && rp && !rp.ended;
-        return [{ p: "You're in Chrome. Open Epic: click it on your bookmarks bar.", ok: () => !U().br || U().tab === "p:login", h: "[data-d=bmgo]" }].concat(c.stage === "first" ? [{ p: "Sign in.", ok: () => !U().br, h: "[data-d=signin]" }] : [], pull, [
-          { p: "Open Call Assist.", ok: () => CA.page === "panel", h: ".dk-url [data-d=ca]" },
-          { p: `Find ${n} in the list and click that line. It loads in Call Assist. This is ${/^[AEIOU]/.test(LT[fam]) ? "an" : "a"} ${LT[fam]} lead.`, ok: () => U().sel === fam, h: `tr[data-d='row:${fam}']` },
+        return (c.stage === "first" ? [{ ...pull[0], p: "This is Epic, and that's Call Assist on the right. Start in Epic: click Geopointe Map." }, ...pull.slice(1)] : pull).concat([
+          { p: `Your leads are under the map. Find ${n} and click that line. It loads in Call Assist. This is ${/^[AEIOU]/.test(LT[fam]) ? "an" : "a"} ${LT[fam]} lead.`, ok: () => U().sel === fam, h: `tr[data-d='row:${fam}']` },
           { p: "In Call Assist, check that it picked the right script. Then press Start call & load script.", ca: d => d.act === "start", h: "ca:[data-action=start]" },
           { p: `Now call: click the phone number on ${n.split(" ")[0]}'s line. It rings, and a real AI client picks up.`, ev: "live", h: `tr[data-d='row:${fam}'] .ep-ph` }
         ], now ? [
           { p: `You're live. Read what Call Assist shows, tap ${f1}'s answers, and get ${f1} to start right now.`, ok: () => rp && rp.decision === "now", h: "ca:.choices" },
           { p: `${f1} said yes. Stay on the phone. Open ${n.split(" ")[0]}'s record, go to Details, and press Send Lead to eApp.`, ok: () => !!L(fam).sent, h: `[data-d='send:${fam}'], [data-d='sub:${fam}:details'], [data-d='rec:${fam}'].lk` },
-          { p: `Keep talking while you open eApp (top right). Individual eApp, Start Presentation, click ${n.split(" ")[0]}, then Start Presentation With Lead.`, ok: () => U().e.lead === fam, h: "[data-d=with], [data-d='mi:Start Presentation'], [data-d='menu:Individual eApp'], .dk-bm [data-d='tab:eapp']" },
+          { p: `Keep talking while you open the eApp tab at the top. Individual eApp, Start Presentation, click ${n.split(" ")[0]}, then Start Presentation With Lead.`, ok: () => U().e.lead === fam, h: "[data-d=with], [data-d='mi:Start Presentation'], [data-d='menu:Individual eApp'], .dk-tabs [data-d='tab:eapp']" },
           { p: `Confirm ${f1}'s info out loud and fill in what's missing. Then press Continue.`, ok: () => ["company", "mtb"].includes(U().e.scr), h: "[data-d=next]" },
           { p: "Press Next in Call Assist until you see the Company Introduction. Read it to your client, then press Next in eApp.", ok: () => U().e.scr === "mtb", h: "[data-d=next]" },
           { p: "That's a presentation started. Hang up to get your score.", ok: () => !live() && I.P() && I.P().st !== "ring", h: "#dkPhone [data-d=hang]" }
@@ -261,11 +254,11 @@
   });
 
   /* =========================================================  LESSON PAGES  ========================================================= */
-  const STEPS_LI = { list: ["Pull up your leads in Epic.", "Open Call Assist and click the lead.", "Press <b>Start call & load script</b>, then dial.", "Read what it shows you. Tap the client's answer to get your next line.", "If they push back, open <b>Rebuttals</b>."] };
+  const STEPS_LI = { list: ["Press Start. Epic and Call Assist open side by side, right here in SaleLabs.", "Pull up your leads in Epic and click the lead. It loads in Call Assist.", "Press <b>Start call & load script</b>, then dial.", "Read what it shows you. Tap the client's answer to get your next line.", "If they push back, open <b>Rebuttals</b>."] };
   const call = (id, sum, tip) => ({ title: LIVE[id].t, minutes: 10, summary: sum, quiz: [], blocks: [{ h: "You'll do the whole thing" }, STEPS_LI, { h: "When it's over" }, { p: "Hang up, pick how the call ended, and press <b>Save & log call</b>. Then you get your score." }, { tip }] });
   const more = (id, t) => ({ p: `Want to read up first? <button type="button" class="btn small secondary" data-go="module" data-id="${id}">${t}</button>` });
   const TXT = {
-    q_ca: { title: LIVE.q_ca.t, minutes: 10, quiz: [], summary: "You'll call Danielle from Epic, and an AI client answers and talks back. You don't have to know anything yet. Call Assist shows you what to say.", blocks: [{ h: "What you'll do" }, { list: ["Open Epic from your bookmarks and pull up your leads.", "Open Call Assist and click Danielle's line.", "Press <b>Start call & load script</b>, then click her phone number.", "Read what Call Assist shows you. Tap her answer to get your next line.", "When she pushes back, open <b>Rebuttals</b> and read the answer.", "Book a time, hang up, and log the call."] }, { tip: "The bar at the top of the screen tells you each step. If you get stuck, press “Show me.”" }] },
+    q_ca: { title: LIVE.q_ca.t, minutes: 10, quiz: [], summary: "You'll call Danielle from Epic, and an AI client answers and talks back. You don't have to know anything yet. Call Assist shows you what to say.", blocks: [{ h: "What you'll do" }, { list: ["Press Start. Epic opens on the left and Call Assist on the right, right here in SaleLabs. There's nothing to install.", "Pull up your leads in Epic and click Danielle's line. She loads in Call Assist.", "Press <b>Start call & load script</b>, then click her phone number.", "Read what Call Assist shows you. Tap her answer to get your next line.", "When she pushes back, open <b>Rebuttals</b> and read the answer.", "Book a time, hang up, and log the call."] }, { tip: "The bar at the top of the screen tells you each step, and the next thing to click is outlined in orange." }] },
     q_d_adp: call("q_d_adp", "Call Danielle again. Her coworker Keisha gifted her a no-cost policy and she never claimed it. She's tougher this time.", "Danielle pushes back twice this time, and the bar won't tell you which rebuttal to use."),
     q_d_pre: call("q_d_pre", "Tasha started an application online and didn't finish. Call her.", "Free benefits first. Quotes come after."),
     q_d_globe: call("q_d_globe", "Earl used to have a Globe Life policy and let it go. Call him.", "He may think you're a bill collector. Tell him right away that you're not."),
@@ -321,15 +314,15 @@
 
   const oHome = homeView;
   homeView = function () {
-    const nx = MODULES.find(m => !m.optional && !moduleDone(m.id)), h0 = oHome().replace(/Zoom practice: (Live Call)/g, "Practice: $1"), h = nx && LIVE[nx.id] ? h0.replace(/about (\d+) minutes to read, then practice it out loud/, "about $1 minutes, a live call in Epic and Call Assist") : h0; if (allSet() || !store.name) return h;
+    const nx = MODULES.find(m => !m.optional && !moduleDone(m.id)), h0 = oHome().replace(/Zoom practice: (Live Call)/g, "Practice: $1"), h = nx && LIVE[nx.id] ? h0.replace(/about (\d+) minutes to read, then practice it out loud/, "about $1 minutes, a live call in Epic and Call Assist") : h0; if (allSet() || !store.name || !(certified() || MODULES.every(m => m.optional || moduleDone(m.id)))) return h;
     const n = pc() ? PARTS().filter(p => !full(p)).map(p => p[1]) : [];
-    return h.replace(/<div class="card/, `<div class="card" style="display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:16px;margin-bottom:0"><div><h2 style="margin:0">Set up your computer</h2><p class="small" style="margin:4px 0 0">${n.length ? "Left to do: " + n.join(", ") : "Picture steps for Windows and Mac"}. Do this before you start calling real leads.</p></div><button type="button" class="btn secondary" data-setup="1">Open the steps</button></div><div class="card`);
+    return h.replace(/<div class="card/, `<div class="card" style="display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:16px;margin-bottom:0"><div><h2 style="margin:0">Go live: set up your computer</h2><p class="small" style="margin:4px 0 0">${n.length ? "Left to do: " + n.join(", ") : "Picture steps for Windows and Mac"}. You finished training, so this is the last step before real leads.</p></div><button type="button" class="btn secondary" data-setup="1">Open the steps</button></div><div class="card`);
   };
   const W = [["Zoom basics, the ADP phone call and its rebuttals, then the full presentation on Zoom or by phone.", "your first call with Epic and Call Assist, every lead type, booking appointments, then the full presentation on Zoom or by phone."]];
   const oRen = render;
-  function addNav() { // "Set up your computer" sits under Dashboard
-    const ref = document.querySelector('.rail [data-go="home"]'); if (!ref || $id("gdNav") || !store.name) return;
-    const b = document.createElement("button"); b.id = "gdNav"; b.type = "button"; b.dataset.setup = "1"; b.className = "navbtn main" + (view.name === "setup" ? " active" : ""); b.innerHTML = `<span class="badge">⚙</span><span>Set up your computer</span><span></span>`; ref.after(b);
+  function addNav() { // "Go live setup" is the last thing in the main menu: training runs entirely in SaleLabs
+    const all = document.querySelectorAll(".rail .navbtn.main"), ref = all[all.length - 1]; if (!ref || $id("gdNav") || !store.name) return;
+    const b = document.createElement("button"); b.id = "gdNav"; b.type = "button"; b.dataset.setup = "1"; b.className = "navbtn main" + (view.name === "setup" ? " active" : ""); b.innerHTML = `<span class="badge">⚙</span><span>Go live setup</span><span></span>`; ref.after(b);
   }
   document.addEventListener("click", () => setTimeout(addNav, 0), true);
   render = function () {

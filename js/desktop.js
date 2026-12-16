@@ -32,7 +32,7 @@
   css.textContent = `
   #dk { position: fixed; inset: 0; z-index: 45; display: none; flex-direction: column; background: #c9d9f7; color: #222; font: 12.5px/1.35 Arial, Helvetica, sans-serif; } body.dk-open #dk { display: flex; } body.dk-open.ca-open #dk { right: 400px; } body.dk-open { overflow: hidden; } body.dk-open #caWrap { z-index: 47; } body.dk-open:has(.dk-coach) #caWrap { display: none; } body.dk-open #micWarn { left: 16px; transform: none; bottom: 16px; width: auto; max-width: max(300px, min(560px, calc(100vw - 370px))); } body.dk-open.ca-open #micWarn { max-width: max(300px, min(560px, calc(100vw - 770px))); } body.dk-open:has(#dkPhone.show:not(.r):not(.bar)) #micWarn { left: 350px; } body.dk-open #nbBar, body.dk-open [aria-label="Help"] { display: none; }
   :where(#dk) * { box-sizing: border-box; } :where(#dk) button { font: inherit; cursor: pointer; } #dk button:focus-visible, #dk a:focus-visible, #dk input:focus-visible, #dk select:focus-visible { outline: 2px solid #1F4FD8; outline-offset: 1px; } :where(#dk) :is(h1, h2, h3, h4, p) { margin: 0; font-family: inherit; letter-spacing: 0; } #dk a, #dk .lk { color: #015ba7; text-decoration: none; background: none; border: 0; padding: 0; } #dk a:hover, #dk .lk:hover { text-decoration: underline; }
-  .dk-tabs { display: flex; align-items: flex-end; gap: 2px; padding: 7px 10px 0; background: #88aaec; } .dk-tab { display: flex; align-items: center; gap: 8px; max-width: 210px; min-width: 0; border: 0; border-radius: 10px 10px 0 0; padding: 8px 12px; background: transparent; color: #10203f; } .dk-tab.on { background: #dfe8fb; font-weight: 700; } .dk-tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dk-tab i { font-style: normal; opacity: .7; padding: 0 3px; } .dk-prac { margin: 0 0 6px auto; background: #ffe94d; color: #8d1d12; font-weight: 800; font-size: 11px; letter-spacing: .04em; border-radius: 4px; padding: 4px 9px; white-space: nowrap; }
+  .dk-tabs { display: flex; align-items: flex-end; gap: 4px; padding: 7px 10px 0; background: #88aaec; } .dk-ca { display: flex; align-items: center; gap: 7px; border: 0; background: #E8590C; color: #fff; border-radius: 99px; padding: 5px 12px 5px 6px; font-weight: 700; white-space: nowrap; margin: 0 4px 6px 8px; } .dk-ca.on { background: #0f1b2d; } .dk-ca img { border-radius: 5px; } .dk-tabs .dk-out { margin-bottom: 6px; } .dk-tabs [data-d='tab:epic'], .dk-tabs [data-d='tab:eapp'] { flex-shrink: 0; } @media (max-width: 1260px) { body.dk-open.ca-open .dk-prac i { display: none; } } .dk-tab { display: flex; align-items: center; gap: 8px; max-width: 210px; min-width: 56px; border: 0; border-radius: 10px 10px 0 0; padding: 9px 16px; background: #a9c1f2; color: #10203f; font-size: 14px; } .dk-tab.on { background: #dfe8fb; font-weight: 700; } .dk-tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dk-tab i { font-style: normal; opacity: .7; padding: 0 3px; } .dk-prac { margin: 0 0 6px auto; background: #ffe94d; color: #8d1d12; font-weight: 800; font-size: 11px; letter-spacing: .04em; border-radius: 4px; padding: 4px 9px; white-space: nowrap; }
   .dk-url { display: flex; align-items: center; gap: 8px; background: #dfe8fb; padding: 6px 10px; } .dk-url .ad { flex: 1; background: #fff; border-radius: 99px; padding: 7px 14px; color: #444; white-space: nowrap; overflow: hidden; } .dk-url .ic { border: 0; background: none; border-radius: 8px; padding: 5px 7px; line-height: 0; } .dk-url .ic.on { background: #b9cdf6; } .dk-url .ic:hover { background: #cbd9f8; } .dk-out { border: 1px solid #7d93c4; background: #fff; border-radius: 99px; padding: 6px 12px; font-weight: 700; white-space: nowrap; }
   .dk-bm { display: flex; gap: 16px; background: #dfe8fb; padding: 2px 14px 7px; border-bottom: 1px solid #b5c6ea; } .dk-bm button { border: 0; background: none; padding: 2px 0; display: flex; gap: 6px; align-items: center; color: #222; } .dk-bm b { display: inline-block; width: 13px; height: 13px; border-radius: 4px; }
   .dk-page { flex: 1; overflow: auto; background: #fff; position: relative; } .dk-coach { display: flex; gap: 14px; align-items: flex-start; background: #0f1b2d; color: #fff; padding: 10px 14px; font-size: 14.5px; line-height: 1.4; } .dk-coach .n { color: #9fc0ff; font-size: 12px; font-weight: 700; white-space: nowrap; padding-top: 2px; } .dk-coach .t { flex: 1; } .dk-coach .w { color: #ffd479; margin-top: 4px; } .dk-coach .s { margin-top: 5px; color: #d7e5ff; } .dk-coach .s b { color: #fff; } .dk-coach button { border: 1px solid #6d84ad; background: none; color: #fff; border-radius: 99px; padding: 5px 11px; font-size: 12.5px; white-space: nowrap; } .dk-coach ul { margin: 4px 0 0; padding-left: 18px; color: #ffd479; } .dk-coach .go { background: #fff; color: #0f1b2d; font-weight: 700; } .dk-bt { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
@@ -393,7 +393,7 @@
   const DISPO = { "Appointment Set": "Appointment Booked" };
   function onCA(m) {
     if (M && MIS[M.id] && MIS[M.id].ca) MIS[M.id].ca(m);
-    const l = curLead(); if (m.act === "settings" && PAGES.settings) { if (U.br && !U.br.tabs.includes("settings")) U.br.tabs = U.br.tabs.concat("settings"); setTab("p:settings"); fire("pg:settings"); return; }
+    const l = curLead(); if (m.act === "settings" && PAGES.settings) { setTab("p:settings"); fire("pg:settings"); return; }
     if (m.act === "start") caStarted = l && l.id;
     if (m.act === "present") { setTimeout(() => { openCA(true, m.type); toast(`Presentation script is up for ${l ? l.name.split(" ")[0] : "your lead"}. ${l && !l.sent ? "Send the lead to eApp before you open it." : "Now open eApp."}`, "info"); }, 250); }
     if (m.act === "ce3") setTab("eapp");
@@ -491,21 +491,28 @@
     if (!on) return;
     const pg = el.querySelector(".dk-page"), key = U.tab + (U.tab === "eapp" ? U.e.scr : U.page), y = pg && pg.dataset.k === key ? pg.scrollTop : 0, of = el.querySelector("[data-keep=offer]"), oy = of ? of.scrollTop : 0, sd = el.querySelector(".ep-scroll"), sy = sd ? sd.scrollTop : 0;
     const a = document.activeElement, fid = a && el.contains(a) && a.id, ss = fid && a.selectionStart, tv = fid === "dkType" ? a.value : "", cv = (document.getElementById("dkCalc") || {}).value;
-    const app = U.tab === "eapp", pgk = U.tab.startsWith("p:") ? U.tab.slice(2) : "", br = U.br, tab = (t, n, x) => `<button type="button" class="dk-tab ${U.tab === t ? "on" : ""}" data-d="tab:${t}"><span>${esc(n)}</span>${x ? `<i data-d="${x}" role="button" aria-label="Close tab">✕</i>` : ""}</button>`;
-    el.innerHTML = `<div class="dk-tabs">${br && br.tabs ? br.tabs.map(k => tab("p:" + k, PAGES[k].t)).join("") : pgk ? tab(U.tab, PAGES[pgk].t) : ""}${br && !br.epic ? "" : tab("epic", "EPIC" + (U.page === "Home" ? "" : " · " + U.page))}${U.tabs.map(id => tab("lead:" + id, "Lead: " + up((L(id) || {}).name), "close:" + id)).join("")}${U.appOpen ? tab("eapp", "eApp") : ""}<span class="dk-prac">PRACTICE COMPUTER · MADE-UP LEADS</span></div>
-      <div class="dk-url">${br || pgk ? BR.bar(pgk) : `<div class="ad">${app ? "eApp" : "EPIC"} practice copy</div>`}<button type="button" class="ic ${CA.page ? "on" : ""}" ${br && br.noCA ? 'style="display:none"' : ""} data-d="ca" aria-label="Call Assist" title="Call Assist"><img src="${ASSET_BASE}call-assist/icons/icon48.png" width="22" height="22" alt=""></button><button type="button" class="dk-out" data-d="${M ? "stopm" : "quit"}">Back to SaleLabs</button></div>
-      <div class="dk-bm">${br && !br.bm ? `<span style="color:#5b6472">Your bookmarks will show here</span>` : `<button type="button" data-d="${br ? "bmgo" : "tab:epic"}"><b style="background:#1b4b74"></b>Epic</button>`}${br ? "" : `<button type="button" data-d="tab:eapp" style="margin-left:auto" title="On your real computer, eApp is its own program"><b style="background:#f4703a"></b>Open eApp</button>`}</div>${M ? coachHTML() : ""}
-      <div class="dk-page ${P && !app ? "ph" : ""}" data-k="${key}">${app ? eappHTML() : pgk ? PAGES[pgk].html() : epicHTML()}</div>${U.toast ? `<div class="dk-toast ${U.toast.k}" role="status" style="top:${M ? 190 : 108}px">${esc(U.toast.t)}</div>` : ""}<div id="dkPhone" class="${P ? "show" : ""} ${app ? "bar" : "r"}" role="region" aria-label="Phone">${phoneHTML()}</div>${M && M.res ? doneHTML() : ""}`;
+    const app = U.tab === "eapp", pgk = U.tab.startsWith("p:") ? U.tab.slice(2) : "", tab = (t, n, x) => `<button type="button" class="dk-tab ${U.tab === t ? "on" : ""}" data-d="tab:${t}"><span>${esc(n)}</span>${x ? `<i data-d="${x}" role="button" aria-label="Close tab">✕</i>` : ""}</button>`;
+    el.innerHTML = `<div class="dk-tabs">${tab("epic", "Epic")}${U.tabs.map(id => tab("lead:" + id, "Lead: " + up((L(id) || {}).name), "close:" + id)).join("")}${tab("eapp", "eApp")}${pgk ? tab(U.tab, PAGES[pgk].t) : ""}<span class="dk-prac">PRACTICE COPY<i style="font-style:normal"> · MADE-UP LEADS</i></span><button type="button" class="dk-ca ${CA.page ? "on" : ""}" data-d="ca"><img src="${ASSET_BASE}call-assist/icons/icon48.png" width="20" height="20" alt="">${CA.page ? "Call Assist" : "Open Call Assist"}</button><button type="button" class="dk-out" data-d="${M ? "stopm" : "quit"}">Back to SaleLabs</button></div>${M ? coachHTML() : ""}
+      <div class="dk-page ${P && !app ? "ph" : ""}" data-k="${key}">${app ? eappHTML() : pgk ? PAGES[pgk].html() : epicHTML()}</div>${U.toast ? `<div class="dk-toast ${U.toast.k}" role="status" style="top:${M ? 124 : 62}px">${esc(U.toast.t)}</div>` : ""}<div id="dkPhone" class="${P ? "show" : ""} ${app ? "bar" : "r"}" role="region" aria-label="Phone">${phoneHTML()}</div>${M && M.res ? doneHTML() : ""}`;
     const np = el.querySelector(".dk-page"); np.scrollTop = y; const no = el.querySelector("[data-keep=offer]"); if (no) no.scrollTop = oy; const ns = el.querySelector(".ep-scroll"); if (ns) ns.scrollTop = sy;
     const m = document.getElementById("dkMap"); if (m) m.setAttribute("viewBox", vb().join(" "));
     if (cv && document.getElementById("dkCalc")) document.getElementById("dkCalc").value = cv;
     if (fid) { const n = document.getElementById(fid); if (n && !n.disabled) { n.focus(); if (tv) n.value = tv; try { n.setSelectionRange(ss, ss); } catch (e) {} } }
+    if (M && M.stage === "first" && M.goals && !M.res) light();
     poll();
+  }
+  // Lesson 1 outlines the next thing to click, so nobody has to hunt for it.
+  function light() {
+    const g = G(), h = g && g.h, fresh = M.lit !== M.k; if (!h) return;
+    if (h.startsWith("ca:")) { const w = win(); if (w && fresh) { const k = M.lit = M.k, m = M; setTimeout(() => { const w2 = win(); if (w2 && M === m && m.k === k && !m.res && m.now == null) w2.highlight(h.slice(3)); }, 250); } return; }
+    const x = $$(h, el).pop(); if (!x) return; x.classList.add("dk-hint"); if (fresh) { M.lit = M.k; x.scrollIntoView({ block: "nearest" }); }
   }
   function open(mission, part) {
     if (!room()) return confirmModal(small().t, small().p, "OK", () => {});
     on = true; document.body.classList.add("dk-open"); P = null; caStarted = "";
-    if (mission) begin(mission, part); else if (PAGES.new) { U.br = { tabs: ["new"], bm: true }; U.tab = "p:new"; } else U.tab = "epic"; clearInterval(pollT); pollT = setInterval(poll, 300); paint();
+    if (mission) begin(mission, part); else U.tab = "epic"; clearInterval(pollT); pollT = setInterval(poll, 300); paint();
+    // Epic and Call Assist are both on screen from the start, side by side.
+    if (U.tab === "epic" && !CA.page) openCA(false);
   }
   function close(keepView) {
     if (BR.off) BR.off();
@@ -531,7 +538,7 @@
     { p: "Open Saved Layers: click the yellow folder.", ev: "side:folder", h: "[data-d='side:folder']" },
     { p: "Press Everywhere, so you get leads from your whole state.", ev: "scope:Everywhere", h: "[data-d='scope:Everywhere']" },
     { p: "Click Call Clinic Leads. Those are the leads you dial.", ev: "layer:Call Clinic Leads:Everywhere", h: "[data-d='layer:Call Clinic Leads']" },
-    { p: "Your leads are under the map. Open Call Assist: click its icon next to the address bar.", ev: "ca:open", h: ".dk-url [data-d=ca]" },
+    { p: "Your leads are under the map. Open Call Assist: click its icon next to the address bar.", ev: "ca:open", h: ".dk-tabs [data-d=ca]" },
     { p: "Find Danielle Brooks in the list and click her row, not her name.", ev: "sel:brooks", h: "tr[data-d='row:brooks']" },
     { p: "Call Assist read her lead. Press Start call & load script.", ca: d => d.act === "start", h: "ca:[data-action=start]" },
     { p: "Now dial: click Danielle's phone number in EPIC.", ev: "answered", h: "tr[data-d='row:brooks'] .ep-ph" },
@@ -546,7 +553,7 @@
     { p: "EPIC updated itself. It's 1:00 now, so get her into eApp. Click Danielle's name to open her record.", ev: "rec:brooks", h: "[data-d='rec:brooks'].lk" },
     { p: "Open the Details tab.", ev: "sub:brooks:details", h: "[data-d='sub:brooks:details']" },
     { p: "Under Additional Information, click Send Lead to eApp.", ev: "send:brooks", h: "[data-d='send:brooks']" },
-    { p: "Open eApp: press Open eApp at the top right. On your real computer, it's its own program.", ev: "eapp", h: ".dk-bm [data-d='tab:eapp']" },
+    { p: "Open eApp: press Open eApp at the top right. On your real computer, it's its own program.", ev: "eapp", h: ".dk-tabs [data-d='tab:eapp']" },
     { p: "Click Individual eApp, then Start Presentation.", ev: "scr:leads", h: "[data-d='menu:Individual eApp'], [data-d='mi:Start Presentation']" },
     { p: "There she is. Click Danielle's row.", ev: "pick:brooks", h: "[data-d='pick:brooks']" },
     { p: "Press Start Presentation With Lead.", ev: "scr:entry", h: "[data-d=with]" }
@@ -607,8 +614,8 @@
   function sayAgain() { const c = cue(), n = ++sayRun; if (!M || M.goals || !c.say) return; const run = i => { if (n !== sayRun || !on || !M || !c.say[i]) return; objSay(c.say[i][0] === DM ? "Marcus" : "Tasha", c.say[i][1], () => run(i + 1)); }; run(0); }
   function hintNow() {
     $$(".dk-hint", el).forEach(x => x.classList.remove("dk-hint")); const g = G(); let h = g && g.h;
-    if (!g) return; if (h.startsWith("ca:")) { const w = win(); if (w) w.highlight(h.slice(3)); else { const b = el.querySelector(".dk-url [data-d=ca]"); if (b) b.classList.add("dk-hint"); } paintCoach(); return; }
-    const x = $$(h, el).pop() || el.querySelector(".dk-bm [data-d='tab:epic']"); if (x) { x.classList.add("dk-hint"); x.scrollIntoView({ block: "nearest" }); } paintCoach();
+    if (!g) return; if (h.startsWith("ca:")) { const w = win(); if (w) w.highlight(h.slice(3)); else { const b = el.querySelector(".dk-tabs [data-d=ca]"); if (b) b.classList.add("dk-hint"); } paintCoach(); return; }
+    const x = $$(h, el).pop() || el.querySelector(".dk-tabs [data-d='tab:epic']"); if (x) { x.classList.add("dk-hint"); x.scrollIntoView({ block: "nearest" }); } paintCoach();
   }
   const paintCoach = () => { const c = el.querySelector(".dk-coach"); if (c) c.outerHTML = coachHTML(); };
   function coachHTML() {
