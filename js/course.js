@@ -122,7 +122,7 @@
     const u = U(), e = () => u.e; u.tab = "eapp"; u.appOpen = true; I.startE(L("miller"));
     SEQ.slice(1, SEQ.indexOf(to) + 1).forEach(s => Object.assign(e().v, DATA[s])); Object.assign(e().v, { ph2: "Trainee" }, to === "refs" ? {} : { ph3: "Trainee" });
     if (to === "s1" || to === "feI") { e().refs = [REF1, REF2].map((r, i) => { const o = { id: "seed" + i }; ["first", "last", "spouse", "cell", "home", "addr", "city", "state", "zip", "notes", "rel"].forEach(k => o[k] = r["r_" + k] || ""); return o; }); e().gift = "Child Safe Kit"; }
-    if (to === "feI") e().chart = true;
+    if (to === "feI") e().chart = e().hwAll = true;
     DK.go(to);
   }
   const phase = (n, to) => [{ p: "Sam is training you, but you're the one presenting. Pick Trainee.", h: `input[data-f="ph${n}"][value="Trainee"]`, ok: () => V("ph" + n) === "Trainee" }, { p: "Press Continue.", h: "[data-d=phgo]", ev: "scr:" + to }];
@@ -132,9 +132,9 @@
   const G_APP = {
     q_e1: { from: "epic", to: "refs", goals: () => [...pullUp("IND Appointments"),
       { p: "Rachel Miller's appointment is now, and she's on Zoom with you. Click her line.", ok: () => U().sel === "miller", h: rowH("miller") }, ...intoEapp("miller", "Rachel"),
-      fill("Epic sent her name and state. Ask for the rest. Click each box and we'll type what she says.", { dob: ENTRY.dob, gen: "Female" }, [[R, "It's June 14th, 1990."]]),
-      fill("It's a virtual sale, every time. Your supervisor Sam is on with you, so Field Training is Yes.", { virt: "Yes", ft: "Yes" }),
-      fill("Pick Sam, then check Trainer next to Sam. Not next to you.", { agent2: ENTRY.agent2, tr2: true }), popUp("Press Continue.", 2), ...phase(2, "company"),
+window.__APP.start(), window.__APP.form("entry", "You're on Zoom with Rachel. Sam, your supervisor, is on with you and training you. Fill in this page.", ["dob", "gen", "virt", "ft", "agent2", "tr2"], [[R, "It's June 14th, 1990."]]),
+      window.__APP.tips("t_entry", "Tips for this page", ["Epic sends what it has. Confirm every bit of it with the client anyway.", "All caps is fine. It keeps punctuation mistakes out.", "<b>Virtual sale:</b> always Yes.", "<b>Field Training:</b> Yes any time your supervisor is with you. Trainer goes next to them, not you.", "<b>Test Mode:</b> only for a test run."]),
+      popUp("Press Continue.", 2), ...phase(2, "company"),
       next("The slides are what your client sees. Call Assist is what you say. Read the company story out loud, then press Next.", "mtb"),
       { p: "If a client pushes back while you're presenting, press Objections. Open it and look.", ca: d => d.act === "p:drawer:obj", h: "ca:[data-p='drawer:obj']" }, { p: "Client details has their information from Epic. Open it. Tap anything in there to copy it.", ca: d => d.act === "p:drawer:client", h: "ca:[data-p='drawer:client']" }, next("Read it, then Next.", "sports", [[R, "Oh wow, I didn't know that was y'all."]]), next("Ask if they follow sports, then Next.", "adp", [[R, "Drew's a big Cowboys fan."]]),
       next("Explain the no-cost policy and get a yes. Then press Continue.", "refs", [[R, "Yes, we'd like that."]])] },
@@ -143,19 +143,21 @@
       { p: "Offer them a free gift. Click Child Safe Kit.", h: "[data-d='gift:Child Safe Kit']", ok: () => U().e.gift === "Child Safe Kit", c: [[R, "The child one would be great."]] }, popUp("Press Continue.", 3), ...phase(3, "thanks"),
       next("Thank them and tell them what's next. Press Continue.", "types"), next("Explain the two kinds of insurance, then Next.", "hill"), next("Explain the hill, then Continue.", "s1")] },
     q_e3: { from: "s1", to: "feI", goals: () => [
-      fill("Step 1, Rachel first. Ask for each one and click the box.", S1[0], [[R, "I'm 5 foot 6, about 150. No, I don't smoke. We're at 418 Oak Ridge Drive, 36608."]]),
-      fill("Now her husband. He smokes, so mark Yes. A wrong answer here can get a claim denied.", S1[1], [[D, "Drew. February 3rd, 1988. 5'11\", 195. I smoke about a pack a week."]]),
-      fill("Now their daughter.", S1[2], [[R, "Ava. September 9th, 2018. 4 foot even, 55 pounds."]]),
-      { p: "Before you leave this page, check everyone's height and weight. Open Agent Resources.", h: "[data-d=resmenu]", ok: () => !!U().e.res || U().e.pop === "chart" }, { p: "Open the Height/Weight Chart.", h: ".ap-drop [data-d=chart]", ev: "chart" }, { p: "The real chart opens here. Press I checked it.", h: ".ap-pop .fo [data-d=popx]", ok: () => !U().e.pop }, next("Press Next.", "s2"),
-      fill("Step 2. Rachel works for a school, so HR is in charge of benefits. She isn't sure how much insurance she has, so put 0. Leave the employer's phone blank.", S2[0], [[R, "Mobile County Schools. I bring home 2,400 a month. I think I have life insurance there, but I don't know how much."]]),
-      fill("Drew owns his business, so benefits is Self.", S2[1], [[D, "I own Miller Lawn Care. I make about 900 a week."]]),
-      { p: "He gets paid weekly, and this box is monthly. Open the calculator next to his pay.", h: "[data-d='calc:s']", ok: () => U().e.pop === "calcs" },
-      { p: "It's set to Weekly. Click the box and we'll type 900.", h: "#dkCalc", v: "900", ok: () => norm(($q("#dkCalc") || {}).value) === "900" }, { p: "Press OK.", h: "[data-d=calcok]", ok: () => /3,?900/.test(V("s_pay")) },
-      fill("Ask about insurance through work, then outside of work.", S2[2], [[D, "Nothing through work. I pay for a $50,000 term policy myself."]]), fill("His is a term policy, so it goes in Term Life under his name.", S2[3]), next("Press Next.", "s3"),
-      fill("Step 3. Ask if they rent or own.", S3[0], [[D, "We own."]]), fill("Get the balance, the years left, and whether anything pays it off.", S3[1], [[D, "We owe about 148,000, with 24 years left. Nothing pays it off if one of us dies."]]),
-      fill("They need a local bank. Inflation stays on Inflation.", S3[2], [[R, "We have checking at Regions."]]), next("Press Next.", "s4"),
-      fill("Step 4. Read every question out loud. Only mark what they tell you.", S4, [[R, "Nothing for me."], [D, "I take a pill for blood pressure. It runs about 130 over 80. My dad had a heart attack at 60."]]), next("130 over 80 isn't over 150/100, so leave that one blank. Press Next.", "s5"),
-      next("Step 5. Read them out loud. They don't have any of these, so press Next.", "feI", [[R, "No, none of those."]])] },
+      window.__APP.start(),
+      window.__APP.form("s1p", "Step 1. Rachel goes first. Fill in her height, weight, tobacco and address.", ["p_ht", "p_wt", "p_tob", "addr", "zip"], [[R, "I'm 5 foot 6, about 150. No, I don't smoke. We're at 418 Oak Ridge Drive, 36608."]]),
+      window.__APP.form("s1s", "Now her husband. Fill in the Spouse line.", ["s_first", "s_dob", "s_ht", "s_wt", "s_gen", "s_tob"], [[D, "Drew. February 3rd, 1988. 5'11\", 195. I smoke about a pack a week."]]),
+      window.__APP.form("s1c", "Now their daughter.", ["c0_first", "c0_last", "c0_dob", "c0_ht", "c0_wt", "c0_gen", "c0_rel"], [[R, "Ava. September 9th, 2018. 4 foot even, 55 pounds."]]),
+      ...window.__APP.chart(),
+      window.__APP.tips("t1", "Tips for Step 1", ["Read every name, date of birth and address back to them.", "Check the height/weight chart for every person, every time.", "<b>Tobacco:</b> ask each person about the last 12 months. Drew smokes, so he's a Yes. A wrong answer here can get a claim denied."]), next("Press Next.", "s2"),
+      window.__APP.form("s2p", "Step 2. Fill in Rachel's side.", ["p_job", "p_ben", "p_pay", "p_lw"], [[R, "I work for Mobile County Schools. I bring home 2,400 a month. I think I have life insurance there, but I don't know how much."]]),
+      window.__APP.form("s2s", "Now Drew's side.", ["s_job", "s_ben", "s_pay", "s_lw"], [[D, "I own Miller Lawn Care. I make about 900 a week. I don't have any insurance through work."]]),
+      window.__APP.form("s2o", "Now any life insurance outside of work.", ["out", "s_tl"], [[D, "I pay for a $50,000 term policy myself."]]),
+      window.__APP.tips("t2", "Tips for Step 2", ["<b>Employer's Phone Number:</b> leave it blank.", "<b>Who's in charge of benefits:</b> HR if they have an employer. Self if they own the business.", "<b>Pay is monthly.</b> If they're paid weekly, use the calculator next to the box.", "<b>They don't know how much insurance they have?</b> Put 0. Tell them you'd rather they have too much than not enough.", "Put their own policy under the right kind, in the right person's column. Drew's is term."]), next("Press Next.", "s3"),
+      window.__APP.form("s3", "Step 3. Fill in the household.", ["own", "mb", "my", "mi_", "bank", "inf"], [[D, "We own. We owe about 148,000, with 24 years left. Nothing pays it off if one of us dies."], [R, "We have checking at Regions."]]),
+      window.__APP.tips("t3", "Tips for Step 3", ["A mortgage means <b>Own</b>. Use the real balance and years left.", "<b>Bank locally:</b> it has to be a brick-and-mortar bank or credit union.", "Always leave it on <b>Inflation</b>."]), next("Press Next.", "s4"),
+      window.__APP.form("s4", "Step 4. Read every question out loud. Check what they tell you, and nothing else.", ["q5s", "q4f"], [[R, "Nothing for me."], [D, "I take a pill for blood pressure. It runs about 130 over 80. My dad had a heart attack at 60."]], { open: 1 }),
+      window.__APP.tips("t4", "Tips for Step 4", ["Never guess, and never tell them how to answer.", "Drew takes a pill, so he's checked on prescriptions.", "130 over 80 isn't over 150/100, so that one stays blank.", "His dad's heart attack goes under <b>Family History</b>."]), next("Press Next.", "s5"),
+      next("Step 5. Read them all out loud. They don't have any of these, so press Next.", "feI", [[R, "No, none of those."]])] },
     q_e4: { from: "feI", to: "fin", goals: () => { const c = p => p; return [
       next(c("First up is Final Expense. Press Continue."), "fe1"), next("Explain what a funeral costs, then Next.", "fe2"), next("Read it, then Continue.", "feR"), next("Go over the numbers. Keep it short and get a yes. Press Continue.", "hsI", [[R, "That makes sense."]]),
       next("Head Start is for Ava. Press Continue.", "hs1"), next("Press Next.", "hs2"), next("Press Continue.", "hsR"), next("Go over Ava's number, then Continue.", "ipI"),
@@ -227,7 +229,7 @@
     q_now: ["Live Calls: Start the Presentation Now", "When they're home, you start now. Keep them on the phone while you get into eApp.", ["Sending the lead to eApp from Epic", "Starting the presentation with the lead", "Reading the Company Introduction"]],
     q_e1: ["eApp: Open It and Start Presenting", "Rachel Miller has an appointment. Get her from Epic into eApp and present the first slides.", ["Finding your appointments", "The Customer and State Entry page", "Field training with your supervisor", "The first four slides"]],
     q_e2: ["eApp: Referrals", "Ask for names and details out loud, type what you hear, and give a gift.", ["Asking for each detail out loud, one at a time", "Typing what you hear", "The order your notes go in", "Where the spouse's number goes"]],
-    q_e3: ["eApp: The Needs Survey", "Five steps about the family, their work, their home and their health.", ["Checking the height and weight chart", "Using the pay calculator", "Marking health questions correctly"]],
+    q_e3: ["eApp: The Needs Survey", "Five steps about the family, their work, their home and their health.", ["Typing everything right and never assuming", "Checking everyone on the height/weight chart", "Using the pay calculator", "Marking health questions correctly"]],
     q_e4: ["eApp: The Offer and the Payment", "Present what they need, close it, and set up the bank draft.", ["Presenting the recommendations", "Final Offer: keep it simple", "Setting up the payment"]],
     q_eapp: ["The Whole eApp on Your Own", "Take the Millers from Epic to a finished application.", ["Everything you've learned in eApp, in one run", "No walk-through on this one"]]
   };
@@ -253,7 +255,7 @@
   const openAll = () => isManager() || (typeof practiceUnlocked === "function" && /^\(\)\s*=>\s*true$/.test(String(practiceUnlocked)));
   function page(id) {
     const m = MODULES[idx(id)], P = parts(id), ok = okOf(id), cur = nextPart(id), n = nextOf(id), done = passed(id), room = K.room(), gOK = !P.includes("g") || ok.g || done || openAll();
-    const info = p => p === "g" ? ["Walk through it", G_CALL[id] ? "An easy AI client answers the phone. We outline each click, and you read the script out loud. Nothing is scored." : id === "q_e2" ? "Rachel answers when you ask. You say the questions out loud and type what she tells you. Nothing is scored." : "We outline each click and fill in the answers. Nothing is scored."] : p === "solo" ? ["On your own", "No outlines. Pass with 80 or better."] : [P.filter(x => x !== "g").length > 1 ? `On your own: call ${WHO[p]}` : "On your own", `The AI client pushes back this time, so use your rebuttals. Pass with ${passOf(LIVE[id])} or better.`];
+    const info = p => p === "g" ? ["Walk through it", G_CALL[id] ? "An easy AI client answers the phone. We outline each click, and you read the script out loud. Nothing is scored." : id === "q_e2" ? "Rachel answers when you ask. You say the questions out loud and type what she tells you. Nothing is scored." : "We outline where to click. In the application, they tell you their answers, you fill it in, and the tips come after. Nothing is scored."] : p === "solo" ? ["On your own", "No outlines. Pass with 80 or better."] : [P.filter(x => x !== "g").length > 1 ? `On your own: call ${WHO[p]}` : "On your own", `The AI client pushes back this time, so use your rebuttals. Pass with ${passOf(LIVE[id])} or better.`];
     const step = (p, i) => { const on = p === (cur || ""), lock = p !== "g" && !gOK; return `<div class="cs-step ${ok[p] || (done && p !== "g") ? "ok" : on && !lock ? "now" : ""}"><i aria-hidden="true">${ok[p] || (done && p !== "g") ? "✓" : i + 1}</i><div><h2>${info(p)[0]}</h2><p class="small">${lock ? "Opens after you walk through it." : info(p)[1]}</p></div><button type="button" class="btn ${on && !lock ? "" : "secondary"}" data-cpart="${p}" data-cid="${id}" ${room && !lock ? "" : "disabled"}>${ok[p] ? "Do it again" : "Start"}</button></div>`; };
     return `<div class="page"><div class="eyebrow">${esc(m.section)}</div><h1>${esc(m.title)}</h1><p class="lead">${esc(m.summary)}</p>${small()}<div class="cs-steps">${P.map(step).join("")}</div><div class="card"><h3 style="margin:0">What you'll practice</h3><ul style="margin:0;padding-left:20px">${T[id][2].map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>${n ? `<div class="cs-foot"><button type="button" class="btn ${done ? "" : "secondary"}" data-cnext="${n.id}" ${done || openAll() ? "" : "disabled"}>Next: ${esc(n.title)}</button></div>` : ""}</div>`;
   }
