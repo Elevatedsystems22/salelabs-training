@@ -472,13 +472,13 @@
     if (!P) return "";
     const l = L(P.id), st = { ring: "Ringing…", script: "On the call", talk: "Connected", live: "On the call", wrap: "Call ended", grade: "Scoring…", score: "Scored", gerr: "Not scored yet", over: "Ended" }[P.st];
     const h = `<div class="h"><div><b>${esc(l.name)}</b><br>${l.phone}</div><div style="text-align:right">${st}<br><span id="dkTm">${P.st === "ring" ? "" : tm()}</span></div></div>`;
-    if (P.st === "ring") return h + `<div class="b"><button type="button" class="end" data-d="hang">Hang up</button></div>`;
+    if (P.st === "ring") return h + `<div id="dkMic"></div><div class="b"><button type="button" class="end" data-d="hang">Hang up</button></div>`;
     if (P.st === "wrap") return h + `<div class="c">Log the call in Call Assist: pick the disposition, then press Save &amp; log call.</div>`;
     if (P.st === "gerr") return h + `<div class="c">Your call is saved, but the scoring didn't finish.</div><div class="b"><button type="button" class="go" data-d="regrade">Score it again</button></div>`;
     if (P.st === "grade") return h + `<div class="c">Listening back to your call. This takes about 20 seconds.</div>`;
     if (P.st === "score" && M) return h + `<div class="c">Your score is ready. Book the appointment in Epic to see it.</div>`;
     if (P.st === "score") return h + `<div class="c" style="font-size:17px"><b>${P.score == null ? "Done" : P.score + (P.pass ? " · Passed" : " · Not yet")}</b></div><div class="b"><button type="button" class="go" data-d="feedback">See my feedback</button><button type="button" data-d="phx">Next lead</button></div>`;
-    return h + `<div class="c"><div id="dkCap" aria-live="polite">${P.live ? P.cap : esc(P.cap)}</div>${P.tip ? `<div style="margin-top:7px;color:#ffd479">${esc(P.tip)}</div>` : ""}</div>${P.live ? `<div id="dkMe" style="opacity:.8;font-size:12.5px;max-height:52px;overflow:hidden"></div><input id="dkType" placeholder="Or type what you'd say, then Enter" aria-label="Type what you'd say">` : ""}<div class="b">${P.live ? `<button type="button" data-d="mute" id="dkMute">Mute</button>` : ""}<button type="button" class="end" data-d="hang">Hang up</button></div>`;
+    return h + `<div class="c"><div id="dkCap" aria-live="polite">${P.live ? P.cap : esc(P.cap)}</div>${P.tip ? `<div style="margin-top:7px;color:#ffd479">${esc(P.tip)}</div>` : ""}</div>${P.live ? `<div id="dkMe" style="opacity:.8;font-size:12.5px;max-height:52px;overflow:hidden"></div><input id="dkType" placeholder="Or type what you'd say, then Enter" aria-label="Type what you'd say"><div id="dkMic"></div>` : ""}<div class="b">${P.live ? `<button type="button" data-d="mute" id="dkMute">Mute</button>` : ""}<button type="button" class="end" data-d="hang">Hang up</button></div>`;
   }
 
   /* =========================================================  CALL ASSIST  ========================================================= */
