@@ -10,17 +10,18 @@ window.DESKDATA = (() => {
   const NUM = Array.from({ length: 99 }, (_, i) => 101 + i).filter(n => ![117, 125, 142, 150, 168, 193].includes(n) && (n < 120 || n > 154)); // skips numbers the course already uses
   const cn = Object.keys(CITY);
   const mk = (id, name, phone, city, o) => Object.assign({ id, name, phone, city, st: CITY[city][2], zip: CITY[city][3] + "0" + (id.length % 9 + 1), addr: "", company: "Individual Lead", leadType: "Accidental Death Policy", campaign: "eApp Referral", sponsor: "", rel: "", spouse: "", status: "New", reason: "", created: "12/2/2026, 10:14 AM" }, o);
+  const ago = (d, h, m) => { const x = new Date(); x.setDate(x.getDate() - d); return `${x.getMonth() + 1}/${x.getDate()}/${x.getFullYear()}, ${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
   const leads = [
-    mk("brooks", "Danielle Brooks", "(251) 555-0142", "Prichard", { sponsor: "Keisha Moore", rel: "COWORKER", campaign: "eApp Referral", live: "brooks" }),
-    mk("johnson", "Tasha Johnson", "(251) 555-0117", "Mobile", { leadType: "Globe Inquiry", campaign: "Pre Submit", spouse: "Marcus", addr: "1208 Azalea Rd", live: "johnson" }),
-    mk("whitaker", "Earl Whitaker", "(251) 555-0168", "Saraland", { leadType: "Lapsed Policy", campaign: "Globe Life", spouse: "Linda", addr: "77 Cedar Crest Ct", live: "whitaker" }),
-    mk("delgado", "Angie Delgado", "(251) 555-0193", "Daphne", { leadType: "Policy Owner Service", campaign: "Policy Service", spouse: "Ray", addr: "310 Bayou St", live: "delgado" }),
-    mk("boone", "Travis Boone", "(251) 555-0125", "Mobile", { leadType: "Globe Inquiry", campaign: "Pre Submit", live: "boone" }),
-    mk("miller", "Rachel Miller", "(251) 555-0150", "Mobile", { sponsor: "Keisha Moore", rel: "FRIEND", campaign: "eApp Referral", spouse: "Drew", status: "Appointment Booked", addr: "418 Oak Ridge Dr" })
+    mk("brooks", "Danielle Brooks", "(251) 555-0142", "Prichard", { created: ago(1, 16, 42), sponsor: "Keisha Moore", rel: "COWORKER", campaign: "eApp Referral", live: "brooks" }),
+    mk("johnson", "Tasha Johnson", "(251) 555-0117", "Mobile", { created: ago(1, 15, 8), leadType: "Globe Inquiry", campaign: "Pre Submit", spouse: "Marcus", addr: "1208 Azalea Rd", live: "johnson" }),
+    mk("whitaker", "Earl Whitaker", "(251) 555-0168", "Saraland", { created: ago(1, 13, 27), leadType: "Lapsed Policy", campaign: "Globe Life", spouse: "Linda", addr: "77 Cedar Crest Ct", live: "whitaker" }),
+    mk("delgado", "Angie Delgado", "(251) 555-0193", "Daphne", { created: ago(1, 11, 50), leadType: "Policy Owner Service", campaign: "Policy Service", spouse: "Ray", addr: "310 Bayou St", live: "delgado" }),
+    mk("boone", "Travis Boone", "(251) 555-0125", "Mobile", { created: ago(1, 10, 19), leadType: "Globe Inquiry", campaign: "Pre Submit", live: "boone" }),
+    mk("miller", "Rachel Miller", "(251) 555-0150", "Mobile", { created: ago(4, 9, 33), sponsor: "Keisha Moore", rel: "FRIEND", campaign: "eApp Referral", spouse: "Drew", status: "Appointment Booked", addr: "418 Oak Ridge Dr" })
   ];
   F.forEach((f, i) => {
     const city = cn[(i * 5 + (i % 3)) % (i % 2 ? cn.length : 10)], t = i % 5, st = CITY[city][2];
-    leads.push(mk("L" + i, f + " " + N[(i * 7 + 3) % N.length], `(${AREA[st]}) 555-0${NUM[i]}`, city, Object.assign({ end: END[i % END.length], created: `${11 + i % 2}/${1 + (i * 3) % 14}/2026, ${1 + i % 11}:${10 + i} PM` },
+    leads.push(mk("L" + i, f + " " + N[(i * 7 + 3) % N.length], `(${AREA[st]}) 555-0${NUM[i]}`, city, Object.assign({ end: END[i % END.length], created: ago(2 + (i * 11) % 43, 8 + (i * 5) % 12, (10 + i) % 60) },
       t === 1 ? { leadType: "Globe Inquiry", campaign: "Pre Submit", addr: (100 + i * 37) + " " + ST[i % 7] } : t === 3 ? { leadType: "Lapsed Policy", campaign: "Globe Life", addr: (100 + i * 41) + " " + ST[i % 7] } : t === 4 ? { leadType: "Policy Owner Service", campaign: "Policy Service", addr: (100 + i * 29) + " " + ST[i % 7] } : { sponsor: SP[i % 6], rel: REL[i % 6], campaign: "eApp Referral" })));
   });
   leads.forEach((l, i) => { const c = CITY[l.city]; l.lat = c[0] + ((i * 37) % 11 - 5) * .009; l.lng = c[1] + ((i * 53) % 11 - 5) * .011; });

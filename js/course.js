@@ -29,8 +29,8 @@
     { p: `Now click ${k}. Only those leads come back.`, ok: () => shown(k), h: `[data-d='lg:${k}']` }
   ];
   const newest = [
-    { p: "Any column sorts when you click it. Click Lead Created Date once.", ev: "sort:created", h: "[data-d='sort:created']" },
-    { p: "Click it again. The arrow points down, so your newest leads are on top.", ev: "sort:created", h: "[data-d='sort:created']" }
+    { p: "Always call your newest leads first. Click Lead Created Date. One click puts the oldest on top.", ev: "sort:created", h: "[data-d='sort:created']" },
+    { p: "Click it again. The arrow points down, so your newest leads are on top. Every column sorts this way.", ev: "sort:created", h: "[data-d='sort:created']" }
   ];
   const tap = t => ({ ca: d => /^choice:/.test(d.act) && d.text === t, h: "ca:=" + t });
   // say: what the client answers after the agent reads. tap: the button that matches. reb: the rebuttal that answers an objection.
@@ -47,9 +47,9 @@
     return out;
   }
   const dialUp = (id, w) => [
-    { p: `${L(id).name} is in the list. Click that line, and the lead loads in Call Assist.`, ok: () => U().sel === id, h: rowH(id) },
-    { p: `Call Assist read the lead type and picked the ${LT[id]} script. Press Start call & load script.`, ca: d => d.act === "start", h: "ca:[data-action=start]" },
-    { p: `Call ${w}. Click the phone number on the line you picked.`, ev: "answered", h: rowH(id, " .ep-ph") }
+    { p: `${L(id).name} is one of your newest leads. Click that line, and the lead loads in Call Assist.`, ok: () => U().sel === id, h: rowH(id) },
+    { p: `Call Assist read the lead type and picked the ${LT[id]} script. Press Start call & load script. That starts the call.`, ca: d => d.act === "start", h: "ca:[data-action=start]" },
+    { p: `It's ringing. Wait for ${w} to pick up.`, ev: "answered", h: "#dkPhone" }
   ];
   const local = (h, m) => { const d = new Date(Date.now() + 864e5), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(h)}:${z(m)}`; };
   // Lock in the time, log the call, then book it in Epic through Chatter Feed.
@@ -85,22 +85,22 @@
 
   /* ---------- the calls ---------- */
   const G_CALL = {
-    q_ca: { sid: "brooks", who: "Danielle", goals: () => [...pullUp("Call Clinic Leads"), ...dialUp("brooks", "Danielle"),
+    q_ca: { sid: "brooks", who: "Danielle", goals: () => [...pullUp("Call Clinic Leads"), ...newest, ...dialUp("brooks", "Danielle"),
       ...talkTo("Danielle", [{ say: "Wait, why is it free?", reb: "Why is it free?", then: "Oh, okay. That was nice of her. No, I'm not married." }, { tap: "Not married" }, { say: "Yeah, just my daughter, Aubree. She's six.", tap: "Has kids" }, { say: "I bank with Regions.", tap: "Has local bank" }]),
       ...book("brooks", "Danielle", { say: "I'm heading out, but tomorrow at one works. It's d brooks 22 at gmail dot com.", at: [13, 0], time: "1:00 PM", notes: "Not married. Daughter Aubree, 6. Banks with Regions. dbrooks22@gmail.com" })] },
-    q_d_pre: { sid: "johnson", who: "Tasha", goals: () => [...pullUp("Call Clinic Leads"), ...legend("Pre Submit / Globe Inquiry"), ...dialUp("johnson", "Tasha"),
+    q_d_pre: { sid: "johnson", who: "Tasha", goals: () => [...pullUp("Call Clinic Leads"), ...legend("Pre Submit / Globe Inquiry"), ...newest, ...dialUp("johnson", "Tasha"),
       ...talkTo("Tasha", [{ say: "No, nobody's called me.", tap: "No" }, { say: "I was really just looking for quotes.", reb: "Just looking for quotes", then: "Okay, that makes sense. It's for me and my family. And yes, I'm married." }, { tap: "Married" }, { say: "No, Marcus is at work.", tap: "Spouse not home" }, { say: "Two. Jaylen's eight and Maya's five.", tap: "Has kids" }, { say: "We use a credit union here in Mobile.", tap: "Has local bank" }]),
       ...book("johnson", "Tasha", { say: "We're both home by six thirty tomorrow. It's tasha j at gmail dot com.", at: [18, 30], time: "6:30 PM", notes: "Married to Marcus, home by 6:30. Kids Jaylen, 8, and Maya, 5. Credit union in Mobile. Wants quotes. tashaj@gmail.com" })] },
     q_d_globe: { sid: "whitaker", who: "Earl", goals: () => [...pullUp("Call Clinic Leads"), ...legend("Globe Life / Lapsed Policy"), ...newest, ...dialUp("whitaker", "Earl"),
       ...talkTo("Earl", [{ say: "Is this a bill collector? I don't owe y'all anything.", reb: "Thinks it's a debt collector", then: "Alright then. It just got too expensive for us." }, { tap: "Too expensive" }, { say: "Forty one years. To Linda.", tap: "Married" }, { say: "She's right here.", tap: "Spouse home" }, { say: "No, ours are grown.", tap: "No kids" }, { say: "First Community, down the road.", tap: "Has local bank" }]),
       ...book("whitaker", "Earl", { say: "We're about to eat. Call us tomorrow at seven. I don't do email, use Linda's. Linda whitaker at aol dot com.", at: [19, 0], time: "7:00 PM", notes: "Wife Linda will be home. Grown kids. Banks at First Community. Old policy got too expensive. lindawhitaker@aol.com" })] },
-    q_d_policy: { sid: "delgado", who: "Angie", goals: () => [...pullUp("Call Clinic Leads"), ...legend("Policy Service / Policy Owner Service"), ...dialUp("delgado", "Angie"),
+    q_d_policy: { sid: "delgado", who: "Angie", goals: () => [...pullUp("Call Clinic Leads"), ...legend("Policy Service / Policy Owner Service"), ...newest, ...dialUp("delgado", "Angie"),
       ...talkTo("Angie", [{ say: "Why do you need to verify anything?", reb: "Why do you need to verify?", then: "Okay, that makes sense. It's been a couple of years, I think." }, { tap: "Over a year" }, { say: "No, nobody's renewed anything.", tap: "Needs renewal" }]),
       ...book("delgado", "Angie", { say: "Ray gets home around five. Tomorrow at five thirty is good. It's angie delgado at yahoo dot com.", at: [17, 30], time: "5:30 PM", notes: "Policy owner, no review in 2 years. Husband Ray home at 5. Renew free benefits. angiedelgado@yahoo.com" })] },
-    q_appt: { sid: "johnson", who: "Tasha", hello: "Hello? I'm walking into a meeting.", goals: () => [...pullUp("Call Clinic Leads"), ...legend("Pre Submit / Globe Inquiry"), ...dialUp("johnson", "Tasha"),
+    q_appt: { sid: "johnson", who: "Tasha", hello: "Hello? I'm walking into a meeting.", goals: () => [...pullUp("Call Clinic Leads"), ...legend("Pre Submit / Globe Inquiry"), ...newest, ...dialUp("johnson", "Tasha"),
       ...talkTo("Tasha", [{ say: "No, but I can't talk right now.", reb: "Can't talk right now", then: "I'm off at five. Marcus gets home around six." }]),
       ...book("johnson", "Tasha", { say: "Tomorrow at six thirty. We'll both be there. It's tasha j at gmail dot com.", at: [18, 30], time: "6:30 PM", notes: "At work, off at 5. Husband Marcus home at 6. Both will be there. tashaj@gmail.com" })] },
-    q_now: { sid: "brooks", who: "Danielle", goals: () => [...pullUp("Call Clinic Leads"), ...dialUp("brooks", "Danielle"),
+    q_now: { sid: "brooks", who: "Danielle", goals: () => [...pullUp("Call Clinic Leads"), ...newest, ...dialUp("brooks", "Danielle"),
       ...talkTo("Danielle", [{ say: "I already have insurance.", reb: "I already have insurance", then: "Oh, okay. Yeah, I'm home right now. And no, I'm not married." }, { tap: "Not married" }, { say: "My daughter, Aubree.", tap: "Has kids" }, { say: "Regions.", tap: "Has local bank" }]),
       { p: () => said() ? "She's home and ready, so start now. Keep her on the phone and press the three dots on her line." : "Read that out loud, then press I read my line.", say: "Sure, take your time.", ev: "dots:brooks", h: rowH("brooks", " [data-d='dots:brooks']") }, ...intoEapp("brooks", "Danielle").slice(1),
       fill("Ask for what's missing and fill it in. Click each box and we'll type her answer. A call is always a virtual sale.", { dob: "02/17/1997", gen: "Female", virt: "Yes", ft: "No" }, [["Danielle", "It's February 17th, 1997."]]),
@@ -221,10 +221,10 @@
 
   /* ---------- the lesson list ---------- */
   const T = {
-    q_ca: ["Your First Live Call", "Pull up your leads in Epic, call Danielle with Call Assist, and book her.", ["Pulling up your leads", "Loading the script and dialing", "Using a rebuttal", "Booking the appointment in Epic"]],
+    q_ca: ["Your First Live Call", "Pull up your leads in Epic, call Danielle with Call Assist, and book her.", ["Pulling up your leads, newest first", "Starting the call from Call Assist", "Using a rebuttal", "Booking the appointment in Epic"]],
     q_d_adp: ["Live Call: ADP Referral", "Call Danielle again. She's tougher this time and pushes back twice.", ["She doesn't know her coworker gave her a free policy", "No walk-through on this one. You already know the steps"]],
     q_d_pre: ["Live Call: Pre-Submit", "Tasha started an application online and never finished it.", ["Showing only one lead type with the Map Legend", "Free benefits first, quotes after", "Booking it when the spouse is home"]],
-    q_d_globe: ["Live Call: Globe Lapsed", "Earl used to have a Globe Life policy and let it go.", ["Sorting your list so the newest leads are on top", "Telling him right away you're not a bill collector", "Booking it with his wife there"]],
+    q_d_globe: ["Live Call: Globe Lapsed", "Earl used to have a Globe Life policy and let it go.", ["Telling him right away you're not a bill collector", "Booking it with his wife there"]],
     q_d_policy: ["Live Call: Policy Owner", "The Delgados already have a policy and haven't had a review in two years. Angie's husband, Ray, may answer.", ["The policy review call", "Answering “Why do you need to verify?”", "Booking it"]],
     q_appt: ["Live Calls: Set the Appointment", "When they can't do it right now, you book it. Every time.", ["Giving two times to pick from", "Getting the spouse there and an email", "Booking it in Epic through Chatter Feed"]],
     q_now: ["Live Calls: Start the Presentation Now", "When they're home, you start now. Keep them on the phone while you get into eApp.", ["Sending the lead to eApp from Epic", "Starting the presentation with the lead", "Reading the Company Introduction"]],

@@ -155,8 +155,10 @@
     { p: "Open the Geopointe Map tab.", ok: () => U().page === "Geopointe Map", h: "[data-d='nav:Geopointe Map']:not(.lk)" },
     { p: "Click the yellow folder to open Saved Layers.", ok: () => U().side === "folder" || U().maps.length, h: "[data-d='side:folder']" },
     { p: "Press Everywhere, so you get every lead in your state.", ok: () => U().scope === "Everywhere" || U().maps.length, h: "[data-d='scope:Everywhere']" },
-    { p: "Click Call Clinic Leads.", ok: () => U().maps.some(m => m.name === "Call Clinic Leads"), h: "[data-d='layer:Call Clinic Leads']" }
+    { p: "Click Call Clinic Leads.", ok: () => U().maps.some(m => m.name === "Call Clinic Leads"), h: "[data-d='layer:Call Clinic Leads']" },
+    { p: "Now put your newest leads on top. Scroll right to Lead Created Date and click it until the arrow points down.", ok: () => newestUp(), h: "[data-d='sort:created']" }
   ];
+  const newestUp = () => { const m = U().maps[U().cur], q = m && m.sort; return !!q && q.k === "created" && q.d < 0; };
   // Where a lead is right now: its row, or the search box that finds it.
   const $q = x => document.querySelector("#dk " + x), rowH = (id, x) => () => $q(`tr[data-d='row:${id}']`) ? `tr[data-d='row:${id}']${x || ""}` : $q("#dkMq") ? "#dkMq" : "[data-d='layer:Call Clinic Leads'], [data-d='nav:Geopointe Map'], .dk-tabs [data-d='tab:epic']";
   const tomorrow = t => { const d = new Date(Date.now() + 864e5); return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}, ${t}`; };
@@ -174,10 +176,10 @@
   // What each client pushes back with, and the button in Rebuttals that answers it.
   const OBJ = { brooks: [/free/i, /insurance/i], johnson: [/quotes/i, /talk right now/i], whitaker: [/debt collector/i, /canceled/i], delgado: [/verify/i, /busy/i], boone: [/don't know what/i, /taken care of/i] };
   const BRIEF = {
-    first: (w, n) => `Run the whole call yourself. Pull up your leads, call ${n}, book a time, log it in Call Assist, then book it in Epic.`,
-    call: (w, n, t) => `Find ${n} and make the call (${t}). ${w === n.split(" ")[0] ? "" : w + " answers. "}If you book it, log it in Call Assist, then book it in Epic.`,
-    appt: (w, n) => `Call ${n}. ${w} can't do it now, so lock in a day and time. Log it in Call Assist, then book it in Epic.`,
-    now: (w, n) => `Call ${n}. Get ${w} to start now, send the lead to eApp, and get to the Company Introduction before you hang up.`
+    first: (w, n) => `Run the whole call yourself. Pull up your leads, put the newest on top, call ${n}, book a time, log it in Call Assist, then book it in Epic.`,
+    call: (w, n, t) => `Put your newest leads on top, find ${n} and make the call (${t}). ${w === n.split(" ")[0] ? "" : w + " answers. "}If you book it, log it in Call Assist, then book it in Epic.`,
+    appt: (w, n) => `Put your newest leads on top and call ${n}. ${w} can't do it now, so lock in a day and time. Log it in Call Assist, then book it in Epic.`,
+    now: (w, n) => `Put your newest leads on top and call ${n}. Get ${w} to start now, send the lead to eApp, and get to the Company Introduction before you hang up.`
   };
   const passOf = c => c.stage === "first" ? 60 : PASS;
   const PASS = 70;
@@ -217,13 +219,14 @@ if (!re) return;
 
   Object.entries(LIVE).forEach(([id, c]) => {
     MIS[id] = {
-      begin(m, fam) { const D = I.D(); delete D.ch[fam]; I.keep(); m.live = fam; m.stage = c.stage; m.solo = true; m.brief = BRIEF[c.stage](WHO[fam], L(fam).name, LT[fam]); U().tab = "epic"; tapSample(); }, ca(d) { const m = M(); if (d.act === "logged") m.dispo = d.dispo; onCall(d); },
+      begin(m, fam) { const D = I.D(); delete D.ch[fam]; I.keep(); m.live = fam; m.stage = c.stage; m.solo = true; m.guard = d => { // the call can't start until the list is sorted and the right lead is picked
+        if (d.act !== "start") return true; const no = !newestUp() ? "Put your newest leads on top first. Click Lead Created Date until the arrow points down." : U().sel !== fam ? `That's not ${L(fam).name}. Pick that line first.` : ""; if (no) { I.miss([no]); I.paint(); } return !no; }; m.brief = BRIEF[c.stage](WHO[fam], L(fam).name, LT[fam]); U().tab = "epic"; tapSample(); }, ca(d) { const m = M(); if (d.act === "logged") m.dispo = d.dispo; onCall(d); },
       goals(fam) {
         const n = L(fam).name, f1 = WHO[fam], now = c.stage === "now", live = () => I.P() && I.P().live && rp && !rp.ended;
         return pull.concat([
           { p: `Your leads are under the map. Find ${n} and click that line. It loads in Call Assist. This is ${/^[AEIOU]/.test(LT[fam]) ? "an" : "a"} ${LT[fam]} lead.`, ok: () => U().sel === fam, h: rowH(fam) },
-          { p: "In Call Assist, check that it picked the right script. Then press Start call & load script.", ca: d => d.act === "start", h: "ca:[data-action=start]" },
-          { p: `Now call: click the phone number on ${n.split(" ")[0]}'s line. It rings, and a real AI client picks up.`, ev: "live", h: rowH(fam, " .ep-ph") }
+          { p: "In Call Assist, check that it picked the right script. Then press Start call & load script. That places the call.", ca: d => d.act === "start", h: "ca:[data-action=start]" },
+          { p: "It's ringing. A real AI client picks up.", ev: "live", h: "#dkPhone" }
         ], now ? [
           { p: `You're live. Read what Call Assist shows, tap ${f1}'s answers, and get ${f1} to start right now.`, ok: () => rp && rp.decision === "now", h: "ca:.choices" },
           { p: `${f1} said yes. Stay on the phone. Press ••• on ${n.split(" ")[0]}'s line and choose Send Lead to eApp.`, ok: () => !!L(fam).sent, h: () => $q(`[data-d='send:${fam}']`) ? `[data-d='send:${fam}']` : rowH(fam, ` [data-d='dots:${fam}']`)() },
@@ -265,7 +268,7 @@ if (!re) return;
   });
 
   /* =========================================================  LESSON PAGES  ========================================================= */
-  const STEPS_LI = { list: ["Press Start. Epic and Call Assist open side by side, right here in SaleLabs.", "Pull up your leads in Epic and click the lead. It loads in Call Assist.", "Press <b>Start call & load script</b>, then dial.", "Read what it shows you. Tap the client's answer to get your next line.", "If they push back, open <b>Rebuttals</b>."] };
+  const STEPS_LI = { list: ["Press Start. Epic and Call Assist open side by side, right here in SaleLabs.", "Pull up your leads in Epic and click the lead. It loads in Call Assist.", "Press <b>Start call & load script</b>. That starts the call.", "Read what it shows you. Tap the client's answer to get your next line.", "If they push back, open <b>Rebuttals</b>."] };
   const call = (id, sum, tip) => ({ title: LIVE[id].t, minutes: 10, summary: sum, quiz: [], blocks: [{ h: "You'll do the whole thing" }, STEPS_LI, { h: "When it's over" }, { p: "Hang up, pick how the call ended, and press <b>Save & log call</b>. Then you get your score." }, { tip }] });
   const more = (id, t) => ({ p: `Want to read up first? <button type="button" class="btn small secondary" data-go="module" data-id="${id}">${t}</button>` });
   const TXT = {
