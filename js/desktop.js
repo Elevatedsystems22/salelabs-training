@@ -732,7 +732,7 @@
   }
   el.addEventListener("focusin", ev => { const g = M && M.guided && !M.res && G(); if (gv(g) && ev.target.tagName !== "SELECT" && aimEls(aim()).includes(ev.target)) setTimeout(() => typeIn(ev.target, g), 120); });
   const stray = ev => { // a walk-through keeps you on the next step
-    if (!M || !M.guided || M.res) return; const t = ev.target, g = G(); if (!g || t.closest(".dk-coach, .dk-done, .ap-cal, #dkPhone")) return; // the phone always works
+    if (!M || !M.guided || M.res) return; const t = ev.target, g = G(); if (!g || t.closest(".dk-coach, .dk-done, .dk-out, .ap-cal, #dkPhone")) return; // the phone and the way out always work
     const a = aimEls(aim()), dd = t.closest("[data-d]"), inRow = dd && dd.tagName !== "TR" && !/^dial:/.test(dd.dataset.d) && a.some(x => x.tagName === "TR" && x.contains(dd)); if (!inRow && a.some(x => x.contains(t) || (t.tagName === "LABEL" && t.contains(x)))) { if (ev.type === "mousedown" && t.tagName === "SELECT" && gv(g)) { ev.preventDefault(); const v = gv(g), o = [...t.options].find(x => x.text === v || x.value === v); if (o) { t.value = o.value; t.dispatchEvent(new Event("change", { bubbles: true })); } } return; }
     if (!t.closest("button, input, select, textarea, label, a, [data-d]")) return; ev.preventDefault(); ev.stopPropagation();
     if (ev.type === "click") { M.flash = [aim().startsWith("ca:") ? "That one's in Call Assist, on the right. Look for the orange outline." : "Click the spot outlined in orange."]; paintCoach(); light(true); }
