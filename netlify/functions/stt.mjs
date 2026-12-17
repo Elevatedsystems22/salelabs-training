@@ -14,11 +14,35 @@ const KEY = () => process.env.ELEVENLABS_API_KEY;
 let statusCache = { at: 0, ok: false, code: 0 };
 const chicagoDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
 
+let checked = { at: 0, out: null };
+async function hearTest() {
+  const said = "Hey Danielle, this is Brandon with Globe Life. Are you married?", model = process.env.STT_MODEL || "scribe_v3_live";
+  const a = await fetch(`${API}/text-to-speech/CwhRBWXzGAHq8TQ4Fs17/stream?output_format=pcm_16000`, { method: "POST", headers: { "xi-api-key": KEY(), "content-type": "application/json" }, body: JSON.stringify({ text: said, model_id: "eleven_flash_v2_5" }) });
+  if (!a.ok) throw new Error("voice " + a.status);
+  const pcm = Buffer.concat([Buffer.from(await a.arrayBuffer()), Buffer.alloc(32000 * 1.5)]);
+  const tk = await (await fetch(`${API}/single-use-token/realtime_scribe`, { method: "POST", headers: { "xi-api-key": KEY() } })).json();
+  const q = new URLSearchParams({ model_id: model, token: tk.token, audio_format: "pcm_16000", language_code: "en", commit_strategy: "vad", vad_silence_threshold_secs: "0.7" });
+  ["Globe Life", "Liberty National", "no-cost", "final expense"].forEach(t => q.append("keyterms", t));
+  return await new Promise(ok => {
+    const t0 = Date.now(), types = {}, ws = new WebSocket(`${API.replace(/^http/, "ws")}/speech-to-text/realtime?` + q); let heard = [], partial = "", first = 0, err = "", tm;
+    const end = why => { clearInterval(tm); clearTimeout(to); try { ws.close(); } catch (e) {} ok({ ok: !!(heard.length || partial), model, said, heard: heard.join(" ") || partial, firstWordsMs: first, types, why: err || why }); };
+    const to = setTimeout(() => end("done"), 8500);
+    ws.onopen = () => { let i = 0; tm = setInterval(() => { if (i >= pcm.length) return clearInterval(tm); ws.send(JSON.stringify({ message_type: "input_audio_chunk", audio_base_64: pcm.subarray(i, i + 8000).toString("base64") })); i += 8000; }, 200); };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } const t = m.message_type || "?"; types[t] = (types[t] || 0) + 1; if (/transcript/.test(t) && m.text) { first = first || Date.now() - t0; if (/committed/.test(t)) heard.push(m.text); else partial = m.text; } if (/error|exceeded|limited|exhausted/i.test(t)) err = t + " " + (m.error || ""); };
+    ws.onerror = () => { err = err || "socket_error"; }; ws.onclose = e => end("closed " + e.code + " " + e.reason);
+  });
+}
+
 export default async (req) => {
   const path = new URL(req.url).pathname;
   if (path === "/api/stt/status") {
     // A real check (the key exists AND has Speech to Text permission), cached for 10 minutes.
     if (!KEY()) return json({ ok: false, reason: "missing_key" });
+    // ?check=1 speaks one line and listens to it the same way a call does, then reports the words (at most once every ten minutes).
+    if (new URL(req.url).searchParams.get("check")) {
+      if (Date.now() - checked.at > 600000) checked = { at: Date.now(), out: await hearTest().catch(e => ({ ok: false, why: String(e.message || e).slice(0, 300) })) };
+      return json(checked.out);
+    }
     if (Date.now() - statusCache.at > 10 * 60 * 1000) {
       try { const r = await fetch(`${API}/single-use-token/realtime_scribe`, { method: "POST", headers: { "xi-api-key": KEY() } }); statusCache = { at: Date.now(), ok: r.ok, code: r.status }; }
       catch (e) { statusCache = { at: Date.now(), ok: false, code: 0 }; }
