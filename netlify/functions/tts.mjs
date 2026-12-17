@@ -64,6 +64,7 @@ async function speak(voiceId, raw, signal) {
   return { body: r.ok ? r.body : null, bad: r.ok ? null : r, model: m, via: acts(main) ? "backup" : "http", text: t2, why };
 }
 
+let checked = { at: 0, out: null };
 let voicesCache = null, voicesAt = 0;
 async function voices() {
   if (voicesCache && Date.now() - voicesAt < 10 * 60 * 1000) return voicesCache;
@@ -109,6 +110,15 @@ export default async (req) => {
   const path = new URL(req.url).pathname;
   if (path === "/api/tts/status") {
     if (!KEY()) return json({ ok: false, reason: "missing_key" });
+    // ?check=1 says one short line and reports which voice answered and how fast (at most once every ten minutes).
+    if (new URL(req.url).searchParams.get("check")) {
+      if (Date.now() - checked.at > 600000) {
+        const t0 = Date.now(), v = await speak("cgSgspJ2msm6clMCkdW9", "[laughs softly] Uh, yeah, this is her.", req.signal).catch(e => ({ why: String(e.message || e) }));
+        let first = 0, bytes = 0; if (v.body) for await (const x of v.body) { first = first || Date.now() - t0; bytes += x.length; }
+        checked = { at: Date.now(), out: { ok: !!v.body, voice: v.model, via: v.via, firstSoundMs: first, allMs: Date.now() - t0, bytes, note: String(v.why || "").slice(0, 300) } };
+      }
+      return json(checked.out);
+    }
     const speakers = parseSpeakers(req);
     try {
       const saved = (await db().get("cast", { type: "json" }).catch(() => null)) || {};
