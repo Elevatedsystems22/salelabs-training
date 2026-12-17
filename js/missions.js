@@ -193,7 +193,16 @@
 - They'll verify your information. Answer only what they ask: your full name is ${k.first} ${k.last}, your date of birth is ${k.dob}. If they read you the company introduction, just listen and respond briefly.`; }
   };
   const oFP = familyPrompt;
-  familyPrompt = function (kind) { const t = oFP(kind); tapSample(); return rp && rp.mis ? t.replace(/(- OUTCOME RULES:[^\n]*\n)/, (m, a) => a + RULE[rp.mis.stage](rp.fam) + (rp.mis.walk ? "\n- The agent is following directions on screen for the first time. Long pauses are normal, so be patient. Raise your objection once, early, then accept their answer and go along." : "") + "\n- When your reply raises objection 1 from your list, and decision is still none, put note=OBJ1 on the #STATE line. For objection 2, note=OBJ2. Never say this out loud.\n") : t; };
+    // Walk-throughs teach the steps and the script, so the client is easy: no pushback, no checking in while the agent finds their place.
+  const EASY = stage => `HOW TO BEHAVE
+- THIS IS A LESSON. The agent is following directions on screen for the first time. Be an easy, friendly client from the first word. Talk like a real person on the phone: one short sentence at a time.
+- Never object, doubt, push back, hesitate or ask why. Don't say you're busy, not interested, already covered or suspicious, even if your background says so. Just say okay and go along.
+- Answer only what they ask. If they're explaining something, say something like "Okay" or "Oh, that's nice."
+`;
+  const easy = (t, stage) => t.replace(/\n- How this lead type usually acts:[^\n]*/, "").replace(/- Right now:[^\n]*/, stage === "now" ? "- Right now: You're at home with free time." : "- Right now: You have a few minutes to talk, but you can't sit down and go through everything until tomorrow.").replace(/HOW TO BEHAVE[\s\S]*?(?=- Answer the family questions)/, () => EASY(stage))
+    .replace(/- OUTCOME RULES:[^\n]*\n/, () => stage === "now" ? "- OUTCOME RULES: When they ask if you can go through it now, say yes right away and set decision=now. Keep decision=now for the rest of the call.\n" + RULE.now(rp.fam).split("\n").slice(1).join("\n") + "\n" : "- OUTCOME RULES: When they ask to set a time, pick one of the times they offer, for tomorrow, and set decision=booked. If they ask to start now, say tomorrow works better. Give a simple email address if they ask for one.\n")
+    .replace(/TASK: The agent has gone quiet[^\n]*/, "TASK: The agent is finding their place on the screen. Say nothing. Write only the #STATE line.");
+  familyPrompt = function (kind) { const t = oFP(kind); tapSample(); if (rp && rp.mis && rp.mis.walk) return easy(t, rp.mis.stage); return rp && rp.mis ? t.replace(/(- OUTCOME RULES:[^\n]*\n)/, (m, a) => a + RULE[rp.mis.stage](rp.fam) + "\n- When your reply raises objection 1 from your list, and decision is still none, put note=OBJ1 on the #STATE line. For objection 2, note=OBJ2. Never say this out loud.\n") : t; };
   // The client's reply carries a hidden tag when it's an objection, so the bar at the top can point the agent to Rebuttals.
   function tapSample() {
     if (!sampleFn || sampleFn.tapped) return; const o = sampleFn;
@@ -201,14 +210,16 @@
   }
   function pushback(n) {
     const m = M(); if (!m || !m.live || !rp || !rp.mis) return; const re = (OBJ[m.live] || [])[n]; if (!re) return;
-    (m.raised = m.raised || {})[n] = 1; m.now = n; const s = sc(), t = s && (s.rebs.find(r => re.test(r[0])) || [])[0], who = WHO[m.live]; m.nowT = t || "";
-    if (m.stage === "first" && t && !m.guided) { m.flash = [`${who} pushed back. Your answer is in Rebuttals.`]; I.paintCoach(); }
+    (m.raised = m.raised || {})[n] = 1; m.now = n; const s = sc(), t = s && (s.rebs.find(r => re.test(r[0])) || [])[0], who = WHO[m.live]; 
+    if (m.stage === "first" && t) { m.flash = [`${who} pushed back. Your answer is in Rebuttals.`]; I.paintCoach(); }
   }
+  // The names of the rebuttals this client will need later.
+  const rebsFor = fam => { const s = sc(); return s ? OBJ[fam].map(re => (s.rebs.find(x => re.test(x[0])) || [])[0]).filter(Boolean) : []; };
   const sc = () => { try { const f = document.getElementById("caFrame").contentWindow, k = { brooks: "adpNew", johnson: "preNew", whitaker: "globe", delgado: "policy", boone: "preNew" }[M().live]; return f.CA_DATA.SCRIPTS[k]; } catch (e) { return null; } };
   function onCall(d) {
     const m = M(); if (!m || m.now == null) return; const re = OBJ[m.live][m.now];
 if (!re) return;
-    if (/^reb:/.test(d.act)) { if (re.test(d.text || "")) { (m.used = m.used || {})[m.now] = 1; m.now = null; m.flash = []; } else if (m.stage === "first" || m.guided) m.flash = ["That's a different one. Find the one that matches what they said."]; I.paintCoach(); }
+    if (/^reb:/.test(d.act)) { if (re.test(d.text || "")) { (m.used = m.used || {})[m.now] = 1; m.now = null; m.flash = []; } else if (m.stage === "first") m.flash = ["That's a different one. Find the one that matches what they said."]; I.paintCoach(); }
   }
   const oDG = dialGradePrompt;
   dialGradePrompt = function () {
@@ -342,6 +353,6 @@ if (!re) return;
   render = function () {
     const r = oRen.apply(this, arguments); addNav();
     if (view.name === "setup" && store.name && !accessLocked() && !(typeof DEVGATE !== "undefined" && DEVGATE)) { const m = document.getElementById("main"), y = m.scrollTop; m.innerHTML = setupView(); m.scrollTop = y; const h = m.querySelector("[data-go=home]"); if (h) h.onclick = () => { view = { name: "home" }; render(); }; } document.querySelectorAll(".page p.lead").forEach(p => W.forEach(([a, b]) => { if (p.textContent.includes(a)) p.textContent = p.textContent.replace(a, b); })); return r; };
-  window.__MIS = { LIVE, TXT, setupView, pull, rowH, tomorrow, WHO, LT, passOf, small, onCall, whenOf: w => { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(w) || []; return `${+m[2]}/${+m[3]}/${m[1]}, ${(+m[4] % 12) || 12}:${m[5]} ${+m[4] < 12 ? "AM" : "PM"}`; } };
+  window.__MIS = { LIVE, TXT, setupView, pull, rowH, tomorrow, WHO, LT, passOf, small, rebsFor, whenOf: w => { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(w) || []; return `${+m[2]}/${+m[3]}/${m[1]}, ${(+m[4] % 12) || 12}:${m[5]} ${+m[4] < 12 ? "AM" : "PM"}`; } };
   render();
 })();

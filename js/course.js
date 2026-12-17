@@ -17,10 +17,16 @@
   const fill = (p, kv, c) => { const todo = () => Object.entries(typeof kv === "function" ? kv() : kv).find(([k, v]) => !has(k, v)); return { p, c, h: () => { const t = todo(); return t ? sel(...t) : "#none"; }, v: () => { const t = todo(); return t && t[1] !== true ? t[1] : ""; }, ok: () => U().tab === "eapp" && !todo() }; };
   const next = (p, to, c) => ({ p, c, h: "[data-d=next]", ev: "scr:" + to });
   const pullUp = layer => [
-    { p: "This is Epic, where your leads are. Call Assist is on the right. Click Geopointe Map.", ok: () => U().page === "Geopointe Map", h: "[data-d='nav:Geopointe Map']:not(.lk)" },
+    { p: "This is Epic, where your leads are. Click Geopointe Map.", ok: () => U().page === "Geopointe Map", h: "[data-d='nav:Geopointe Map']:not(.lk)" },
     { p: "Click the yellow folder to open your Saved Layers.", ok: () => U().side === "folder", h: "[data-d='side:folder']" },
     { p: "Press Everywhere, so you get every lead in your state.", ok: () => U().scope === "Everywhere", h: "[data-d='scope:Everywhere']" },
     { p: `Click ${layer}. Your leads load on the map and in the list under it.`, ok: () => U().maps.some(m => m.name === layer), h: `[data-d='layer:${layer}']` }
+  ];
+  const openUp = [
+    { p: "Start at your computer. Open Google Chrome.", ev: "boot:chrome", h: "[data-d='boot:chrome']" },
+    { p: "Click Epic on your bookmarks bar.", ev: "boot:sign", h: "[data-d='boot:sign']" },
+    { p: "Press Sign in. On the real one, you'll type your own username and password.", ev: "boot:", h: "[data-d='boot:']" },
+    { p: "Epic is open. Now open Call Assist at the top. It sits beside Epic and tells you what to say.", ok: () => !!K.CA.page, h: "[data-d=ca]" }
   ];
   const shown = k => { const u = U(), m = u.maps[u.cur], h = m && m.hide || {}; return m && !h[k] && Object.values(h).some(Boolean); };
   const legend = k => [
@@ -37,26 +43,41 @@
   function talkTo(w, goal) {
     const st = () => { const d = caDoc(), on = d && d.querySelector("#tabs .on"); return { tab: on ? on.dataset.action : "", pick: !!(d && d.querySelector(".choices")), first: !(d && d.querySelector(".trail")) }; };
     const see = () => {
-      const m = M(), x = st();
-      if (m.now != null) return x.tab !== "tab:reb" ? [`${w} pushed back. Open Rebuttals.`, "ca:[data-action='tab:reb']"] : [m.nowT ? `Tap “${m.nowT}”.` : `Tap the one that matches what ${w} said.`, m.nowT ? "ca:=" + m.nowT : ""];
-      if (x.tab === "tab:reb") return ["Read that answer out loud. Then go back to Script.", "ca:[data-action='tab:script']"];
+      const x = st();
+      if (x.tab === "tab:reb") return ["Those are your rebuttals. We'll look at them after the call. Go back to Script.", "ca:[data-action='tab:script']"];
       if (x.tab === "tab:appt") return [`Ask these out loud. Give ${w} two times to pick from, and get an email.`, ""];
       if (x.tab !== "tab:script") return ["Go back to Script.", "ca:[data-action='tab:script']"];
-      if (x.pick) return [x.first ? m.raised ? `Ask your question again, then tap what ${w} says.` : `${w} answered. Read the script out loud, then tap what ${w} says.` : `Read the next part out loud, then tap what ${w} says.`, "ca:.choices"];
+      if (x.pick) return [x.first ? `${w} answered. Read the script out loud, then tap what ${w} says.` : `Read the next part out loud, then tap what ${w} says.`, "ca:.choices"];
       return goal === "now" ? [`That's the end of the script. Ask ${w} to go through it right now.`, ""] : ["That's the end of the script. Open Appt and book a time.", "ca:[data-action='tab:appt']"];
     };
     return [{ talk: 1, p: () => see()[0], h: () => see()[1], ok: () => !!rp && rp.decision === goal }];
   }
-  const dialUp = (id, w) => [
+  const ABOUT = { brooks: "Someone they know already gave them a free policy.", johnson: "They started an application online and never finished it.", whitaker: "They had a Globe Life policy and let it go.", delgado: "They already have a policy with us, and it's time for a review." };
+  const dialUp = (id, w, tour) => [
     { p: `${L(id).name} is one of your newest leads. Click that line, and the lead loads in Call Assist.`, ok: () => U().sel === id, h: rowH(id) },
-    { p: `Call Assist read the lead type and picked the ${LT[id]} script. Press Start call & load script. That starts the call.`, ca: d => d.act === "start", h: "ca:[data-action=start]" },
+    ...(tour ? [
+      { p: "The main details pop up on the map: the sponsor, lead type and date. Click the name to open the full record.", ev: "rec:" + id, h: () => $q(".ep-info") ? `.ep-info [data-d='rec:${id}']` : `tr[data-d='row:${id}'] [data-d='rec:${id}']` },
+      { p: "This is the lead's record. Click Details.", ev: `sub:${id}:details`, h: `[data-d='sub:${id}:details']` },
+      { p: "Everything Epic has is here: phone, address, family, and who referred them at the bottom. Take a look, then click the Epic tab to go back to your list.", ok: () => U().tab === "epic", h: ".dk-tabs [data-d='tab:epic']" }
+    ] : []),
+    { p: `This is ${/^[AEIOU]/.test(LT[id]) ? "an" : "a"} ${LT[id]} lead. ${ABOUT[id]} Press Start call & load script. That starts the call.`, ca: d => d.act === "start", h: "ca:[data-action=start]" },
     { p: `It's ringing. When ${w} answers, start with the script.`, ev: "live", h: "#dkPhone" }
   ];
+  // After they hang up: where the rebuttals are, and the ones this client will use on the graded call.
+  const rebTour = (id, w, tips) => { const one = (n, p) => ({ p: () => { const t = X.rebsFor(id)[n]; return p(t); }, ca: d => /^reb:/.test(d.act) && d.text === X.rebsFor(id)[n], h: () => "ca:=" + X.rebsFor(id)[n] });
+    return [
+      { p: `${w} was easy. Not everyone is, so see where your answers are before you log this. Press Back to script.`, ca: d => d.act === "back", h: "ca:[data-action=back]" },
+      { p: "Open Rebuttals. Use it any time a client pushes back.", ca: d => d.act === "tab:reb", h: "ca:[data-action='tab:reb']" },
+      one(0, t => `Tap what the client said and your answer comes up. Try “${t}”`), one(1, t => `Read that answer out loud. You'll need it on your graded call. Then tap “${t}”`),
+      ...(tips ? [{ p: "Read that one too. Then open Tips. It has reminders for this kind of lead.", ca: d => d.act === "tab:tips", h: "ca:[data-action='tab:tips']" }] : []),
+      { p: tips ? "That's everything in Call Assist. Press End call to log it." : "Read that one too. Then press End call to log it.", ca: d => d.act === "end", h: "ca:[data-action=end]" }
+    ]; };
   // Lock in the time, log the call, then book it in Epic through Chatter Feed.
-  function book(id, w) {
+  function book(id, w, tips) {
     const f = L(id).name.split(" ")[0];
     return [
       { p: `${w} said yes. Make sure you have an email, say goodbye, and hang up.`, hang: 1, ok: () => !!rp && !!rp.ended, h: "#dkPhone [data-d=hang]" },
+      ...rebTour(id, w, tips),
       { p: "Log it in Call Assist. Pick Appointment Set.", ca: d => /^dispo:/.test(d.act) && d.text === "Appointment Set", h: "ca:=Appointment Set" },
       { p: `Put in the day and time ${w} picked.`, ca: d => d.act === "when" && new Date(d.text) > new Date(), h: "ca:#when" },
       { p: "Press Save & log call.", ev: "logged", need: "save", h: "ca:[data-action=save]" },
@@ -82,9 +103,9 @@
   ];
 
   /* ---------- the calls ---------- */
-  const call = (id, extra) => ({ sid: id, goals: () => { const w = WHO[id]; return [...pullUp("Call Clinic Leads"), ...(extra ? legend(extra) : []), ...newest, ...dialUp(id, w), ...talkTo(w, "booked"), ...book(id, w)]; } });
+  const call = (id, extra, first) => ({ sid: id, goals: () => { const w = WHO[id]; return [...(first ? openUp : []), ...pullUp("Call Clinic Leads"), ...(extra ? legend(extra) : []), ...newest, ...dialUp(id, w, first), ...talkTo(w, "booked"), ...book(id, w, first)]; } });
   const G_CALL = {
-    q_ca: call("brooks"), q_d_pre: call("johnson", "Pre Submit / Globe Inquiry"), q_d_globe: call("whitaker", "Globe Life / Lapsed Policy"), q_d_policy: call("delgado", "Policy Service / Policy Owner Service"), q_appt: call("johnson", "Pre Submit / Globe Inquiry"),
+    q_ca: call("brooks", "", true), q_d_pre: call("johnson", "Pre Submit / Globe Inquiry"), q_d_globe: call("whitaker", "Globe Life / Lapsed Policy"), q_d_policy: call("delgado", "Policy Service / Policy Owner Service"), q_appt: call("johnson", "Pre Submit / Globe Inquiry"),
     q_now: { sid: "brooks", goals: () => [...pullUp("Call Clinic Leads"), ...newest, ...dialUp("brooks", "Danielle"), ...talkTo("Danielle", "now"),
       { p: "She's ready, so start now. Keep her on the phone and press the three dots on her line.", ev: "dots:brooks", h: rowH("brooks", " [data-d='dots:brooks']") }, ...intoEapp("brooks", "Danielle").slice(1),
       fill("Ask for her date of birth. Click each box and we'll fill it in. A call is always a virtual sale.", { dob: "02/17/1997", gen: "Female", virt: "Yes", ft: "No" }),
@@ -118,7 +139,8 @@
       fill("Epic sent her name and state. Ask for the rest. Click each box and we'll type what she says.", { dob: ENTRY.dob, gen: "Female" }, [[R, "It's June 14th, 1990."]]),
       fill("It's a virtual sale, every time. Your supervisor Sam is on with you, so Field Training is Yes.", { virt: "Yes", ft: "Yes" }),
       fill("Pick Sam, then check Trainer next to Sam. Not next to you.", { agent2: ENTRY.agent2, tr2: true }), popUp("Press Continue.", 2), ...phase(2, "company"),
-      next("The slides are what your client sees. Call Assist is what you say. Read the company story out loud, then press Next.", "mtb"), next("Read it, then Next.", "sports", [[R, "Oh wow, I didn't know that was y'all."]]), next("Ask if they follow sports, then Next.", "adp", [[R, "Drew's a big Cowboys fan."]]),
+      next("The slides are what your client sees. Call Assist is what you say. Read the company story out loud, then press Next.", "mtb"),
+      { p: "If a client pushes back while you're presenting, press Objections. Open it and look.", ca: d => d.act === "p:drawer:obj", h: "ca:[data-p='drawer:obj']" }, { p: "Client details has their information from Epic. Open it. Tap anything in there to copy it.", ca: d => d.act === "p:drawer:client", h: "ca:[data-p='drawer:client']" }, next("Read it, then Next.", "sports", [[R, "Oh wow, I didn't know that was y'all."]]), next("Ask if they follow sports, then Next.", "adp", [[R, "Drew's a big Cowboys fan."]]),
       next("Explain the no-cost policy and get a yes. Then press Continue.", "refs", [[R, "Yes, we'd like that."]])] },
     q_e2: { from: "refs", to: "s1", goals: () => [
       fill("Ask who they'd want to have this too. Click each box and we'll type what she says.", { r_first: "Derrick", r_last: "Miller", r_spouse: "Nikki" }, [[R, "Drew's brother, Derrick Miller. His wife is Nikki."]]),
@@ -178,7 +200,7 @@
     MIS[id] = {
       begin(m, part) {
         const u = U(), d = I.D();
-        if (part === "g" && g) { was.begin(m, g.sid); Object.assign(m, { solo: false, guided: true, brief: "", guard: d => { const t = I.G(); if (rp && rp.ended && d.act === "end") return true; if (!t || !t.talk) return I.guard(d); if (/^(end$|present)/.test(d.act)) { m.flash = ["Stay on the call. Get a yes first."]; I.paintCoach(); return false; } return true; } }); return; }
+        if (part === "g" && g) { was.begin(m, g.sid); if (id === "q_ca") u.boot = "desk"; Object.assign(m, { solo: false, guided: true, brief: "", guard: d => { const t = I.G(); if (rp && rp.ended && d.act === "end" && t && t.hang) return true; if (!t || !t.talk) return I.guard(d); if (/^(end$|present)/.test(d.act)) { m.flash = ["Stay on the call. Get a yes first."]; I.paintCoach(); return false; } return true; } }); return; }
         if (part === "g") { m.guided = true; m.guard = I.guard; }
         else if (was) return was.begin(m, part);
         if (!m.guided) Object.assign(m, { solo: true, brief: E_BRIEF[id], endAt: a.to, ref: I.checkRef, cues: Object.assign({}, CUES, { epic: { p: E_BRIEF[id], help: HELP0 }, offer: { p: "Both prices are up. What do you say?", opts: OPTS, help: "Keep it simple. Give them two options to pick from." } }),
@@ -186,14 +208,14 @@
         if (a.from === "epic") u.tab = "epic"; else seed(a.from);
       },
       goals: part => part === "g" ? (g || a).goals() : was ? was.goals(part) : null,
-      ca(d) { const m = M(); if (!was) return; if (!m.guided) return was.ca(d); if (m.live) { X.onCall(d); if (d.act === "logged") m.when = d.when ? X.whenOf(d.when) : ""; if (d.act === "when" && new Date(d.text) <= new Date()) m.flash = ["That time already passed. Check the day and AM or PM."]; } },
+      ca(d) { const m = M(); if (!was) return; if (!m.guided) return was.ca(d); if (m.live) { if (d.act === "logged") m.when = d.when ? X.whenOf(d.when) : ""; if (d.act === "when" && new Date(d.text) <= new Date()) m.flash = ["That time already passed. Check the day and AM or PM."]; } },
       score(m) {
         if (m.part === "g") return { score: 100, pass: true, ok: parts(id), g: 1 }; if (was) return was.score(m);
         const s = Math.max(0, 100 - m.wrong * 4 - m.hints * 2); return { score: s, pass: s >= 80, ok: parts(id), log: [...new Set(m.log)].slice(0, 5) };
       },
       done(r) {
         const n = nextOf(id), np = nextPart(id);
-        if (r.part === "g") return doneBox("Now do it on your own", `<p>${g ? "Same kind of call, no outlines. This one is scored." : "Same screens, no outlines. They'll tell you their answers, and you fill it in."}</p>`, btn("part-" + (np || parts(id)[1]), np && np !== "solo" ? name(np) : "Start on your own") + btn("part-g", "Walk through it again", 1) + btn("lesson", "Back to the lesson", 1));
+        if (r.part === "g") return doneBox("Now do it on your own", `<p>${g ? "No outlines this time, and the client pushes back. Use Rebuttals when they do. This one is scored." : "Same screens, no outlines. They'll tell you their answers, and you fill it in."}</p>`, btn("part-" + (np || parts(id)[1]), np && np !== "solo" ? name(np) : "Start on your own") + btn("part-g", "Walk through it again", 1) + btn("lesson", "Back to the lesson", 1));
         if (was) return was.done(r);
         return doneBox(`${r.pass ? "Passed" : "Not yet"}: ${r.score}`, `<p>${r.pass ? "You did that one on your own." : "You need 80 or better. Run it again with fewer mistakes."}</p>${r.x.log.length ? `<ul>${r.x.log.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}`, (r.pass && n ? btn("next", "Next: " + esc(n.title)) : btn("part-solo", "Run it again")) + (r.pass ? "" : G_APP[id] ? btn("part-g", "Walk through it again", 1) : "") + btn("lesson", "Back to the lesson", 1));
       },
@@ -206,11 +228,11 @@
 
   /* ---------- the lesson list ---------- */
   const T = {
-    q_ca: ["Your First Live Call", "Pull up your leads in Epic, call Danielle with Call Assist, and book her.", ["Pulling up your leads, newest first", "Starting the call from Call Assist", "Using a rebuttal", "Booking the appointment in Epic"]],
+    q_ca: ["Your First Live Call", "Pull up your leads in Epic, call Danielle with Call Assist, and book her.", ["Opening Epic and Call Assist", "Pulling up your leads, newest first", "Finding a lead's details", "Making the call and knowing what to say", "Where your rebuttals are", "Logging the call and booking it in Epic"]],
     q_d_adp: ["Live Call: ADP Referral", "Call Danielle again. She's tougher this time and pushes back twice.", ["She doesn't know her coworker gave her a free policy", "No walk-through on this one. You already know the steps"]],
-    q_d_pre: ["Live Call: Pre-Submit", "Tasha started an application online and never finished it.", ["Showing only one lead type with the Map Legend", "Free benefits first, quotes after", "Booking it when the spouse is home"]],
-    q_d_globe: ["Live Call: Globe Lapsed", "Earl used to have a Globe Life policy and let it go.", ["Telling him right away you're not a bill collector", "Booking it with his wife there"]],
-    q_d_policy: ["Live Call: Policy Owner", "The Delgados already have a policy and haven't had a review in two years. Angie's husband, Ray, may answer.", ["The policy review call", "Answering “Why do you need to verify?”", "Booking it"]],
+    q_d_pre: ["Live Call: Pre-Submit", "Tasha started an application online and never finished it.", ["Showing only one lead type with the Map Legend", "What to say: free benefits first, quotes after", "The rebuttals you'll need"]],
+    q_d_globe: ["Live Call: Globe Lapsed", "Earl used to have a Globe Life policy and let it go.", ["What to say to someone who let their policy go", "The rebuttals you'll need"]],
+    q_d_policy: ["Live Call: Policy Owner", "The Delgados already have a policy and haven't had a review in two years. Angie's husband, Ray, may answer.", ["What to say on a policy review call", "The rebuttals you'll need"]],
     q_appt: ["Live Calls: Set the Appointment", "When they can't do it right now, you book it. Every time.", ["Giving two times to pick from", "Getting the spouse there and an email", "Booking it in Epic through Chatter Feed"]],
     q_now: ["Live Calls: Start the Presentation Now", "When they're home, you start now. Keep them on the phone while you get into eApp.", ["Sending the lead to eApp from Epic", "Starting the presentation with the lead", "Reading the Company Introduction"]],
     q_e1: ["eApp: Open It and Start Presenting", "Rachel Miller has an appointment. Get her from Epic into eApp and present the first slides.", ["Finding your appointments", "The Customer and State Entry page", "Field training with your supervisor", "The first four slides"]],
@@ -241,7 +263,7 @@
   const openAll = () => isManager() || (typeof practiceUnlocked === "function" && /^\(\)\s*=>\s*true$/.test(String(practiceUnlocked)));
   function page(id) {
     const m = MODULES[idx(id)], P = parts(id), ok = okOf(id), cur = nextPart(id), n = nextOf(id), done = passed(id), room = K.room(), gOK = !P.includes("g") || ok.g || done || openAll();
-    const info = p => p === "g" ? ["Walk through it", G_CALL[id] ? "A live AI client answers the phone. We outline each click, and you read the script out loud. Nothing is scored." : "We outline each click and fill in the answers. Nothing is scored."] : p === "solo" ? ["On your own", "No outlines. Pass with 80 or better."] : [P.filter(x => x !== "g").length > 1 ? `On your own: call ${WHO[p]}` : "On your own", `A live AI client answers. Use a headset if you have one. Pass with ${passOf(LIVE[id])} or better.`];
+    const info = p => p === "g" ? ["Walk through it", G_CALL[id] ? "An easy AI client answers the phone. We outline each click, and you read the script out loud. Nothing is scored." : "We outline each click and fill in the answers. Nothing is scored."] : p === "solo" ? ["On your own", "No outlines. Pass with 80 or better."] : [P.filter(x => x !== "g").length > 1 ? `On your own: call ${WHO[p]}` : "On your own", `The AI client pushes back this time, so use your rebuttals. Pass with ${passOf(LIVE[id])} or better.`];
     const step = (p, i) => { const on = p === (cur || ""), lock = p !== "g" && !gOK; return `<div class="cs-step ${ok[p] || (done && p !== "g") ? "ok" : on && !lock ? "now" : ""}"><i aria-hidden="true">${ok[p] || (done && p !== "g") ? "✓" : i + 1}</i><div><h2>${info(p)[0]}</h2><p class="small">${lock ? "Opens after you walk through it." : info(p)[1]}</p></div><button type="button" class="btn ${on && !lock ? "" : "secondary"}" data-cpart="${p}" data-cid="${id}" ${room && !lock ? "" : "disabled"}>${ok[p] ? "Do it again" : "Start"}</button></div>`; };
     return `<div class="page"><div class="eyebrow">${esc(m.section)}</div><h1>${esc(m.title)}</h1><p class="lead">${esc(m.summary)}</p>${small()}<div class="cs-steps">${P.map(step).join("")}</div><div class="card"><h3 style="margin:0">What you'll practice</h3><ul style="margin:0;padding-left:20px">${T[id][2].map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>${n ? `<div class="cs-foot"><button type="button" class="btn ${done ? "" : "secondary"}" data-cnext="${n.id}" ${done || openAll() ? "" : "disabled"}>Next: ${esc(n.title)}</button></div>` : ""}</div>`;
   }
