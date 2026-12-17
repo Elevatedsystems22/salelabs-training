@@ -286,7 +286,7 @@
       const contacts = rows.filter((r) => !/no answer|voicemail|disconnected|wrong number/i.test(r.dispo)).length;
       const ap = todaysAppts();
       if (ap.length) {
-        h += "<div class=\"pres-pick\"><span class=\"h\">Today's appointments</span>" + ap.map((r) => "<div class=\"appt\"><div class=\"who\"><b>" + esc(r.name || "Unknown") + "</b><span>" + esc((r.when ? new Date(r.when).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " · " : "") + (r.phone || "")) + "</span></div><div class=\"row\"><button type=\"button\" class=\"btn btn-ghost\" data-action=\"appt:" + r.ts + ":phone\">Phone</button><button type=\"button\" class=\"btn btn-primary\" data-action=\"appt:" + r.ts + ":zoom\">Start Zoom</button></div></div>").join("") + sendSteps("") + "</div>";
+        h += "<div class=\"pres-pick\"><span class=\"h\">Today's appointments</span>" + ap.map((r) => "<div class=\"appt\"><div class=\"who\"><b>" + esc(r.name || "Unknown") + "</b><span>" + esc((r.when ? new Date(r.when).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " · " : "") + (r.phone || "")) + "</span></div><div class=\"row\"><button type=\"button\" class=\"btn btn-ghost\" data-action=\"appt:" + r.ts + ":phone\">Phone</button><button type=\"button\" class=\"btn btn-primary\" data-action=\"appt:" + r.ts + ":zoom\">Start Zoom</button></div></div>").join("") + "</div>";
       }
       h += "<div class=\"log-head\"><span class=\"h\">Today: " + rows.length + " dials · " + contacts + " contacts · " + appts + " appts/sales</span>" +
         (S.log.length ? "<button type=\"button\" class=\"link-btn\" data-action=\"export\">Export CSV</button>" : "") + "</div>";
@@ -312,7 +312,7 @@
         const i = th.items.indexOf(current);
         h += "<div class=\"choices\">" + current.choices.map((c, j) => "<button type=\"button\" class=\"choice\" data-action=\"choice:" + i + ":" + j + "\">" + esc(c.label) + "</button>").join("") + "</div>";
       }
-      if (th.finished) h += "<div class=\"end-card\"><b>End of script</b>" + sendSteps(displayName((S.lead.fields || {}).name)) + "<div class=\"row\"><button type=\"button\" class=\"btn btn-ghost\" data-action=\"present:phone\">Phone presentation</button><button type=\"button\" class=\"btn btn-dark\" data-action=\"present:zoom\">Zoom presentation</button></div><button type=\"button\" class=\"link-btn\" data-action=\"tab:appt\">Appointment script instead</button></div>";
+      if (th.finished) h += "<div class=\"end-card\"><b>End of script</b>" + "<div class=\"row\"><button type=\"button\" class=\"btn btn-ghost\" data-action=\"present:phone\">Phone presentation</button><button type=\"button\" class=\"btn btn-dark\" data-action=\"present:zoom\">Zoom presentation</button></div><button type=\"button\" class=\"link-btn\" data-action=\"tab:appt\">Appointment script instead</button></div>";
     } else if (S.stage === "live" && S.tab === "reb") {
       if (S.reb != null && sc.rebs[S.reb]) h += "<div class=\"card card-reb\"><span class=\"card-label\">SAY THIS · " + esc(sc.rebs[S.reb][0].toUpperCase()) + "</span>" + parasHtml(sc.rebs[S.reb][1]) + "</div>";
       else h += "<span class=\"h\">" + esc(sc.title) + " · tap the objection you heard</span>";
@@ -331,7 +331,7 @@
       h += "<label class=\"check\"><input id=\"fill\" type=\"checkbox\"" + (S.fillEpic ? " checked" : "") + (S.lead.connected ? "" : " disabled") + "><span>Also fill in the disposition on the EPIC record <span class=\"muted\">(you review and press Save)" + (S.lead.connected ? "" : ". Not connected to EPIC.") + "</span></span></label>";
     } else if (S.stage === "done") {
       const last = S.log[S.log.length - 1] || {};
-      h += "<div class=\"done\"><div class=\"tick\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2F6B34\" stroke-width=\"2.5\" aria-hidden=\"true\"><polyline points=\"20 6 9 17 4 12\"/></svg></div><b style=\"font-size:17px\">Call logged</b><span>" + esc((D.LEAD_LABELS[last.leadType] || "") + " · " + (last.dispo || "") + " · " + fmt(last.secs || 0)) + "</span><span class=\"muted\" id=\"fill-result\">" + esc(S.fillMsg || "") + "</span></div>" + "<div class=\"pres-pick\"><span class=\"h\">Start the presentation</span>" + sendSteps(last.name) + "<div class=\"row\"><button type=\"button\" class=\"btn btn-ghost\" data-action=\"present:phone\">Phone presentation</button><button type=\"button\" class=\"btn btn-primary\" data-action=\"present:zoom\">Zoom presentation</button></div><span class=\"muted\" style=\"font-size:12px\">Opens the script in a window that floats on top of eApp.</span></div>";
+      h += "<div class=\"done\"><div class=\"tick\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2F6B34\" stroke-width=\"2.5\" aria-hidden=\"true\"><polyline points=\"20 6 9 17 4 12\"/></svg></div><b style=\"font-size:17px\">Call logged</b><span>" + esc((D.LEAD_LABELS[last.leadType] || "") + " · " + (last.dispo || "") + " · " + fmt(last.secs || 0)) + "</span><span class=\"muted\" id=\"fill-result\">" + esc(S.fillMsg || "") + "</span></div>" + "<div class=\"pres-pick\"><span class=\"h\">Start the presentation</span>" + "<div class=\"row\"><button type=\"button\" class=\"btn btn-ghost\" data-action=\"present:phone\">Phone presentation</button><button type=\"button\" class=\"btn btn-primary\" data-action=\"present:zoom\">Zoom presentation</button></div><span class=\"muted\" style=\"font-size:12px\">Opens the script in a window that floats on top of eApp.</span></div>";
     }
     b.innerHTML = h;
   }
@@ -403,9 +403,6 @@
     const day = new Date().toDateString();
     return S.log.filter((r) => /appointment/i.test(r.dispo) && r.fields && new Date(r.when || r.ts).toDateString() === day && !r.presented)
       .sort((a, b) => String(a.when || "9").localeCompare(String(b.when || "9")));
-  }
-  function sendSteps(name) {
-    return "<div class=\"send-steps\"><b>Send the lead to eApp first</b><ol><li>In EPIC, click <b>" + esc(name || "the lead's name") + "</b> to open the record.</li><li>Click <b>Details</b>.</li><li>Click <b>Send Lead to eApp</b>. Wait until the button turns gray.</li><li>In eApp: <b>Individual eApp → Start Presentation</b>, pick the lead, then <b>Start Presentation With Lead</b>.</li></ol></div>";
   }
 
   function exportCsv() {

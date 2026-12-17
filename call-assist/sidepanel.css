@@ -150,7 +150,5 @@ button { cursor: pointer; }
 .lock .divider::before, .lock .divider::after { content: ""; flex: 1; height: 1px; background: #E3E6EA; }
 
 /* send-to-eApp steps and today's appointments */
-.send-steps { text-align: left; font-size: 13px; line-height: 1.45; background: #FFF6E8; border: 1px solid #F2D49B; border-radius: 10px; padding: 10px 12px; color: #4A3000; width: 100%; }
-.send-steps ol { margin: 4px 0 0; padding-left: 20px; } .send-steps li { margin: 2px 0; }
 .appt { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-top: 1px solid #E3E6EA; } .appt .who { display: flex; flex-direction: column; } .appt .who span { font-size: 12px; color: #5B6472; } .appt .btn { height: 38px; font-size: 13px; }
 .foot { max-height: 55vh; overflow-y: auto; }

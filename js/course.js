@@ -53,14 +53,9 @@
     return [{ talk: 1, p: () => see()[0], h: () => see()[1], ok: () => !!rp && rp.decision === goal }];
   }
   const ABOUT = { brooks: "Someone they know already gave them a free policy.", johnson: "They started an application online and never finished it.", whitaker: "They had a Globe Life policy and let it go.", delgado: "They already have a policy with us, and it's time for a review." };
-  const dialUp = (id, w, tour) => [
-    { p: `${L(id).name} is one of your newest leads. Click that line, and the lead loads in Call Assist.`, ok: () => U().sel === id, h: rowH(id) },
-    ...(tour ? [
-      { p: "The main details pop up on the map: the sponsor, lead type and date. Click the name to open the full record.", ev: "rec:" + id, h: () => $q(".ep-info") ? `.ep-info [data-d='rec:${id}']` : `tr[data-d='row:${id}'] [data-d='rec:${id}']` },
-      { p: "This is the lead's record. Click Details.", ev: `sub:${id}:details`, h: `[data-d='sub:${id}:details']` },
-      { p: "Everything Epic has is here: phone, address, family, and who referred them at the bottom. Take a look, then click the Epic tab to go back to your list.", ok: () => U().tab === "epic", h: ".dk-tabs [data-d='tab:epic']" }
-    ] : []),
-    { p: `This is ${/^[AEIOU]/.test(LT[id]) ? "an" : "a"} ${LT[id]} lead. ${ABOUT[id]} Press Start call & load script. That starts the call.`, ca: d => d.act === "start", h: "ca:[data-action=start]" },
+  const dialUp = (id, w) => [
+    { p: `${L(id).name} is one of your newest leads. Click that line. Stay on this list, you don't need to open the lead.`, ok: () => U().sel === id, h: rowH(id) },
+    { p: `Call Assist pulled in ${w}'s information for you. This is ${/^[AEIOU]/.test(LT[id]) ? "an" : "a"} ${LT[id]} lead. ${ABOUT[id]} Press Start call & load script. That starts the call.`, ca: d => d.act === "start", h: "ca:[data-action=start]" },
     { p: `It's ringing. When ${w} answers, start with the script.`, ev: "live", h: "#dkPhone" }
   ];
   // After they hang up: where the rebuttals are, and the ones this client will use on the graded call.
@@ -103,7 +98,7 @@
   ];
 
   /* ---------- the calls ---------- */
-  const call = (id, extra, first) => ({ sid: id, goals: () => { const w = WHO[id]; return [...(first ? openUp : []), ...pullUp("Call Clinic Leads"), ...(extra ? legend(extra) : []), ...newest, ...dialUp(id, w, first), ...talkTo(w, "booked"), ...book(id, w, first)]; } });
+  const call = (id, extra, first) => ({ sid: id, goals: () => { const w = WHO[id]; return [...(first ? openUp : []), ...pullUp("Call Clinic Leads"), ...(extra ? legend(extra) : []), ...newest, ...dialUp(id, w), ...talkTo(w, "booked"), ...book(id, w, first)]; } });
   const G_CALL = {
     q_ca: call("brooks", "", true), q_d_pre: call("johnson", "Pre Submit / Globe Inquiry"), q_d_globe: call("whitaker", "Globe Life / Lapsed Policy"), q_d_policy: call("delgado", "Policy Service / Policy Owner Service"), q_appt: call("johnson", "Pre Submit / Globe Inquiry"),
     q_now: { sid: "brooks", goals: () => [...pullUp("Call Clinic Leads"), ...newest, ...dialUp("brooks", "Danielle"), ...talkTo("Danielle", "now"),
@@ -228,7 +223,7 @@
 
   /* ---------- the lesson list ---------- */
   const T = {
-    q_ca: ["Your First Live Call", "Pull up your leads in Epic, call Danielle with Call Assist, and book her.", ["Opening Epic and Call Assist", "Pulling up your leads, newest first", "Finding a lead's details", "Making the call and knowing what to say", "Where your rebuttals are", "Logging the call and booking it in Epic"]],
+    q_ca: ["Your First Live Call", "Pull up your leads in Epic, call Danielle with Call Assist, and book her.", ["Opening Epic and Call Assist", "Pulling up your leads, newest first", "Working from your list, with the client's information in Call Assist", "Making the call and knowing what to say", "Where your rebuttals are", "Logging the call and booking it in Epic"]],
     q_d_adp: ["Live Call: ADP Referral", "Call Danielle again. She's tougher this time and pushes back twice.", ["She doesn't know her coworker gave her a free policy", "No walk-through on this one. You already know the steps"]],
     q_d_pre: ["Live Call: Pre-Submit", "Tasha started an application online and never finished it.", ["Showing only one lead type with the Map Legend", "What to say: free benefits first, quotes after", "The rebuttals you'll need"]],
     q_d_globe: ["Live Call: Globe Lapsed", "Earl used to have a Globe Life policy and let it go.", ["What to say to someone who let their policy go", "The rebuttals you'll need"]],
