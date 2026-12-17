@@ -17,6 +17,7 @@ export function mergeProgress(older, newer) {
       if (!x || typeof x !== "object" || !y || typeof y !== "object") { m[id] = y || x; continue; }
       const base = String(x.at || "") > String(y.at || "") ? x : y;
       m[id] = Object.assign({}, base, { pass: !!(x.pass || y.pass), best: num(x.best, y.best), tries: num(x.tries, y.tries) });
+      if (x.ok || y.ok) m[id].ok = Object.assign({}, x.ok, y.ok); // lesson parts finished on either device
     }
     out[k] = m;
   };
