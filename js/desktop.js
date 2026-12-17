@@ -402,7 +402,6 @@
     U.sel = id; tellCA(l); fire("dial:" + id);
     P = { id, st: "ring", t0: Date.now(), cap: "", who: l.name.split(" ")[0] }; const me = P;
     if (M && M.live) { const g = G(); P = null; if (id !== M.live) { miss([`That's ${l.name}. This call is to ${L(M.live).name}.`]); return paint(); } if (g && g.ev !== "live") { miss(["Not yet. " + gp(g)]); return paint(); } P = me; return live(FAMILIES.find(x => x.id === l.live), "dial"), paint(); }
-    if (M && M.script) { if (id !== M.sid) { P = null; miss(["That's someone else. Dial " + L(M.sid).name + "."]); return paint(); } if (!G() || G().ev !== "answered") { P = null; return paint(); } P.who = M.who; ring(1); setTimeout(() => { if (P !== me) return; P.st = "script"; P.t0 = Date.now(); hear(M.hello || "Hello?", VO[M.who]); fire("answered"); paint(); }, 2600); return paint(); }
     if (l.live && !M) { const f = FAMILIES.find(x => x.id === l.live); if (callOpen(f, "dial") || isManager()) { live(f, "dial"); return paint(); } }
     ring(2); setTimeout(() => { if (P !== me) return; const [say, tip] = (ENDS[l.end || "vm"])(l); P.st = "talk"; P.t0 = Date.now(); P.tip = l.live ? `${P.who} didn't pick up. Pass ${P.who}'s lead-type lesson and they'll answer.` : tip; hear(say); paint(); }, 6200); paint();
   }
@@ -419,20 +418,26 @@
       if (M && M.live) { // a call that's part of a lesson never uses up the agent's free practice calls
         const gate = await allowStart("drill", { required: !moduleDone(M.id) }); if (P !== me) return; if (!gate) return undial();
         liveOK = true; try { startCall(f, "practice", "dial"); } finally { liveOK = false; }
-        if (rp) { rp.useId = gate.useId; rp.creditKind = gate.used; rp.mis = { id: M.id, stage: M.stage }; rp.dialObjections = (rp.dialObjections || []).slice(0, M.stage === "first" ? 1 : 2); }
+        if (rp) { rp.useId = gate.useId; rp.creditKind = gate.used; rp.mis = { id: M.id, stage: M.stage, walk: !!M.guided }; rp.dialObjections = (rp.dialObjections || []).slice(0, M.stage === "first" || M.guided ? 1 : 2); }
       } else await startPracticeCall(f);
     } catch (e) {}
     if (P !== me) { if (rp && rp.phase !== "live" && !rp.ended) { refundCredit(rp); clearInterval(rp.timer); stopLive(); rp = null; toolOpenAt = null; view = { name: "practice" }; render(); } return; }
     if (!rp || view.name !== "call") return undial();
     const j = document.getElementById("joinBtn"); if (j) j.click(); paint();
   }
+  function dropCall() { if (rp) { clearInterval(rp.timer); stopLive(); rp.ended = true; rp = null; } toolOpenAt = null; const w = document.getElementById("caWrap"); if (w) w.remove(); if (M) view = { name: "module", id: M.id }; render(); }
+  // The client ended it before the agent got the appointment.
+  CA.walkEnd = () => { dropCall(); P = null; if (M) M.hungEarly = "over"; paint(); };
   function hang() {
     if (!P) return;
+    if (M && M.guided && P.live && rp && rp.phase === "live" && !rp.ended) {
+      if (!(G() && G().hang)) { M.hungEarly = true; return paint(); } // ask before throwing the walk-through away
+      if (M.stage === "now") { dropCall(); P = null; fire("hung"); return paint(); }
+    }
     if (P.live && rp && !rp.ended) { if (rp.phase !== "live") { refundCredit(rp); clearInterval(rp.timer); stopLive(); rp = null; toolOpenAt = null; view = { name: "practice" }; render(); return undial(); } else { finishCall(); P.st = "wrap"; } return paint(); }
     if (P.live && !rp && P.st === "ring") return undial(); // hung up before the call connected
     if (P.live && P.st !== "score") return;
     if (P.st === "ring") return undial();
-    if (M && M.guided && !(G() && G().ev === "hung")) { quiet(); M.hungEarly = true; return paint(); } // ask before throwing the walk-through away
     if (!P.live) quiet(); P = null; fire("hung"); paint();
   }
   // Called when a live call opens its panel: keep the Call Assist the agent already has up.
@@ -453,7 +458,7 @@
       else if (r && r.wrap) s = "wrap"; else if (view.name === "grading") s = view.error ? "gerr" : "grade"; else if (view.name === "results") { s = "score"; P.score = view.attempt && view.attempt.total; P.pass = view.attempt && view.attempt.pass; } else if (!r && P.st !== "ring") { P = null; return paint(); }
     }
     if (s !== P.st) { P.st = s; if (M && M.live) { if (s === "score") { M.scored = true; if (!bookDue()) return finish(); } else if (s === "grade") { if (!bookDue()) { M.k = M.goals.length - 1; M.flash = []; } } else fire(s); } return paint(); }
-    if (M && M.live) fire("tick");
+    if (M && M.live) fire("poll");
     const c = el.querySelector("#dkCap"), t = el.querySelector("#dkTm"), m = el.querySelector("#dkMe"), q = P.live ? P.cap : esc(P.cap);
     if (c && c.innerHTML !== q && P.st !== "ring") { c.innerHTML = q; if (P.live) { const x = document.createElement("div"); x.innerHTML = q; q !== x.innerHTML && (P.cap = x.innerHTML); } }
     if (m) m.textContent = P.me ? "You: " + tailOf(P.me) : ""; if (t) t.textContent = tm();
@@ -463,7 +468,6 @@
   function phoneHTML() {
     if (!P) return "";
     const l = L(P.id), st = { ring: "Ringing…", script: "On the call", talk: "Connected", live: "On the call", wrap: "Call ended", grade: "Scoring…", score: "Scored", gerr: "Not scored yet", over: "Ended" }[P.st];
-    const goal = M && M.script ? G() : null;
     const h = `<div class="h"><div><b>${esc(l.name)}</b><br>${l.phone}</div><div style="text-align:right">${st}<br><span id="dkTm">${P.st === "ring" ? "" : tm()}</span></div></div>`;
     if (P.st === "ring") return h + `<div class="b"><button type="button" class="end" data-d="hang">Hang up</button></div>`;
     if (P.st === "wrap") return h + `<div class="c">Log the call in Call Assist: pick the disposition, then press Save &amp; log call.</div>`;
@@ -471,7 +475,7 @@
     if (P.st === "grade") return h + `<div class="c">Listening back to your call. This takes about 20 seconds.</div>`;
     if (P.st === "score" && M) return h + `<div class="c">Your score is ready. Book the appointment in Epic to see it.</div>`;
     if (P.st === "score") return h + `<div class="c" style="font-size:17px"><b>${P.score == null ? "Done" : P.score + (P.pass ? " · Passed" : " · Not yet")}</b></div><div class="b"><button type="button" class="go" data-d="feedback">See my feedback</button><button type="button" data-d="phx">Next lead</button></div>`;
-    return h + `<div class="c"><div id="dkCap" aria-live="polite">${P.live ? P.cap : esc(P.cap)}</div>${P.tip ? `<div style="margin-top:7px;color:#ffd479">${esc(P.tip)}</div>` : ""}</div>${P.live ? `<div id="dkMe" style="opacity:.8;font-size:12.5px;max-height:52px;overflow:hidden"></div><input id="dkType" placeholder="Or type what you'd say, then Enter" aria-label="Type what you'd say">` : ""}<div class="b">${P.live ? `<button type="button" data-d="mute" id="dkMute">Mute</button>` : ""}${goal && goal.say && !M.said ? `<button type="button" class="go" data-d="said">I read my line</button>` : ""}<button type="button" class="end" data-d="hang">Hang up</button></div>`;
+    return h + `<div class="c"><div id="dkCap" aria-live="polite">${P.live ? P.cap : esc(P.cap)}</div>${P.tip ? `<div style="margin-top:7px;color:#ffd479">${esc(P.tip)}</div>` : ""}</div>${P.live ? `<div id="dkMe" style="opacity:.8;font-size:12.5px;max-height:52px;overflow:hidden"></div><input id="dkType" placeholder="Or type what you'd say, then Enter" aria-label="Type what you'd say">` : ""}<div class="b">${P.live ? `<button type="button" data-d="mute" id="dkMute">Mute</button>` : ""}<button type="button" class="end" data-d="hang">Hang up</button></div>`;
   }
 
   /* =========================================================  CALL ASSIST  ========================================================= */
@@ -498,7 +502,7 @@
     if (m.act === "start" && l) { caStarted = l.id; if (dial(l.id) === false || !P) undial(); } // Start call & load script is what places the call
   }
   // No call after all: Call Assist goes back to Start, and a lesson goes back to that step.
-  function undial() { P = null; caStarted = ""; if (M && M.goals && G() && /^(live|answered)$/.test(G().ev)) M.k--; if (CA.page === "panel") openCA(false); paint(); }
+  function undial() { P = null; caStarted = ""; if (M && M.goals && G() && /^(live|answered)$/.test(G().ev)) M.k--; if (!CA.page || CA.page === "panel") openCA(false); paint(); }
   // Clicking a phone number picks that lead.
   function pickPhone(id) { if (P && P.st !== "over") return toast("Hang up first.", "err"); U.sel = id; tellCA(L(id)); if (!CA.page) openCA(false); toast("Lead loaded. Press Start call & load script in Call Assist to call.", "info"); }
 
@@ -525,7 +529,7 @@
     newlead() { U.newLead = { type: "Accidental Death Policy" }; paint(); }, nlcancel() { U.newLead = null; paint(); }, nlsave() { const n = U.newLead; if (!low(n.first) || !low(n.last) || dig(n.phone).length !== 10) return toast("Type a first name, last name and 10-digit phone.", "err"); const id = "N" + Date.now(); D.added.push({ id, name: n.first.trim() + " " + n.last.trim(), phone: fmtPh(n.phone), city: n.city || "Mobile", st: "AL", zip: "", addr: "", company: "Individual Lead", leadType: n.type, campaign: CAMP[n.type], sponsor: "", rel: "", spouse: "", status: "New", created: nowT(), lat: 30.69, lng: -88.08 }); keep(); U.newLead = null; ACT.rec(id); },
     topgo() { const f = leads().find(l => low(l.name).includes(low(U.top))); if (low(U.top) && f) { U.top = ""; return ACT.rec(f.id); } toast("No leads match.", "err"); }, na(t) { toast(t + " isn't part of practice.", "info"); },
     reset() { confirmModal("Reset practice leads?", "This clears every call, note, referral and application on this practice computer. Your lessons and scores stay.", "Reset", () => { D = fresh(); keep(); dead.clear(); ls("l:callLog", []); const p = CA.page; U = U0(); if (p) closePanel(); toast("Practice leads are back to the start."); }); },
-    dial: pickPhone, hang, hungback() { M.hungEarly = false; M.lit = ""; paint(); }, hungleave() { close(); }, hungagain() { const id = M.id, part = M.part; close(); open(id, part); }, said() { const g = G(); if (!g) return; M.said = true; hear(g.say, VO[M.who]); paint(); }, mute() { micButton(); }, phx() { P = null; if (view.name === "results") { view = { name: "practice" }; render(); } paint(); }, feedback() { P = null; close(true); },
+    dial: pickPhone, hang, hungback() { M.hungEarly = false; M.lit = ""; paint(); }, hungleave() { dropCall(); P = null; close(); }, hungredial() { dropCall(); P = null; M.hungEarly = false; M.now = null; M.lit = ""; const k = M.goals.findIndex(g => g.ev === "live"); if (k >= 0) M.k = k; undial(); }, mute() { micButton(); }, phx() { P = null; if (view.name === "results") { view = { name: "practice" }; render(); } paint(); }, feedback() { P = null; close(true); },
     pres() { P = { id: U.e.lead, st: "ring", t0: Date.now(), cap: "", who: famOf().speakers[0] }; const f = famOf(); if (!(callOpen(f, "tele") && (practiceUnlocked() || isManager()))) { P = null; return toast("Live presentations open after you pass the presentation lessons. You can still practice every screen here.", "info"); } live(f, "tele"); },
     /* eApp */
     feedopen(id) { U.chat = { id, inline: 1 }; paint(); }, recprem() { U.e.pop = "rec"; paint(); }, lqx() { U.e.v.lq = ""; U.e.v.lf = ""; paint(); }, zm(n) { U.e.z = +n ? Math.max(1, Math.min(2.5, (U.e.z || 1) + n * .25)) : 1; paint(); }, cal(k) { const i = document.getElementById("dkf_" + k); if (i) i.focus(); },
@@ -567,7 +571,7 @@
   el.addEventListener("input", ev => {
     const t = ev.target, f = t.dataset.f, x = t.dataset.x;
     if (f && t.type !== "radio" && t.type !== "checkbox") { U.e.v[f] = t.value; unbad(f, t); }
-    if (x === "mq") { U.maps[U.cur].q = t.value; U.maps[U.cur].page = 0; paint(); } else if (x === "q") { U.q = t.value; paint(); } else if (x === "lf") { U.lf = t.value; paint(); } else if (x === "pl") U.pl = t.value; else if (x === "find") { U.find = t.value; paint(); } else if (x === "top") U.top = t.value; else if (x && x.startsWith("ch:")) { if (U.chat) U.chat[x.slice(3)] = t.value; } else if (x && x.startsWith("nl:")) U.newLead[x.slice(3)] = t.value; else if (x && x.startsWith("ed:")) U.rec[U.tab.slice(5)].edit[x.slice(3)] = t.value;
+    if (x === "mq") { U.maps[U.cur].q = t.value; U.maps[U.cur].page = 0; paint(); } else if (x === "q") { U.q = t.value; paint(); } else if (x === "lf") { U.lf = t.value; paint(); } else if (x === "pl") U.pl = t.value; else if (x === "find") { U.find = t.value; paint(); } else if (x === "top") U.top = t.value; else if (x && x.startsWith("ch:")) { if (U.chat) U.chat[x.slice(3)] = t.value; if (M && M.guided) fire("ch"); } else if (x && x.startsWith("nl:")) U.newLead[x.slice(3)] = t.value; else if (x && x.startsWith("ed:")) U.rec[U.tab.slice(5)].edit[x.slice(3)] = t.value;
     if (t.dataset.o) { U.e.dirty = true; const b = el.querySelector("[data-d=recalc]"); if (b) b.disabled = false; }
   });
   function unbad(k, t) { if (U.e.bad[k]) { delete U.e.bad[k]; const b = t.closest(".bad"); if (b) b.classList.remove("bad"); } }
@@ -606,7 +610,7 @@
     const a = document.activeElement, fid = a && el.contains(a) && a.id, ss = fid && a.selectionStart, tv = fid === "dkType" ? a.value : "", cv = (document.getElementById("dkCalc") || {}).value;
     const app = U.tab === "eapp", pgk = U.tab.startsWith("p:") ? U.tab.slice(2) : "", tab = (t, n, x) => `<button type="button" class="dk-tab ${U.tab === t ? "on" : ""}" data-d="tab:${t}"><span>${esc(n)}</span>${x ? `<i data-d="${x}" role="button" aria-label="Close tab">✕</i>` : ""}</button>`;
     el.innerHTML = `<div class="dk-tabs">${tab("epic", "Epic")}${U.tabs.map(id => tab("lead:" + id, "Lead: " + up((L(id) || {}).name), "close:" + id)).join("")}${tab("eapp", "eApp")}${pgk ? tab(U.tab, PAGES[pgk].t) : ""}<span class="dk-prac">PRACTICE COPY<i style="font-style:normal"> · MADE-UP LEADS</i></span><button type="button" class="dk-ca ${CA.page ? "on" : ""}" data-d="ca"><img src="${ASSET_BASE}call-assist/icons/icon48.png" width="20" height="20" alt="">${CA.page ? "Call Assist" : "Open Call Assist"}</button><button type="button" class="dk-out" data-d="${M ? "stopm" : "quit"}">Back to SaleLabs</button></div>${M && !M.res ? coachHTML() : ""}
-      <div class="dk-page ${P && !app ? "ph" : ""}" data-k="${key}">${app ? eappHTML() : pgk ? PAGES[pgk].html() : epicHTML()}</div>${U.chat && !U.chat.inline && !app ? chatHTML() : ""}${U.toast ? `<div class="dk-toast ${U.toast.k}" role="status" style="top:${M ? 124 : 62}px">${esc(U.toast.t)}</div>` : ""}<div id="dkPhone" class="${P ? "show" : ""} ${app ? "bar" : "r"}" role="region" aria-label="Phone">${phoneHTML()}</div>${M && M.res ? doneHTML() : M && M.hungEarly ? `<div class="dk-done"><div role="dialog" aria-label="You hung up"><h2>You hung up</h2><p>The call isn't finished yet. You can go back to it or start this walk-through over.</p><div class="row"><button type="button" data-d="hungback">Go back to the call</button><button type="button" class="s" data-d="hungagain">Start over</button><button type="button" class="s" data-d="hungleave">Leave the lesson</button></div></div></div>` : ""}`;
+      <div class="dk-page ${P && !app ? "ph" : ""}" data-k="${key}">${app ? eappHTML() : pgk ? PAGES[pgk].html() : epicHTML()}</div>${U.chat && !U.chat.inline && !app ? chatHTML() : ""}${U.toast ? `<div class="dk-toast ${U.toast.k}" role="status" style="top:${M ? 124 : 62}px">${esc(U.toast.t)}</div>` : ""}<div id="dkPhone" class="${P ? "show" : ""} ${app ? "bar" : "r"}" role="region" aria-label="Phone">${phoneHTML()}</div>${M && M.res ? doneHTML() : M && M.hungEarly ? `<div class="dk-done"><div role="dialog" aria-label="The call"><h2>${M.hungEarly === "over" ? "The call ended early" : "Hang up now?"}</h2><p>${M.hungEarly === "over" ? "You didn't get the appointment this time. Call again and pick up from the opening." : "You're not done with this call yet."}</p><div class="row">${M.hungEarly === "over" ? "" : `<button type="button" data-d="hungback">Stay on the call</button>`}<button type="button" class="${M.hungEarly === "over" ? "" : "s"}" data-d="hungredial">Call again</button><button type="button" class="s" data-d="hungleave">Leave the lesson</button></div></div></div>` : ""}`;
     const np = el.querySelector(".dk-page"), rt = np.querySelector(".ap, .ep"), z = rt ? Math.max(.62, Math.min(1, np.clientWidth / (app ? 1250 : 1135))) : 1; if (rt) { rt.style.zoom = z; rt.style.minHeight = np.clientHeight / z + "px"; rt.style.setProperty("--mh", Math.max(330, np.clientHeight / z - 162) + "px"); }
     np.scrollTop = y; const no = el.querySelector("[data-keep=offer]"); if (no) no.scrollTop = oy; const ns = el.querySelector(".ep-scroll"); if (ns) ns.scrollTop = sy; const ng = el.querySelector("[data-keep=grid]"); if (ng) ng.scrollLeft = gx; const mo = el.querySelector(".ep-modal"); if (mo) { mo.style.top = np.offsetTop + "px"; mo.firstElementChild.style.zoom = z; } if (U.menu) placeMenu();
     const m = document.getElementById("dkMap"); if (m) { m.setAttribute("viewBox", vb().join(" ")); placeInfo(); }
@@ -618,7 +622,7 @@
   // A walk-through outlines the next thing to click. On your own, "I'm stuck" does it for one step.
   function light(again) {
     if (!M || M.res || !M.goals || !(M.guided || M.help === M.k)) return; const h = aim(), key = M.k + ":" + M.said + h, fresh = again || M.lit !== key; if (!h) return;
-    if (h.startsWith("ca:")) { if (fresh) { M.lit = key; const m = M; setTimeout(() => { const w = win(); if (w && M === m && m.lit === key && !m.res) { w.highlight(caSel(h)); const g = G(); if (g && g.auto) w.auto(caSel(h), g.auto()); } }, 260); } return; }
+    if (h.startsWith("ca:")) { if (fresh) { M.lit = key; const m = M; setTimeout(() => { const w = win(); if (w && M === m && m.lit === key && !m.res) { w.highlight(caSel(h)); } }, 260); } return; }
     const a = aimEls(h), x = a[a.length - 1]; if (!x) return; x.classList.add("dk-hint"); if (fresh) { const gw = x.closest(".ep-gw"); if (gw) { if (x.tagName === "TH") { const gb = gw.getBoundingClientRect(), xb = x.getBoundingClientRect(); if (xb.left < gb.left + 80 || xb.right > gb.right) gw.scrollLeft += (xb.left - gb.left - gb.width / 2) / +(el.querySelector(".ep").style.zoom || 1); } else if (x.tagName === "TR") gw.scrollLeft = 0; } M.lit = key; const b = x.getBoundingClientRect(), q = el.querySelector(".dk-page").getBoundingClientRect(); if (b.top < q.top + 20 || b.bottom > q.bottom - 60) x.scrollIntoView({ block: "center" }); }
   }
   function open(mission, part) {
@@ -691,13 +695,14 @@
   function guard(d) {
     const g = G(); if (!g || M.res) return true;
     if (g.ca && g.ca(d)) return true; if (g.need && d.act === g.need) return true;
-    if (/^(choice:|reb:|end$|save$|start$|rewind|present|pdispo|dispo:)/.test(d.act)) { miss([g.say && !M.said ? "Read your line first, then press I read my line." : M.guided ? "Not that one. Press the one outlined in orange." : "Not yet. " + gp(g)]); paint(); return false; }
+    if (/^(choice:|reb:|end$|save$|start$|rewind|present|pdispo|dispo:)/.test(d.act)) { miss([M.guided ? "Not that one. Press the one outlined in orange." : "Not yet. " + gp(g)]); paint(); return false; }
     return true;
   }
   function miss(a) { if (M.guided) { M.flash = [...new Set(a)]; return; } M.wrong++; M.flash = [...new Set(a)]; M.log.push(...a); }
   function fire(ev, d) {
     if (!M || M.res) return;
     if (M.goals) { const g = G(); if (!g) return; if ((g.ev && g.ev === ev) || (g.ca && d && g.ca(d))) { M.k++; M.flash = []; M.said = false; const w = win(); if (w) w.highlight(null); if (!G()) return finish(); while (G() && G().ok && G().ok()) M.k++; if (!G()) return finish(); setTimeout(() => { paint(); talk(); }, 0); }
+      else if (g.talk && !g.ok()) { const k = g.p() + g.h(); if (ev !== "poll") M.lit = ""; if (ev !== "poll" || k !== M.tk) { if (k !== M.tk) M.flash = []; M.tk = k; paintCoach(); if (g.h()) light(); else { const w = win(); if (w) w.highlight(null); } } } // the bar follows the conversation
       else if (g.ok && !g.ok() && M.guided && /^(f:|tick)/.test(ev)) { clearTimeout(fire.t); fire.t = setTimeout(() => M && !M.res && paint(), 30); }
       else if (g.ok && g.ok()) { while (G() && G().ok && G().ok()) { M.k++; M.flash = []; M.said = false; } const w = win(); if (w) w.highlight(null); if (!G()) return finish(); setTimeout(() => { paint(); talk(); }, 0); } return; }
     if (M.endAt && ev === "scr:" + M.endAt) { setTimeout(() => M && !M.res && finish(), 60); return; }
@@ -708,7 +713,7 @@
   function talk() { const g = G(); if (!M || !M.guided || !g || !g.c) return; const key = M.id + g.c.map(x => x[1]).join(); if (key === talked) return; talked = key; const n = ++sayRun, run = i => { if (n !== sayRun || !on || !M || !g.c[i]) return; try { objSay(VO[g.c[i][0]] || g.c[i][0], g.c[i][1], () => run(i + 1)); } catch (e) {} }; run(0); }
   const VO = { Drew: "Marcus", Rachel: "Tasha", Angie: "Tasha" };
   // What to click next. "ca:" means it's in Call Assist; "ca:=" finds the button by its words.
-  const aim = () => { const g = G(); if (!g) return ""; return g.say && !M.said ? "#dkPhone [data-d=said]" : typeof g.h === "function" ? g.h() : g.h || ""; };
+  const aim = () => { const g = G(); if (!g) return ""; return typeof g.h === "function" ? g.h() : g.h || ""; };
   const caSel = h => { if (!h.startsWith("ca:=")) return h.slice(3); try { const b = [...document.getElementById("caFrame").contentDocument.querySelectorAll("[data-action]")].find(x => x.textContent.trim() === h.slice(4)); return b ? `[data-action='${b.dataset.action}']` : "#none"; } catch (e) { return "#none"; } };
   const aimEls = h => h && !h.startsWith("ca:") ? $$(h, el).filter(x => !x.disabled) : [];
   function typeIn(t, g) { // the box fills itself in a walk-through
@@ -717,7 +722,7 @@
   }
   el.addEventListener("focusin", ev => { const g = M && M.guided && !M.res && G(); if (gv(g) && ev.target.tagName !== "SELECT" && aimEls(aim()).includes(ev.target)) setTimeout(() => typeIn(ev.target, g), 120); });
   const stray = ev => { // a walk-through keeps you on the next step
-    if (!M || !M.guided || M.res) return; const t = ev.target, g = G(); if (!g || t.closest(".dk-coach, .dk-done, .ap-cal, #dkPhone [data-d=hang]")) return; // Hang up always works
+    if (!M || !M.guided || M.res) return; const t = ev.target, g = G(); if (!g || t.closest(".dk-coach, .dk-done, .ap-cal, #dkPhone")) return; // the phone always works
     const a = aimEls(aim()), dd = t.closest("[data-d]"), inRow = dd && dd.tagName !== "TR" && !/^dial:/.test(dd.dataset.d) && a.some(x => x.tagName === "TR" && x.contains(dd)); if (!inRow && a.some(x => x.contains(t) || (t.tagName === "LABEL" && t.contains(x)))) { if (ev.type === "mousedown" && t.tagName === "SELECT" && gv(g)) { ev.preventDefault(); const v = gv(g), o = [...t.options].find(x => x.text === v || x.value === v); if (o) { t.value = o.value; t.dispatchEvent(new Event("change", { bubbles: true })); } } return; }
     if (!t.closest("button, input, select, textarea, label, a, [data-d]")) return; ev.preventDefault(); ev.stopPropagation();
     if (ev.type === "click") { M.flash = [aim().startsWith("ca:") ? "That one's in Call Assist, on the right. Look for the orange outline." : "Click the spot outlined in orange."]; paintCoach(); light(true); }

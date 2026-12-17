@@ -150,6 +150,7 @@
   const oFinish = finishCall;
   finishCall = async function () {
     if (!rp) return;
+    if (rp.mis && rp.mis.walk && !/^(booked|now)$/.test(rp.decision) && CA.walkEnd) return CA.walkEnd();
     if (rp.dial && rp.ca && rp.ca.started && !rp.ca.dispo && CA.page === "panel" && room() && !rp.wrap) {
       rp.wrap = Date.now(); stopLive(); rp.ended = true;
       const w = win(); if (w) w.press("[data-action=end]");
@@ -164,7 +165,8 @@
     const d = document.getElementById("caWrap"); if (d) d.remove();
     if (!rp || !rp.wrap) return;
     if (rp.started) rp.started += Date.now() - rp.wrap;
-    rp.wrap = 0; oFinish();
+    rp.wrap = 0; if (rp.mis && rp.mis.walk) { clearInterval(rp.timer); const id = rp.mis.id; rp = null; toolOpenAt = null; view = { name: "module", id }; render(); return; } // a walk-through isn't graded
+    oFinish();
   }
 
   const oGrade = gradeAndSave;

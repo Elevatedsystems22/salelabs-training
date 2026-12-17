@@ -54,6 +54,7 @@
   document.addEventListener("change", e => {
     const t = e.target; let d = null;
     if (t.id === "p-jump") d = { act: "p:jump", text: t.options[t.selectedIndex].textContent, i: +t.value };
+    if (t.id === "when") d = { act: "when", text: t.value };
     if (t.id === "lead-type") d = { act: "leadtype", text: t.value };
     if (!d) return;
     if (guard && !guard(d)) { e.stopImmediatePropagation(); const was = [...t.options].find(o => o.defaultSelected); if (was) t.value = was.value; return; }
@@ -73,8 +74,6 @@
       return !!el;
     },
     go(i) { const s = document.getElementById("p-jump"); if (!s) return; s.value = String(i); s.dispatchEvent(new Event("change", { bubbles: true })); },
-    // In a walk-through, the outlined box fills itself in when it's clicked.
-    auto(sel, v) { const i = document.querySelector(sel); if (!i || i.dataset.auto) return; i.dataset.auto = 1; i.addEventListener("focus", () => { i.value = v; i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true })); setTimeout(() => tell({ act: "filled", text: sel }), 200); }, { once: true }); },
     section() { const s = document.getElementById("p-jump"); return s ? +s.value : null; }
   };
   try { if (parent.document.body.classList.contains("dk-open")) document.documentElement.classList.add("desk"); } catch (e) {} // the practice computer has a settings page

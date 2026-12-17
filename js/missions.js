@@ -193,7 +193,7 @@
 - They'll verify your information. Answer only what they ask: your full name is ${k.first} ${k.last}, your date of birth is ${k.dob}. If they read you the company introduction, just listen and respond briefly.`; }
   };
   const oFP = familyPrompt;
-  familyPrompt = function (kind) { const t = oFP(kind); tapSample(); return rp && rp.mis ? t.replace(/(- OUTCOME RULES:[^\n]*\n)/, (m, a) => a + RULE[rp.mis.stage](rp.fam) + "\n- When your reply raises objection 1 from your list, and decision is still none, put note=OBJ1 on the #STATE line. For objection 2, note=OBJ2. Never say this out loud.\n") : t; };
+  familyPrompt = function (kind) { const t = oFP(kind); tapSample(); return rp && rp.mis ? t.replace(/(- OUTCOME RULES:[^\n]*\n)/, (m, a) => a + RULE[rp.mis.stage](rp.fam) + (rp.mis.walk ? "\n- The agent is following directions on screen for the first time. Long pauses are normal, so be patient. Raise your objection once, early, then accept their answer and go along." : "") + "\n- When your reply raises objection 1 from your list, and decision is still none, put note=OBJ1 on the #STATE line. For objection 2, note=OBJ2. Never say this out loud.\n") : t; };
   // The client's reply carries a hidden tag when it's an objection, so the bar at the top can point the agent to Rebuttals.
   function tapSample() {
     if (!sampleFn || sampleFn.tapped) return; const o = sampleFn;
@@ -201,14 +201,14 @@
   }
   function pushback(n) {
     const m = M(); if (!m || !m.live || !rp || !rp.mis) return; const re = (OBJ[m.live] || [])[n]; if (!re) return;
-    (m.raised = m.raised || {})[n] = 1; m.now = n; const s = sc(), t = s && (s.rebs.find(r => re.test(r[0])) || [])[0], who = WHO[m.live];
-    if (m.stage === "first" && t) { m.flash = [`${who} pushed back. Your answer is in Rebuttals.`]; I.paintCoach(); }
+    (m.raised = m.raised || {})[n] = 1; m.now = n; const s = sc(), t = s && (s.rebs.find(r => re.test(r[0])) || [])[0], who = WHO[m.live]; m.nowT = t || "";
+    if (m.stage === "first" && t && !m.guided) { m.flash = [`${who} pushed back. Your answer is in Rebuttals.`]; I.paintCoach(); }
   }
   const sc = () => { try { const f = document.getElementById("caFrame").contentWindow, k = { brooks: "adpNew", johnson: "preNew", whitaker: "globe", delgado: "policy", boone: "preNew" }[M().live]; return f.CA_DATA.SCRIPTS[k]; } catch (e) { return null; } };
   function onCall(d) {
     const m = M(); if (!m || m.now == null) return; const re = OBJ[m.live][m.now];
 if (!re) return;
-    if (/^reb:/.test(d.act)) { if (re.test(d.text || "")) { (m.used = m.used || {})[m.now] = 1; m.now = null; m.flash = []; } else if (m.stage === "first") m.flash = ["That's a different one. Find the one that matches what they said."]; I.paintCoach(); }
+    if (/^reb:/.test(d.act)) { if (re.test(d.text || "")) { (m.used = m.used || {})[m.now] = 1; m.now = null; m.flash = []; } else if (m.stage === "first" || m.guided) m.flash = ["That's a different one. Find the one that matches what they said."]; I.paintCoach(); }
   }
   const oDG = dialGradePrompt;
   dialGradePrompt = function () {
@@ -342,6 +342,6 @@ if (!re) return;
   render = function () {
     const r = oRen.apply(this, arguments); addNav();
     if (view.name === "setup" && store.name && !accessLocked() && !(typeof DEVGATE !== "undefined" && DEVGATE)) { const m = document.getElementById("main"), y = m.scrollTop; m.innerHTML = setupView(); m.scrollTop = y; const h = m.querySelector("[data-go=home]"); if (h) h.onclick = () => { view = { name: "home" }; render(); }; } document.querySelectorAll(".page p.lead").forEach(p => W.forEach(([a, b]) => { if (p.textContent.includes(a)) p.textContent = p.textContent.replace(a, b); })); return r; };
-  window.__MIS = { LIVE, TXT, setupView, pull, rowH, tomorrow, WHO, LT, passOf, small };
+  window.__MIS = { LIVE, TXT, setupView, pull, rowH, tomorrow, WHO, LT, passOf, small, onCall, whenOf: w => { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(w) || []; return `${+m[2]}/${+m[3]}/${m[1]}, ${(+m[4] % 12) || 12}:${m[5]} ${+m[4] < 12 ? "AM" : "PM"}`; } };
   render();
 })();
