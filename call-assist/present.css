@@ -1,0 +1,96 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body.pres { font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif; color: #0F1B2D; background: #FFF; display: flex; flex-direction: column; font-size: 14px; }
+button { font-family: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid #1F4FD8; outline-offset: 2px; }
+.hl { font-weight: 600; color: #1F3F9E; background: #EEF3FF; border-radius: 3px; padding: 0 2px; }
+
+.p-top { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #E3E6EA; background: #F6F7F9; }
+.p-seg { display: flex; border: 1px solid #D9DDE3; border-radius: 8px; overflow: hidden; }
+.p-seg button { border: 0; padding: 0 12px; height: 32px; font-weight: 600; font-size: 13px; background: #FFF; color: #3A4452; }
+.p-seg button.on { background: #0F1B2D; color: #FFF; }
+.p-count { flex: 1; text-align: center; font-size: 12px; font-weight: 600; color: #5B6472; }
+.p-size { display: flex; gap: 4px; }
+.p-size button { width: 32px; height: 32px; border: 1px solid #D9DDE3; border-radius: 8px; background: #FFF; font-weight: 600; color: #0F1B2D; }
+
+.p-dots { display: none; }
+.p-dots button { flex: 1; height: 6px; padding: 0; border: 0; border-radius: 3px; background: #D9DDE3; }
+.p-dots button.done { background: #9DB4F0; }
+.p-dots button.on { background: #1F4FD8; }
+
+.p-main { flex: 1; overflow-y: auto; padding: 10px 14px; }
+.p-main h2 { margin: 2px 0 10px; font-size: 13px; font-weight: 700; color: #1F4FD8; text-transform: uppercase; letter-spacing: 0.04em; }
+.p-main p { margin: 0 0 12px; line-height: 1.55; }
+
+.p-client { border-top: 1px solid #E3E6EA; background: #F6F7F9; }
+.p-client summary { padding: 8px 12px; font-size: 12px; font-weight: 600; color: #3A4452; cursor: pointer; }
+.p-copy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0 10px 10px; }
+.p-copy button { text-align: left; border: 1px solid #D9DDE3; background: #FFF; border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; min-height: 44px; }
+.p-copy button:hover { border-color: #1F4FD8; }
+.p-copy span { font-size: 11px; color: #5B6472; }
+.p-copy b { font-size: 13px; font-weight: 600; color: #0F1B2D; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.p-foot { display: flex; gap: 8px; padding: 8px 10px; border-top: 1px solid #E3E6EA; }
+.p-foot button { height: 44px; border-radius: 10px; font-weight: 600; font-size: 14px; }
+.p-back { flex: 1; border: 1px solid #D9DDE3; background: #FFF; color: #0F1B2D; }
+.p-next { flex: 2; border: 0; background: #1F4FD8; color: #FFF; }
+.p-foot button:disabled { opacity: 0.45; cursor: default; }
+
+/* pop-out window extras */
+.p-float { margin: 8px 10px 0; padding: 10px 12px; border-radius: 10px; background: #EEF3FF; color: #1F3F9E; font-size: 13px; line-height: 1.4; display: flex; flex-direction: column; gap: 8px; }
+.p-float button { height: 40px; border: 0; border-radius: 8px; background: #1F4FD8; color: #FFF; font-weight: 600; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.muted { color: #5B6472; }
+.p-top { gap: 6px; }
+.p-seg button { padding: 0 9px; }
+.p-size { margin-left: auto; }
+.p-jump { display: flex; align-items: center; gap: 8px; padding: 6px 10px 0; }
+.p-jump select { flex: 1; min-width: 0; height: 34px; border: 1px solid #D9DDE3; border-radius: 8px; padding: 0 8px; font: 600 13px Inter, "Segoe UI", sans-serif; color: #0F1B2D; background: #FFF; }
+.p-count { flex: none; }
+.p-progress { height: 4px; margin: 6px 10px 0; background: #E3E6EA; border-radius: 2px; overflow: hidden; }
+.p-progress div { height: 100%; background: #1F4FD8; }
+.p-sec { font-size: 11px; font-weight: 600; color: #5B6472; text-transform: uppercase; letter-spacing: 0.04em; }
+.p-main h2 { margin: 2px 0 10px; font-size: 16px; text-transform: none; letter-spacing: 0; color: #0F1B2D; }
+.p-main h3 { margin: 14px 0 6px; font-size: 12px; font-weight: 700; color: #1F4FD8; text-transform: uppercase; letter-spacing: 0.04em; }
+.p-main .say { margin: 0 0 10px; line-height: 1.55; padding: 8px 10px; background: #F4F7FF; border-left: 3px solid #1F4FD8; border-radius: 6px; }
+.p-main .coach { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: #3A4452; }
+.p-main .dir { margin: 0 0 10px; font-size: 13px; font-weight: 600; font-style: italic; color: #1E6B34; background: #EAF6EC; border-left: 3px solid #2F8F46; border-radius: 6px; padding: 6px 10px; }
+.p-main .cue { margin: 8px 0 6px; font-size: 13px; font-weight: 700; color: #0F1B2D; }
+.p-main ol { margin: 0 0 10px; padding-left: 22px; line-height: 1.5; }
+.p-main ol li { margin-bottom: 4px; }
+.p-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.p-chips button, .p-reb-btns button { border: 1px solid #D9DDE3; background: #FFF; color: #0F1B2D; border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 600; min-height: 32px; }
+.p-chips button.on, .p-reb-btns button.on { background: #0F1B2D; border-color: #0F1B2D; color: #FFF; }
+.p-form { margin: 0 0 12px; border: 1px solid #E3E6EA; border-radius: 10px; padding: 6px 10px 10px; background: #FBFBFC; }
+.p-form summary { font-size: 13px; font-weight: 700; color: #0F1B2D; cursor: pointer; padding: 4px 0; }
+.p-form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; color: #3A4452; margin-top: 8px; }
+.p-form textarea { font: 13px/1.4 Inter, "Segoe UI", sans-serif; padding: 6px 8px; border: 1px solid #D9DDE3; border-radius: 8px; resize: vertical; color: #0F1B2D; }
+.p-notes { margin: 6px 0 0; padding: 10px; border: 1px solid #E3E6EA; border-radius: 10px; background: #FBFBFC; font-size: 13px; line-height: 1.45; display: flex; flex-direction: column; gap: 4px; }
+.p-notes span { font-weight: 600; color: #3A4452; }
+.p-rebs { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.p-rebs > b { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #8A3B12; }
+.p-reb-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.p-reb { padding: 10px; background: #FFF6E8; border: 1px solid #F2D49B; border-radius: 10px; }
+.p-reb p { margin: 0 0 8px; line-height: 1.5; }
+.p-drawer { max-height: 40%; overflow-y: auto; border-top: 1px solid #E3E6EA; background: #F6F7F9; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.p-drawer > b { font-size: 12px; color: #3A4452; }
+.p-tip { background: #FFF; border: 1px solid #E3E6EA; border-radius: 8px; padding: 8px; line-height: 1.45; color: #3A4452; }
+.p-tip span { display: block; font-weight: 700; color: #1E6B34; margin-bottom: 2px; }
+.p-drawer .p-copy { padding: 0; }
+.p-tabs { display: flex; gap: 6px; padding: 6px 10px 0; border-top: 1px solid #E3E6EA; }
+.p-tabs button { flex: 1; height: 32px; border: 1px solid #D9DDE3; border-radius: 8px; background: #FFF; color: #3A4452; font-size: 12px; font-weight: 600; }
+.p-tabs button.on { background: #0F1B2D; color: #FFF; border-color: #0F1B2D; }
+.p-foot { border-top: 0; }
+
+.p-eapp { margin: 0 0 10px !important; font-size: 12.5px; line-height: 1.45 !important; padding: 6px 10px; background: #EEF1F5; border-radius: 8px; color: #24324A; }
+.p-tabs .p-objbtn { border-color: #C2571A; color: #8A3B12; } .p-tabs .p-objbtn.on { background: #8A3B12; border-color: #8A3B12; color: #FFF; }
+.p-drawer { max-height: 52%; }
+
+/* the slide the client should see on Zoom */
+.p-slide { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 8px; border: 1px solid #D9DDE3; border-radius: 10px; background: #F6F7F9; }
+.p-slide button { flex: none; width: 168px; padding: 0; border: 0; background: none; display: grid; gap: 5px; line-height: 0; cursor: zoom-in; }
+.p-slide img { width: 100%; height: auto; aspect-ratio: 1334 / 543; border-radius: 5px; border: 1px solid #C3CAD3; background: #00507F; }
+.p-main .p-slide p { margin: 0; font-size: 13px; line-height: 1.35; color: #3A4452; }
+.p-slide b { display: block; color: #0F1B2D; } .p-slide span { display: block; margin-top: 2px; font-size: 12px; }
+.p-slide.big { flex-direction: column; align-items: stretch; } .p-slide.big button { width: 100%; cursor: zoom-out; }

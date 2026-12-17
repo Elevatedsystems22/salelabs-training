@@ -6874,5 +6874,21 @@ render();
 initCaps();
 Promise.resolve(handleInvite()).then(() => deviceCheck()).then(() => { if (DEVGATE) { render(); return; } return pullState(true); }).then(() => { if (store.name && !/[?&]paid=/.test(location.search)) return loadCredits(); }).then(() => { if (accessLocked() || (view.name === "home" && CREDITS && CREDITS.access)) render(); }).catch(() => {});
 </script>
+<script src="js/test-mode.js"></script>
+<script src="js/call-assist.js"></script>
+<script src="js/sections.js"></script>
+<script src="js/desktop-data.js"></script>
+<script src="js/desktop-map.js"></script>
+<script src="js/desktop.js"></script>
+<script src="js/missions.js"></script>
+<script src="js/course.js"></script>
+<script src="js/human-voice.js"></script>
+<script src="js/pointer.js"></script>
+<script src="js/mic-check.js"></script>
+<script src="js/mic-guide.js"></script>
+<script src="js/ask.js"></script>
+<script src="js/build-chart.js"></script>
+<script src="js/application.js"></script>
+<script src="js/carry-over.js"></script>
 </body>
 </html>
