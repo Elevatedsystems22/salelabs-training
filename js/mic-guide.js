@@ -73,7 +73,7 @@
     if (b) { b.disabled = false; b.textContent = "Try again"; } if (!box) return;
     if (S.err) { if (kind(S.err) !== cur) show(kind(S.err)); else { let n = box.querySelector(".no"); if (!n) { n = document.createElement("p"); n.className = "no"; n.style.cssText = "flex-basis:100%;margin:0;color:#9b1c1c;font-weight:600"; box.querySelector(".f").appendChild(n); } n.textContent = "Still not working. Go through the steps above once more."; } } else if (!rp || cur !== "silent") done(); else fillMics();
   }
-  function done() { if (!box || good) return; good = 1; if (up) { up.remove(); up = null; } box.querySelector("ol").innerHTML = `<li style="display:block"><div class="ok">Your microphone is on. ${rp && !rp.ended ? "Go ahead and talk." : "Start the call or drill again."}</div></li>`; const b = box; setTimeout(() => { if (box === b) close(); }, 2200); }
+  function done() { if (!box || good) return; good = 1; if (up) { up.remove(); up = null; } box.querySelector("ol").innerHTML = `<li style="display:block"><div class="ok">Your microphone is on. ${(rp && !rp.ended) || (window.__ASK && window.__ASK.active()) ? "Go ahead and talk." : "Start the call or drill again."}</div></li>`; const b = box; setTimeout(() => { if (box === b) close(); }, 2200); }
 
   setInterval(() => {
     const live = rp && !rp.ended; if (live && rp !== call) { call = rp; seen = new Set(); } if (!live && call) { call = null; if (box && cur !== "all") close(); }
@@ -81,8 +81,10 @@
     if (live && /^(ask|blocked|system|busy|none|silent|net)$/.test(k) && !seen.has(k) && s !== "type") { if (k !== "ask" || Date.now() - S.asking > 1200) { seen.add(k); show(k); } }
     if (box && live) { // the call waits while they fix it
       if (rp.phase === "countdown") rp.countdown = Math.max(rp.countdown, 3); else rp.lastActivity = Date.now();
-      if (cur === "ask" && !S.asking) S.err ? show(kind(S.err)) : close(); else if (cur !== "all" && cur !== "ask" && s === "ok" && (cur !== "silent" || S.loudAt)) done();
+      if (cur !== "all" && cur !== "ask" && s === "ok" && (cur !== "silent" || S.loudAt)) done();
     }
+    if (box && cur === "ask" && !S.asking) S.err ? show(kind(S.err)) : close();
+    if (box && !live && cur === "silent" && S.loudAt) done();
     if (box) { const l = box.querySelector(".lv i"); if (l) l.style.width = Math.round(S.level * 100) + "%"; }
     // The same help from the mic notices on other pages.
     const w = document.getElementById("micWarn"); if (w && !w.querySelector("[data-mic=show]")) { const r = w.dataset.reason, b = document.createElement("button"); b.type = "button"; b.className = "btn small"; b.dataset.mic = "show"; b.dataset.k = r === "not_granted" ? kind(S.err || "blocked") : r === "no_mic" ? kind(S.err || "none") : "net"; b.textContent = "Show me where to click"; w.insertBefore(b, w.children[1] || null); }

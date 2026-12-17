@@ -139,13 +139,7 @@
       { p: "If a client pushes back while you're presenting, press Objections. Open it and look.", ca: d => d.act === "p:drawer:obj", h: "ca:[data-p='drawer:obj']" }, { p: "Client details has their information from Epic. Open it. Tap anything in there to copy it.", ca: d => d.act === "p:drawer:client", h: "ca:[data-p='drawer:client']" }, next("Read it, then Next.", "sports", [[R, "Oh wow, I didn't know that was y'all."]]), next("Ask if they follow sports, then Next.", "adp", [[R, "Drew's a big Cowboys fan."]]),
       next("Explain the no-cost policy and get a yes. Then press Continue.", "refs", [[R, "Yes, we'd like that."]])] },
     q_e2: { from: "refs", to: "s1", goals: () => [
-      fill("Ask who they'd want to have this too. Click each box and we'll type what she says.", { r_first: "Derrick", r_last: "Miller", r_spouse: "Nikki" }, [[R, "Drew's brother, Derrick Miller. His wife is Nikki."]]),
-      fill("His number goes in Cell. His wife's number goes in Home. It's still one referral.", { r_cell: REF1.r_cell, r_home: REF1.r_home, r_city: "Theodore", r_state: "AL" }, [[R, "He's 251-555-0131, and Nikki's 251-555-0132. They're in Theodore."]]),
-      fill("Notes always go in this order: married or single, kids' names, where they work, what time they get off.", { r_notes: REF1.r_notes, r_rel: REF1.r_rel }, [[R, "Two kids, Tyler and Brooke. He works at Austal and gets off at 4:30."]]),
-      nextLead("Press Next Lead. He's saved, and he's a new lead in Epic.", 1),
-      fill("Ask “Who's next?” and do it again.", { r_first: "Shay", r_last: "Turner", r_cell: REF2.r_cell, r_city: "Mobile", r_state: "AL" }, [[R, "My friend Shay Turner. 251-555-0177. She's here in Mobile."]]),
-      fill("Same order for the notes.", { r_notes: REF2.r_notes, r_rel: "Friend" }, [[R, "She's single, has a daughter, Zoe. She's at the dental office till five."]]),
-      nextLead("Press Next Lead.", 2), next("Two is enough to learn it. On a real one, keep asking until you have ten. Press Continue Presentation.", "gift"),
+      ...window.__ASK.steps(), next("Two is enough to learn it. On a real one, keep asking until you have ten. Press Continue Presentation.", "gift"),
       { p: "Offer them a free gift. Click Child Safe Kit.", h: "[data-d='gift:Child Safe Kit']", ok: () => U().e.gift === "Child Safe Kit", c: [[R, "The child one would be great."]] }, popUp("Press Continue.", 3), ...phase(3, "thanks"),
       next("Thank them and tell them what's next. Press Continue.", "types"), next("Explain the two kinds of insurance, then Next.", "hill"), next("Explain the hill, then Continue.", "s1")] },
     q_e3: { from: "s1", to: "feI", goals: () => [
@@ -173,7 +167,7 @@
   };
   const CUES = {
     entry: { p: "Finish this page. Sam, your supervisor, is on with you and training you." }, company: { p: "Present it." }, mtb: { p: "Present it." }, sports: { p: "Present it." }, adp: { p: "Present it and get a yes." },
-    refs: { p: "Collect every person she gives you, then move on." }, gift: { p: "Offer a gift." }, thanks: { p: "Present it." }, types: { p: "Present it." }, hill: { p: "Present it." },
+    refs: { p: "Ask for each person and their details, then move on." }, gift: { p: "Offer a gift." }, thanks: { p: "Present it." }, types: { p: "Present it." }, hill: { p: "Present it." },
     s1: { p: "Fill in Step 1 from what they tell you." }, s2: { p: "Fill in Step 2 from what they tell you." }, s3: { p: "Fill in Step 3 from what they tell you." }, s4: { p: "Fill in Step 4 from what they tell you." }, s5: { p: "Finish Step 5." },
     pay: { p: "Set up the payment and assign it to every application." }, bank: { p: "Rachel's paying from her own account, on the 3rd.", help: "Payor is Rachel Miller, the relationship is Self, and the draft date is 3. Then press Save." },
     home: { p: "Start Rachel's presentation." }, leads: { p: "Start Rachel's presentation." }
@@ -211,7 +205,7 @@
       },
       done(r) {
         const n = nextOf(id), np = nextPart(id);
-        if (r.part === "g") return doneBox("Now do it on your own", `<p>${g ? "No outlines this time, and the client pushes back. Use Rebuttals when they do. This one is scored." : "Same screens, no outlines. They'll tell you their answers, and you fill it in."}</p>`, btn("part-" + (np || parts(id)[1]), np && np !== "solo" ? name(np) : "Start on your own") + btn("part-g", "Walk through it again", 1) + btn("lesson", "Back to the lesson", 1));
+        if (r.part === "g") return doneBox("Now do it on your own", `<p>${g ? "No outlines this time, and the client pushes back. Use Rebuttals when they do. This one is scored." : id === "q_e2" ? "No outlines and no hints. Rachel only tells you what you ask for." : "Same screens, no outlines. They'll tell you their answers, and you fill it in."}</p>`, btn("part-" + (np || parts(id)[1]), np && np !== "solo" ? name(np) : "Start on your own") + btn("part-g", "Walk through it again", 1) + btn("lesson", "Back to the lesson", 1));
         if (was) return was.done(r);
         return doneBox(`${r.pass ? "Passed" : "Not yet"}: ${r.score}`, `<p>${r.pass ? "You did that one on your own." : "You need 80 or better. Run it again with fewer mistakes."}</p>${r.x.log.length ? `<ul>${r.x.log.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}`, (r.pass && n ? btn("next", "Next: " + esc(n.title)) : btn("part-solo", "Run it again")) + (r.pass ? "" : G_APP[id] ? btn("part-g", "Walk through it again", 1) : "") + btn("lesson", "Back to the lesson", 1));
       },
@@ -232,7 +226,7 @@
     q_appt: ["Live Calls: Set the Appointment", "When they can't do it right now, you book it. Every time.", ["Giving two times to pick from", "Getting the spouse there and an email", "Booking it in Epic through Chatter Feed"]],
     q_now: ["Live Calls: Start the Presentation Now", "When they're home, you start now. Keep them on the phone while you get into eApp.", ["Sending the lead to eApp from Epic", "Starting the presentation with the lead", "Reading the Company Introduction"]],
     q_e1: ["eApp: Open It and Start Presenting", "Rachel Miller has an appointment. Get her from Epic into eApp and present the first slides.", ["Finding your appointments", "The Customer and State Entry page", "Field training with your supervisor", "The first four slides"]],
-    q_e2: ["eApp: Referrals", "Get the names, write the notes the right way, and give a gift.", ["Adding a referral", "The order your notes go in", "Where the spouse's number goes"]],
+    q_e2: ["eApp: Referrals", "Ask for names and details out loud, type what you hear, and give a gift.", ["Asking for each detail out loud, one at a time", "Typing what you hear", "The order your notes go in", "Where the spouse's number goes"]],
     q_e3: ["eApp: The Needs Survey", "Five steps about the family, their work, their home and their health.", ["Checking the height and weight chart", "Using the pay calculator", "Marking health questions correctly"]],
     q_e4: ["eApp: The Offer and the Payment", "Present what they need, close it, and set up the bank draft.", ["Presenting the recommendations", "Final Offer: keep it simple", "Setting up the payment"]],
     q_eapp: ["The Whole eApp on Your Own", "Take the Millers from Epic to a finished application.", ["Everything you've learned in eApp, in one run", "No walk-through on this one"]]
@@ -259,7 +253,7 @@
   const openAll = () => isManager() || (typeof practiceUnlocked === "function" && /^\(\)\s*=>\s*true$/.test(String(practiceUnlocked)));
   function page(id) {
     const m = MODULES[idx(id)], P = parts(id), ok = okOf(id), cur = nextPart(id), n = nextOf(id), done = passed(id), room = K.room(), gOK = !P.includes("g") || ok.g || done || openAll();
-    const info = p => p === "g" ? ["Walk through it", G_CALL[id] ? "An easy AI client answers the phone. We outline each click, and you read the script out loud. Nothing is scored." : "We outline each click and fill in the answers. Nothing is scored."] : p === "solo" ? ["On your own", "No outlines. Pass with 80 or better."] : [P.filter(x => x !== "g").length > 1 ? `On your own: call ${WHO[p]}` : "On your own", `The AI client pushes back this time, so use your rebuttals. Pass with ${passOf(LIVE[id])} or better.`];
+    const info = p => p === "g" ? ["Walk through it", G_CALL[id] ? "An easy AI client answers the phone. We outline each click, and you read the script out loud. Nothing is scored." : id === "q_e2" ? "Rachel answers when you ask. You say the questions out loud and type what she tells you. Nothing is scored." : "We outline each click and fill in the answers. Nothing is scored."] : p === "solo" ? ["On your own", "No outlines. Pass with 80 or better."] : [P.filter(x => x !== "g").length > 1 ? `On your own: call ${WHO[p]}` : "On your own", `The AI client pushes back this time, so use your rebuttals. Pass with ${passOf(LIVE[id])} or better.`];
     const step = (p, i) => { const on = p === (cur || ""), lock = p !== "g" && !gOK; return `<div class="cs-step ${ok[p] || (done && p !== "g") ? "ok" : on && !lock ? "now" : ""}"><i aria-hidden="true">${ok[p] || (done && p !== "g") ? "✓" : i + 1}</i><div><h2>${info(p)[0]}</h2><p class="small">${lock ? "Opens after you walk through it." : info(p)[1]}</p></div><button type="button" class="btn ${on && !lock ? "" : "secondary"}" data-cpart="${p}" data-cid="${id}" ${room && !lock ? "" : "disabled"}>${ok[p] ? "Do it again" : "Start"}</button></div>`; };
     return `<div class="page"><div class="eyebrow">${esc(m.section)}</div><h1>${esc(m.title)}</h1><p class="lead">${esc(m.summary)}</p>${small()}<div class="cs-steps">${P.map(step).join("")}</div><div class="card"><h3 style="margin:0">What you'll practice</h3><ul style="margin:0;padding-left:20px">${T[id][2].map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>${n ? `<div class="cs-foot"><button type="button" class="btn ${done ? "" : "secondary"}" data-cnext="${n.id}" ${done || openAll() ? "" : "disabled"}>Next: ${esc(n.title)}</button></div>` : ""}</div>`;
   }

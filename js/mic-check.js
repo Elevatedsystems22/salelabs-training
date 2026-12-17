@@ -82,9 +82,10 @@
   }
   let hold = 0;
   setInterval(() => {
-    keep(); if (!rp) { hold = 0; return; }
+    keep();
+    if (S.an && S.track && S.track.readyState === "live") { S.an.getFloatTimeDomainData(S.buf); let m = 0; for (const v of S.buf) m += v * v; m = Math.sqrt(m / S.buf.length); S.level = Math.max(m > .004 ? Math.min(1, m * 12 + .2) : 0, S.level * .6); if (m > .008 && !(rp && rp.familySpeaking)) { S.loudAt = Date.now(); S.loudMs += 150; } } else S.level = 0;
+    if (!rp) { hold = 0; return; }
     if (S.asking && rp.phase === "countdown") rp.countdown = Math.max(rp.countdown, 3); // they don't pick up until the agent has answered the pop-up
-    if (S.an && S.track && S.track.readyState === "live") { S.an.getFloatTimeDomainData(S.buf); let m = 0; for (const v of S.buf) m += v * v; m = Math.sqrt(m / S.buf.length); S.level = Math.max(m > .004 ? Math.min(1, m * 12 + .2) : 0, S.level * .6); if (m > .008 && !rp.familySpeaking) { S.loudAt = Date.now(); S.loudMs += 150; } } else S.level = 0;
     if (MIC.lastResultAt > (S.seen || 0)) { S.seen = MIC.lastResultAt; S.loudMs = 0; S.fixed = false; }
     if (state() === "words" && !S.fixed) { S.fixed = true; again(); return; }
     draw();
