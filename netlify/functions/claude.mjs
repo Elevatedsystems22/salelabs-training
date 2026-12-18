@@ -12,38 +12,38 @@ const MAX_PROMPT = 400000;
 // Speed check: /api/claude?check=1 times how fast each model starts a client's reply on a phone call.
 async function speedCheck() {
   const sys = "You are Danielle Brooks, 34, on a phone call with a life insurance agent. Answer like a real person on the phone: one or two short sentences. Format every line as Danielle: <words>. Then a line #STATE mood=<0-100> decision=none note=\n" + "Background: You live in Mobile, Alabama with your daughter Aubree, who is six. You work as a dental assistant. Your coworker Keisha signed you up for a no-cost accidental death benefit. You're friendly but busy, and you don't like long sales pitches. You care about your daughter's future and about not wasting money. ".repeat(40);
-  const one = async (model, n) => {
+  const one = async (model, n, off) => {
     const t0 = Date.now(); let first = 0, line = 0, txt = "";
     const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: 120, stream: true, system: [{ type: "text", text: sys, cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: "TRANSCRIPT SO FAR:\nAgent: Hi, is this Danielle? This is Jordan with Globe Life. I'm calling about the free benefit Keisha left you. Did I catch you at an okay time?" + (n ? " " : "") + "\n\nWrite Danielle's reply." }] }) });
-    if (!r.ok) return { model, error: r.status };
+      body: JSON.stringify({ model, max_tokens: 120, stream: true, ...(off ? { thinking: { type: "disabled" } } : {}), system: [{ type: "text", text: sys, cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: "TRANSCRIPT SO FAR:\nAgent: Hi, is this Danielle? This is Jordan with Globe Life. I'm calling about the free benefit Keisha left you. Did I catch you at an okay time?" + (n ? " " : "") + "\n\nWrite Danielle's reply." }] }) });
+    if (!r.ok) return { model, error: r.status, detail: (await r.text()).slice(0, 200) };
     const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
     for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let i;
       while ((i = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!l.startsWith("data:")) continue;
         try { const ev = JSON.parse(l.slice(5)); if (ev.type === "content_block_delta" && ev.delta.text) { if (!first) first = Date.now() - t0; txt += ev.delta.text; if (!line && /\n/.test(txt.trim() + (txt.endsWith("\n") ? "\n" : ""))) line = Date.now() - t0; } } catch (e) {} } }
-    return { model, firstWordMs: first, firstLineMs: line || Date.now() - t0, allMs: Date.now() - t0, said: txt.split("\n")[0].slice(0, 120) };
+    return { model: model.replace("claude-", ""), firstWordMs: first, firstLineMs: line || Date.now() - t0, allMs: Date.now() - t0, said: txt.split("\n")[0].slice(0, 120) };
   };
   const models = [process.env.MODEL_FAMILY || "claude-sonnet-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"].filter((m, i, a) => a.indexOf(m) === i), out = [];
-  for (const m of models) for (const n of [0, 1, 2]) out.push(await one(m, n));
+  for (const m of models) for (const off of [false, true]) for (const n of [0, 1, 2]) out.push(Object.assign(await one(m, n, off), { thinkingOff: off }));
   return json({ ok: true, family: process.env.MODEL_FAMILY || "claude-sonnet-5-5", runs: out });
 }
 
 // Quality check (test copy): real lesson-call prompts through each model, to compare what the client says.
-async function qualityCheck(models) {
+async function qualityCheck(models, think) {
   const out = [];
   await Promise.all(Object.entries(CHECK_PROMPTS).flatMap(([lesson, steps]) => Object.entries(steps).flatMap(([step, b]) => models.map(async model => {
     const t0 = Date.now();
     const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: 300, system: [{ type: "text", text: b.system, cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: b.prompt }] }) });
-    const j = await r.json().catch(() => ({}));
-    out.push({ lesson, step, model: model.replace("claude-", ""), ms: Date.now() - t0, text: ((j.content || [])[0] || {}).text || JSON.stringify(j).slice(0, 200) });
+      body: JSON.stringify({ model, max_tokens: 300, ...(think ? {} : { thinking: { type: "disabled" } }), system: [{ type: "text", text: b.system, cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: b.prompt }] }) });
+    const j = await r.json().catch(() => ({})), tx = (j.content || []).find(c => c.type === "text");
+    out.push({ lesson, step, model: model.replace("claude-", ""), ms: Date.now() - t0, thought: (j.content || []).some(c => c.type === "thinking"), text: tx ? tx.text : JSON.stringify(j).slice(0, 300) });
   }))));
   out.sort((a, b) => (a.lesson + a.step + a.model).localeCompare(b.lesson + b.step + b.model));
   return json({ ok: true, out });
 }
 
 export default async (req) => {
-  if (req.method === "GET" && new URL(req.url).searchParams.get("check") === "2" && process.env.ANTHROPIC_API_KEY) return qualityCheck(["claude-sonnet-5-5", "claude-haiku-5-5"]);
+  if (req.method === "GET" && new URL(req.url).searchParams.get("check") === "2" && process.env.ANTHROPIC_API_KEY) return qualityCheck(["claude-sonnet-5-5", "claude-haiku-5-5"], new URL(req.url).searchParams.get("think") === "1");
   if (req.method === "GET" && new URL(req.url).searchParams.get("check") === "1" && process.env.ANTHROPIC_API_KEY) return speedCheck();
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!allowed(req)) return json({ error: "forbidden" }, 403);
