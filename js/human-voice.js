@@ -3,7 +3,7 @@
    1. The client's lines can carry voice cues like [sighs] or [laughs softly]. The voice acts them out;
       the screen, the transcript and the grader only ever see the words.
    2. The client talks the way people talk: short, uneven, with small pauses and reactions.
-   3. On phone calls they answer sooner after the agent stops talking.
+   3. On phone calls they answer sooner after the agent stops talking. The phone still rings about 6 seconds before they pick up.
    The voice model itself is set in netlify/functions/tts.mjs. Loaded last.
    ========================================================= */
 (() => {
@@ -58,31 +58,10 @@ Your words are spoken by an expressive voice, so write speech, not writing.
     return oTick();
   };
 
-  /* ---------- quicker pickup on the phone ---------- */
-  // Phone calls used to ring for 5 seconds, then wait another 0.7 before "Hello?". Now they pick up after 2 rings' worth (2 seconds),
-  // and the hello's voice is fetched while it rings, so it plays the moment they pick up.
-  const RING = 2;
-  const greet = () => (TELE_GREETINGS[rp.fam.id] || [[rp.fam.speakers[0], "Hello?"]]).map(([speaker, t]) => ({ speaker, text: clean(t), say: String(t).trim() }));
-  const oJoin = joinMeeting;
-  joinMeeting = function () {
-    const r = oJoin.apply(this, arguments);
-    if (rp && rp.format === "tele" && rp.phase === "countdown" && rp.countdown > RING) {
-      rp.countdown = RING; const o = document.querySelector(".cd-num"); if (o) { o.textContent = RING; if (o.nextElementSibling) o.nextElementSibling.textContent = "Ringing… they pick up in " + RING + " seconds"; }
-      try { if (rp.sound && SITE_MODE) { rp.preGreet = greet(); rp.preGreet.forEach(l => prepLine(l)); } } catch (e) {}
-    }
-    return r;
-  };
-  const oLive = goLive;
-  goLive = function () {
-    const r = oLive.apply(this, arguments), me = rp;
-    if (me && me.format === "tele") setTimeout(() => { if (rp === me && !me.ended && !me.msgs.some(m => m.who === "family")) familySays(me.preGreet || greet()); }, 120);
-    return r;
-  };
-
   /* ---------- quicker thinking on the phone ---------- */
   // Opening phone calls (dialing a lead) use the quicker AI model: about a second faster per answer. Exams and presentations keep the default.
   const oBody = siteBody;
   siteBody = function (prompt, opts) { const b = oBody(prompt, opts); if (b.tier === "family" && rp && rp.dial && rp.mode !== "exam" && rp.phase === "live") b.tier = "phone"; return b; };
 
-  window.__VOICE = { clean, TALK, RING, WAIT };
+  window.__VOICE = { clean, TALK, WAIT };
 })();
