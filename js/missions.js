@@ -218,7 +218,8 @@ ${stage === "now" ? "" : `- If they ask whether you're home now, or can do it ri
     if (!rp || !rp.mis || !rp.dial) return t; const d = caDocM(), s = sc(); if (!d || !s) return t;
     const btns = [...d.querySelectorAll(".choices .choice")].map(b => b.textContent.trim()).filter(Boolean), rebs = s.rebs.map(r => r[0]);
     return t + `\n\nTHE AGENT'S SCRIPT PANEL (they can't see these notes; never say them out loud)
-${btns.length ? `- It's waiting for your answer to its last question, with these buttons: ${btns.map(b => `"${b}"`).join(", ")}. When what you say answers that, add the line  #ANS <the button text, exactly>  right before the #STATE line.\n` : ""}- These are the objections it has answers for: ${rebs.map(b => `"${b}"`).join(", ")}. When what you say is one of them (for example, not a good time right now, or why is it free), add the line  #REB <that name, exactly>  right before the #STATE line.`;
+${btns.length ? `- It's waiting for your answer to its last question, with these buttons: ${btns.map(b => `"${b}"`).join(", ")}. When what you say answers that, add the line  #ANS <the button text, exactly>  right before the #STATE line.\n` : ""}- These are the objections it has answers for: ${rebs.map(b => `"${b}"`).join(", ")}. When what you say is one of them (for example, not a good time right now, or why is it free), add the line  #REB <that name, exactly>  right before the #STATE line.
+- When you give your email address, add the line  #EMAIL <the address written normally, like name@gmail.com>  right before the #STATE line. If they ask you to spell it, spell it out letter by letter.`;
   }
   // The client's reply carries a hidden tag when it's an objection, so the bar at the top can point the agent to Rebuttals.
   function tapSample() {
@@ -229,8 +230,9 @@ ${btns.length ? `- It's waiting for your answer to its last question, with these
     const m = M(); if (!m || !m.live || !rp || !rp.mis) return; const s = sc(); if (!s) return;
     const a = /^#ANS\s+(.+)$/m.exec(text), r = /^#REB\s+(.+)$/m.exec(text), clean = x => x.trim().replace(/^["“]|["”.]$/g, "");
     if (a) m.ans = clean(a[1]);
+    const em = /^#EMAIL\s+(\S+@\S+)/m.exec(text); if (em && !m.email) { m.email = clean(em[1]).toLowerCase(); if (!m.guided) m.flash = [`Type ${WHO[m.live]}'s email in the Details box in your Chatter Feed.`]; }
     if (r) { const n = s.rebs.map(x => x[0]).find(x => x.toLowerCase() === clean(r[1]).toLowerCase()); if (n) { m.rebNow = n; if (!m.guided) { m.flash = [`${WHO[m.live]} pushed back. Open Rebuttals: “${n}”.`]; } } }
-    if (a || r) I.paintCoach();
+    if (a || r || em) I.paintCoach();
   }
   function pushback(n) {
     const m = M(); if (!m || !m.live || !rp || !rp.mis) return; const re = (OBJ[m.live] || [])[n]; if (!re) return;

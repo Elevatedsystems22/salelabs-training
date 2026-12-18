@@ -26,7 +26,7 @@
     { p: "Start at your computer. Open Google Chrome.", ev: "boot:chrome", h: "[data-d='boot:chrome']" },
     { p: "Click Epic on your bookmarks bar.", ev: "boot:sign", h: "[data-d='boot:sign']" },
     { p: "This is the Epic login. You're on your own computer, so choose This is a private computer.", ev: "pc:private", h: "[data-d='pc:private']" },
-    { p: "Press Submit. On the real page, you'll type your own username and password first.", ev: "boot:", h: "[data-d='boot:']" },
+    { p: "Your practice username and password are already filled in. Press Submit. On the real page, you'll type your own.", ev: "boot:", h: "[data-d='boot:']" },
     { p: "Epic is open. Now open Call Assist at the top. It sits beside Epic and tells you what to say.", ok: () => !!K.CA.page, h: "[data-d=ca]" }
   ];
   const shown = k => { const u = U(), m = u.maps[u.cur], h = m && m.hide || {}; return m && !h[k] && Object.values(h).some(Boolean); };
@@ -49,6 +49,8 @@
       const x = st(), m = M() || {}, q = m.rebNow || (m.now != null ? X.rebsFor(m.live)[m.now] : ""), quote = said();
       // The client pushed back or asked something Call Assist has an answer for: the bar takes them to that rebuttal, and back.
       if (q) return x.tab !== "tab:reb" ? [`${w} said “${quote}” Call Assist has an answer for that. Open Rebuttals.`, "ca:[data-action='tab:reb']"] : [`Tap “${q}” and read the answer out loud to ${w}. Then go back to Script.`, "ca:=" + q];
+      // The client just gave an email: type it in the Details box of the Chatter Feed that's already open.
+      if (m.email && !/@/.test((U().chat || {}).det || "")) return [`${w} gave you an email. Type it in the Details box in your Chatter Feed, the way ${w} spelled it.`, U().chat && U().chat.form ? "#dkf_chdet" : ""];
       const tip = m.tipNow && X.TIPS[m.live];
       if (tip) return x.tab !== "tab:tips" ? [`${w} asked a question. Tips has the answer. Open Tips.`, "ca:[data-action='tab:tips']"] : [`Read ${w} the ${tip} part out loud. Then go back to Script.`, "ca:[data-action='tab:script']"];
       if (x.tab === "tab:reb") return [m.used ? "That's how you handle a question. Go back to Script and pick up where you left off." : "Go back to Script.", "ca:[data-action='tab:script']"];
