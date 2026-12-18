@@ -48,7 +48,7 @@ Your words are spoken by an expressive voice, so write speech, not writing.
 
   /* ---------- quicker answers on the phone ---------- */
   // After a statement the client used to wait 2.5 seconds. If the agent keeps talking, the reply is dropped before it plays.
-  const WAIT = { short: 1500, normal: 2000, long: 2600 };
+  const WAIT = { short: 1100, normal: 1700, long: 2400 };
   const oTick = engineTick;
   engineTick = function () {
     if (rp && rp.dial && rp.phase === "live" && !rp.ended && !rp.familySpeaking) {
@@ -58,5 +58,31 @@ Your words are spoken by an expressive voice, so write speech, not writing.
     return oTick();
   };
 
-  window.__VOICE = { clean, TALK };
+  /* ---------- quicker pickup on the phone ---------- */
+  // Phone calls used to ring for 5 seconds, then wait another 0.7 before "Hello?". Now they pick up after 2 rings' worth (2 seconds),
+  // and the hello's voice is fetched while it rings, so it plays the moment they pick up.
+  const RING = 2;
+  const greet = () => (TELE_GREETINGS[rp.fam.id] || [[rp.fam.speakers[0], "Hello?"]]).map(([speaker, t]) => ({ speaker, text: clean(t), say: String(t).trim() }));
+  const oJoin = joinMeeting;
+  joinMeeting = function () {
+    const r = oJoin.apply(this, arguments);
+    if (rp && rp.format === "tele" && rp.phase === "countdown" && rp.countdown > RING) {
+      rp.countdown = RING; const o = document.querySelector(".cd-num"); if (o) { o.textContent = RING; if (o.nextElementSibling) o.nextElementSibling.textContent = "Ringing… they pick up in " + RING + " seconds"; }
+      try { if (rp.sound && SITE_MODE) { rp.preGreet = greet(); rp.preGreet.forEach(l => prepLine(l)); } } catch (e) {}
+    }
+    return r;
+  };
+  const oLive = goLive;
+  goLive = function () {
+    const r = oLive.apply(this, arguments), me = rp;
+    if (me && me.format === "tele") setTimeout(() => { if (rp === me && !me.ended && !me.msgs.some(m => m.who === "family")) familySays(me.preGreet || greet()); }, 120);
+    return r;
+  };
+
+  /* ---------- quicker thinking on the phone ---------- */
+  // Opening phone calls (dialing a lead) use the quicker AI model: about a second faster per answer. Exams and presentations keep the default.
+  const oBody = siteBody;
+  siteBody = function (prompt, opts) { const b = oBody(prompt, opts); if (b.tier === "family" && rp && rp.dial && rp.mode !== "exam" && rp.phase === "live") b.tier = "phone"; return b; };
+
+  window.__VOICE = { clean, TALK, RING, WAIT };
 })();

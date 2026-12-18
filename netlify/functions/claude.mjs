@@ -1,9 +1,10 @@
 /* The AI family brain and the grader. Streams plain text back to the course.
    Needs the environment variable ANTHROPIC_API_KEY.
-   Optional: MODEL_FAMILY (the AI family on practice calls and exams; default Sonnet), MODEL_FAST (drills and quick checks; default Haiku)
+   Optional: MODEL_PHONE (the client on opening phone calls; default Haiku, the quickest), MODEL_FAMILY (the AI family on practice calls and exams; default Sonnet), MODEL_FAST (drills and quick checks; default Haiku)
    and MODEL_SMART (final call grading; default Sonnet).
    The family's instructions are sent as a cached "system" block so each turn of a call only pays full price for the new part. */
 import { allowed, json } from "../lib/guard.mjs";
+import CHECK_PROMPTS from "../lib/check-prompts.json" with { type: "json" };
 import { addUsage, claudePrice, whoFrom } from "../lib/usage.mjs";
 
 const MAX_PROMPT = 400000;
@@ -27,7 +28,22 @@ async function speedCheck() {
   return json({ ok: true, family: process.env.MODEL_FAMILY || "claude-sonnet-5-5", runs: out });
 }
 
+// Quality check (test copy): real lesson-call prompts through each model, to compare what the client says.
+async function qualityCheck(models) {
+  const out = [];
+  await Promise.all(Object.entries(CHECK_PROMPTS).flatMap(([lesson, steps]) => Object.entries(steps).flatMap(([step, b]) => models.map(async model => {
+    const t0 = Date.now();
+    const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model, max_tokens: 300, system: [{ type: "text", text: b.system, cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: b.prompt }] }) });
+    const j = await r.json().catch(() => ({}));
+    out.push({ lesson, step, model: model.replace("claude-", ""), ms: Date.now() - t0, text: ((j.content || [])[0] || {}).text || JSON.stringify(j).slice(0, 200) });
+  }))));
+  out.sort((a, b) => (a.lesson + a.step + a.model).localeCompare(b.lesson + b.step + b.model));
+  return json({ ok: true, out });
+}
+
 export default async (req) => {
+  if (req.method === "GET" && new URL(req.url).searchParams.get("check") === "2" && process.env.ANTHROPIC_API_KEY) return qualityCheck(["claude-sonnet-5-5", "claude-haiku-5-5"]);
   if (req.method === "GET" && new URL(req.url).searchParams.get("check") === "1" && process.env.ANTHROPIC_API_KEY) return speedCheck();
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!allowed(req)) return json({ error: "forbidden" }, 403);
@@ -37,8 +53,9 @@ export default async (req) => {
   const prompt = String(body.prompt || "");
   if (!prompt || prompt.length > MAX_PROMPT) return json({ error: "bad_request" }, 400);
   const who = whoFrom(req);
-  const smart = body.tier === "complex", family = body.tier === "family";
-  const model = smart ? (process.env.MODEL_SMART || "claude-sonnet-5-5") : family ? (process.env.MODEL_FAMILY || "claude-sonnet-5-5") : (process.env.MODEL_FAST || "claude-haiku-5-5");
+  const smart = body.tier === "complex", family = body.tier === "family", phone = body.tier === "phone";
+  // Opening phone calls use the quicker model (MODEL_PHONE) so the client answers sooner.
+  const model = phone ? (process.env.MODEL_PHONE || "claude-haiku-5-5") : smart ? (process.env.MODEL_SMART || "claude-sonnet-5-5") : family ? (process.env.MODEL_FAMILY || "claude-sonnet-5-5") : (process.env.MODEL_FAST || "claude-haiku-5-5");
   // The conversation so far arrives in stable chunks; caching up to the last one means each turn only processes what's new.
   const hist = Array.isArray(body.history) ? body.history.filter(x => typeof x === "string" && x).slice(0, 60) : [];
   const userContent = hist.length && hist.join("").length <= MAX_PROMPT
