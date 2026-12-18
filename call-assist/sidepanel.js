@@ -9,7 +9,7 @@
     lead: { connected: false, fields: {}, tabId: null, url: "", reason: "" },
     leadType: "", leadTypeFromEpic: false, ver: "new",
     stage: "ready", path: [], tab: "script", reb: null,
-    startedAt: 0, secs: 0, dispo: null, when: "", notes: "", fillEpic: true,
+    startedAt: 0, secs: 0, dispo: null, when: "", notes: "", fillEpic: false,
     fs: 16, log: []
   };
   let timer = null;
@@ -153,7 +153,11 @@
       sponsor: f.sponsor ? displayName(f.sponsor) : "(sponsor)", rel: f.relationship ? f.relationship.toLowerCase() : "(relationship)"
     };
   }
+  // What the client already answered: if they said they're not married, drop the spouse lines.
+  const single = () => !!(S.vars && S.vars.married === false);
+  const forThem = (t) => single() ? String(t).replace(/\byou and your spouse\b/gi, "you").replace(/\byou both\b/gi, "you") : t;
   function paraHtml(str) {
+    str = forThem(str);
     const n = names();
     const fillPlain = (t) => t.replace(/\{(client|CLIENT|agent|sponsor|rel)\}/g, (m, k) => n[k]);
     return "<p style=\"font-size:" + S.fs + "px\">" + str.split(/(\[[^\]]*\])/).map((p) => {
@@ -268,6 +272,7 @@
       if (ch.end) { cur = null; finished = true; } else cur = ch.next;
     });
     if (cur) items.push({ node: cur, choices: sc.nodes[cur].choices, sel: null, resp: null, appt: false });
+    S.vars = vars;
     return { items, finished };
   }
 
@@ -318,7 +323,7 @@
       else h += "<span class=\"h\">" + esc(sc.title) + " · tap the objection you heard</span>";
       h += "<div class=\"grid2\">" + sc.rebs.map((r, j) => "<button type=\"button\" class=\"opt" + (S.reb === j ? " on" : "") + "\" data-action=\"reb:" + j + "\">" + esc(r[0]) + "</button>").join("") + "</div>";
     } else if (S.stage === "live" && S.tab === "appt") {
-      h += "<div class=\"card card-appt\"><span class=\"card-label\">APPOINTMENT SETTING SCRIPT</span>" + parasHtml(D.APPT_GENERAL) + "</div>";
+      h += "<div class=\"card card-appt\"><span class=\"card-label\">APPOINTMENT SETTING SCRIPT</span>" + parasHtml(D.APPT_GENERAL.filter((l) => !(single() && /^\[If married:\]/.test(l)))) + "</div>";
     } else if (S.stage === "live" && S.tab === "tips") {
       sc.tips.forEach((sec, i) => { h += "<details class=\"tips-sec\"" + (i === 1 ? " open" : "") + "><summary>" + esc(sec.h) + "</summary><ul>" + sec.items.map((t) => "<li>" + esc(t) + "</li>").join("") + "</ul></details>"; });
     } else if (S.stage === "dispo") {
@@ -328,7 +333,7 @@
       h += "<span class=\"h\">Or choose a disposition</span><div class=\"grid2\">" + ds.map((d, j) => "<button type=\"button\" class=\"opt" + (S.dispo === d.label ? " on" : "") + "\" data-action=\"dispo:" + j + "\">" + esc(d.label) + "</button>").join("") + "</div>";
       if (cur && cur.date) h += "<div class=\"form-col\"><label for=\"when\">Callback / appointment time</label><input id=\"when\" type=\"datetime-local\" value=\"" + esc(S.when) + "\"></div>";
       h += "<div class=\"form-col\"><label for=\"notes\">Notes</label><textarea id=\"notes\" rows=\"4\" placeholder=\"Spouse home after 5, two kids, banks local…\">" + esc(S.notes) + "</textarea></div>";
-      h += "<label class=\"check\"><input id=\"fill\" type=\"checkbox\"" + (S.fillEpic ? " checked" : "") + (S.lead.connected ? "" : " disabled") + "><span>Also fill in the disposition on the EPIC record <span class=\"muted\">(you review and press Save)" + (S.lead.connected ? "" : ". Not connected to EPIC.") + "</span></span></label>";
+      // (No "fill in EPIC" option: the real EPIC doesn't allow it. Log the call in EPIC yourself.)
     } else if (S.stage === "done") {
       const last = S.log[S.log.length - 1] || {};
       h += "<div class=\"done\"><div class=\"tick\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2F6B34\" stroke-width=\"2.5\" aria-hidden=\"true\"><polyline points=\"20 6 9 17 4 12\"/></svg></div><b style=\"font-size:17px\">Call logged</b><span>" + esc((D.LEAD_LABELS[last.leadType] || "") + " · " + (last.dispo || "") + " · " + fmt(last.secs || 0)) + "</span><span class=\"muted\" id=\"fill-result\">" + esc(S.fillMsg || "") + "</span></div>" + "<div class=\"pres-pick\"><span class=\"h\">Start the presentation</span>" + "<div class=\"row\"><button type=\"button\" class=\"btn btn-ghost\" data-action=\"present:phone\">Phone presentation</button><button type=\"button\" class=\"btn btn-primary\" data-action=\"present:zoom\">Zoom presentation</button></div><span class=\"muted\" style=\"font-size:12px\">Opens the script in a window that floats on top of eApp.</span></div>";
@@ -345,11 +350,13 @@
 
   function renderFoot() {
     let h = "";
-    if (S.stage === "live") h += "<button type=\"button\" class=\"btn btn-danger\" data-action=\"end\">End call → Disposition</button>";
+    if (S.stage === "live") h += DESK() ? "<button type=\"button\" class=\"btn btn-danger\" data-action=\"end\">End call</button><p class=\"foot-note\">Log every call in Epic: ••• on the lead, Chatter Feed, Log a Call.</p>" : "<button type=\"button\" class=\"btn btn-danger\" data-action=\"end\">End call → Disposition</button>";
     if (S.stage === "dispo") h += "<button type=\"button\" class=\"btn btn-primary\" data-action=\"save\"" + (S.dispo ? "" : " disabled") + ">Save &amp; log call</button><button type=\"button\" class=\"foot-link\" data-action=\"back\">← Back to script</button>";
     if (S.stage === "done") h += "<button type=\"button\" class=\"btn btn-primary\" data-action=\"reset\">Next lead</button>";
     // The disposition and done screens already have their own presentation buttons.
     if (S.stage === "ready" || S.stage === "live") h += "<button type=\"button\" class=\"btn btn-ghost\" data-action=\"present:zoom\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" aria-hidden=\"true\"><rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M8 21h8M12 17v4\"/></svg>Presentation</button>";
+    // Before a presentation starts: a reminder at the bottom to log the call and send the lead to eApp.
+    if (S.presAsk) h = "<div class=\"pres-ask\" role=\"alertdialog\" aria-label=\"Before you start the presentation\"><b>Before you start the presentation</b><ol><li><b>Log the call in EPIC.</b> ••• on the lead, Chatter Feed, Log a Call.</li><li><b>Send the lead to eApp.</b> ••• on the lead, Send Lead to eApp.</li></ol><div class=\"row\"><button type=\"button\" class=\"btn btn-primary\" data-action=\"present-go\">Both done. Start the presentation</button><button type=\"button\" class=\"btn btn-ghost\" data-action=\"present-cancel\">Not yet</button></div></div>";
     $("foot").innerHTML = h;
   }
 
@@ -361,11 +368,14 @@
   }
 
   // ---------- actions ----------
-  function resetCall() { S.path = []; S.reb = null; S.dispo = null; S.when = ""; S.notes = ""; S.secs = 0; S.tab = "script"; S.fillMsg = ""; }
+  // SaleLabs practice desk: calls are logged and booked in Epic, so ending the call just goes back to the lead. The phone hanging up does the same.
+  const DESK = () => document.documentElement.classList.contains("desk");
+  window.addEventListener("message", e => { if (e.origin === location.origin && e.data && e.data.caHung && DESK() && S.stage === "live") { resetCall(); S.stage = "ready"; render(); refreshLead(); } });
+  function resetCall() { S.presAsk = null; S.vars = null; S.path = []; S.reb = null; S.dispo = null; S.when = ""; S.notes = ""; S.secs = 0; S.tab = "script"; S.fillMsg = ""; }
 
   function startCall() {
     resetCall();
-    S.stage = "live"; S.startedAt = Date.now(); S.fillEpic = S.settings.fillEpic !== false;
+    S.stage = "live"; S.startedAt = Date.now(); S.fillEpic = false;
     clearInterval(timer);
     timer = setInterval(() => { if (S.stage === "live" || S.stage === "dispo") { S.secs = Math.round((Date.now() - S.startedAt) / 1000); renderPill(); } }, 1000);
     render();
@@ -489,7 +499,7 @@
     else if (a === "copy-diag") { navigator.clipboard.writeText(S.diag || "").then(() => toast("Report copied. Paste it into the chat.")).catch(() => toast("Couldn't copy. Select the text and copy it.")); }
     else if (a === "close-diag") { S.diag = ""; render(); }
     else if (a === "start") startCall();
-    else if (a === "end") { S.stage = "dispo"; render(); }
+    else if (a === "end") { if (DESK()) { resetCall(); S.stage = "ready"; render(); refreshLead(); } else { S.stage = "dispo"; render(); } }
     else if (a === "back") { S.stage = "live"; render(); }
     else if (a === "save") saveCall();
     else if (a === "reset") { resetCall(); S.stage = "ready"; render(); refreshLead(); }
@@ -509,7 +519,9 @@
     else if (a.startsWith("dispo:")) { S.dispo = dispositions()[Number(a.slice(6))].label; render(); }
     else if (a === "smaller" || a === "bigger") { S.fs = Math.max(13, Math.min(22, S.fs + (a === "bigger" ? 1 : -1))); chrome.storage.local.set({ fs: S.fs }); render(); }
     else if (a.startsWith("appt:")) { const [, ts, ty] = a.split(":"); const r = S.log.find((x) => String(x.ts) === ts); if (r) startPresentation(ty, r); }
-    else if (a.startsWith("present:")) startPresentation(a.slice(8));
+    else if (a.startsWith("present:")) { S.presAsk = a.slice(8); render(); }
+    else if (a === "present-go") { const t = S.presAsk || "zoom"; S.presAsk = null; render(); startPresentation(t); }
+    else if (a === "present-cancel") { S.presAsk = null; render(); }
     else if (a.startsWith("pdispo:")) presentFromDispo(a.slice(7));
     else if (a === "export") exportCsv();
   });

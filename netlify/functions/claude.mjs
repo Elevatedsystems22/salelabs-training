@@ -1,9 +1,11 @@
 /* The AI family brain and the grader. Streams plain text back to the course.
    Needs the environment variable ANTHROPIC_API_KEY.
-   Optional: MODEL_FAMILY (the AI family on practice calls and exams; default Sonnet), MODEL_FAST (drills and quick checks; default Haiku)
+   Optional: MODEL_PHONE (the client on opening phone calls; default Haiku, the quickest), MODEL_FAMILY (the AI family on practice calls and exams; default Sonnet), MODEL_FAST (drills and quick checks; default Haiku)
    and MODEL_SMART (final call grading; default Sonnet).
    The family's instructions are sent as a cached "system" block so each turn of a call only pays full price for the new part. */
 import { allowed, json } from "../lib/guard.mjs";
+// Answer right away, with no silent thinking first: Haiku turns it off with "disabled", Sonnet with "between_tools".
+const noThink = model => ({ thinking: { type: /haiku/.test(model) ? "disabled" : "between_tools" } });
 import { addUsage, claudePrice, whoFrom } from "../lib/usage.mjs";
 
 const MAX_PROMPT = 400000;
@@ -17,8 +19,9 @@ export default async (req) => {
   const prompt = String(body.prompt || "");
   if (!prompt || prompt.length > MAX_PROMPT) return json({ error: "bad_request" }, 400);
   const who = whoFrom(req);
-  const smart = body.tier === "complex", family = body.tier === "family";
-  const model = smart ? (process.env.MODEL_SMART || "claude-sonnet-5-5") : family ? (process.env.MODEL_FAMILY || "claude-sonnet-5-5") : (process.env.MODEL_FAST || "claude-haiku-5-5");
+  const smart = body.tier === "complex", family = body.tier === "family", phone = body.tier === "phone";
+  // Opening phone calls use the quicker model (MODEL_PHONE) so the client answers sooner.
+  const model = phone ? (process.env.MODEL_PHONE || "claude-haiku-5-5") : smart ? (process.env.MODEL_SMART || "claude-sonnet-5-5") : family ? (process.env.MODEL_FAMILY || "claude-sonnet-5-5") : (process.env.MODEL_FAST || "claude-haiku-5-5");
   // The conversation so far arrives in stable chunks; caching up to the last one means each turn only processes what's new.
   const hist = Array.isArray(body.history) ? body.history.filter(x => typeof x === "string" && x).slice(0, 60) : [];
   const userContent = hist.length && hist.join("").length <= MAX_PROMPT
@@ -29,7 +32,7 @@ export default async (req) => {
   const upstream = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: smart ? 4000 : 1200, stream: true, ...(system ? { system } : {}), messages: [{ role: "user", content: userContent }] }),
+    body: JSON.stringify({ model, max_tokens: smart ? 4000 : 1200, stream: true, ...(phone ? noThink(model) : {}), ...(system ? { system } : {}), messages: [{ role: "user", content: userContent }] }),
     signal: req.signal
   });
   if (!upstream.ok || !upstream.body) {

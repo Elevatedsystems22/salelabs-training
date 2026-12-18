@@ -42,51 +42,61 @@
   // A live AI client is on the phone. The bar follows the conversation: what to read, what to tap, when to open Rebuttals.
   const caDoc = () => { try { return document.getElementById("caFrame").contentDocument; } catch (e) { return null; } };
   function talkTo(w, goal) {
-    const st = () => { const d = caDoc(), on = d && d.querySelector("#tabs .on"); return { tab: on ? on.dataset.action : "", pick: !!(d && d.querySelector(".choices")), first: !(d && d.querySelector(".trail")) }; };
+    const st = () => { const d = caDoc(), on = d && d.querySelector("#tabs .on"); return { tab: on ? on.dataset.action : "", pick: !!(d && d.querySelector(".choices")), first: !(d && d.querySelector(".trail")), btns: d ? [...d.querySelectorAll(".choices .choice")].map(b => b.textContent.trim()) : [] }; };
+    // What the client just said, short, so the bar can quote it.
+    const said = () => { if (!rp) return ""; const out = []; for (const x of rp.msgs.slice().reverse()) { if (x.who === "family") out.unshift(x.text.replace(" [interrupted by agent]", "")); else if (x.who === "agent" && out.length) break; } if (!out.length) return ""; const t = out.join(" "); return t.length > 70 ? t.slice(0, 67).replace(/\s+\S*$/, "") + "…" : t; };
     const see = () => {
-      const x = st();
-      if (x.tab === "tab:reb") return ["Those are your rebuttals. We'll look at them after the call. Go back to Script.", "ca:[data-action='tab:script']"];
+      const x = st(), m = M() || {}, q = m.rebNow || (m.now != null ? X.rebsFor(m.live)[m.now] : ""), quote = said();
+      // The client pushed back or asked something Call Assist has an answer for: the bar takes them to that rebuttal, and back.
+      if (q) return x.tab !== "tab:reb" ? [`${w} said “${quote}” Call Assist has an answer for that. Open Rebuttals.`, "ca:[data-action='tab:reb']"] : [`Tap “${q}” and read the answer out loud to ${w}. Then go back to Script.`, "ca:=" + q];
+      const tip = m.tipNow && X.TIPS[m.live];
+      if (tip) return x.tab !== "tab:tips" ? [`${w} asked a question. Tips has the answer. Open Tips.`, "ca:[data-action='tab:tips']"] : [`Read ${w} the ${tip} part out loud. Then go back to Script.`, "ca:[data-action='tab:script']"];
+      if (x.tab === "tab:reb") return [m.used ? "That's how you handle a question. Go back to Script and pick up where you left off." : "Go back to Script.", "ca:[data-action='tab:script']"];
       if (x.tab === "tab:appt") return [`Ask these out loud. Give ${w} two times to pick from, and get an email.`, ""];
       if (x.tab !== "tab:script") return ["Go back to Script.", "ca:[data-action='tab:script']"];
+      // Call Assist follows the client: tap the button that matches what they just said.
+      if (x.pick && m.ans && x.btns.includes(m.ans)) return [`${w} said “${quote}” Tap ${m.ans}. Call Assist gives you your next line.`, "ca:=" + m.ans];
       if (x.pick) return [x.first ? `${w} answered. Read the script out loud, then tap what ${w} says.` : `Read the next part out loud, then tap what ${w} says.`, "ca:.choices"];
       return goal === "now" ? [`That's the end of the script. Ask ${w} to go through it right now.`, ""] : ["That's the end of the script. Open Appt and book a time.", "ca:[data-action='tab:appt']"];
     };
-    return [{ talk: 1, p: () => see()[0], h: () => see()[1], ok: () => !!rp && rp.decision === goal }];
+    return [{ talk: 1, p: () => see()[0], h: () => see()[1], ok: () => !!rp && (rp.decision === goal || (goal === "booked" && rp.decision === "now")) }];
   }
   const ABOUT = { brooks: "Someone they know already gave them a free policy.", johnson: "They started an application online and never finished it.", whitaker: "They had a Globe Life policy and let it go.", delgado: "They already have a policy with us, and it's time for a review." };
   const dialUp = (id, w) => [
     { p: `${L(id).name} is one of your newest leads. Click that line. Stay on this list, you don't need to open the lead.`, ok: () => U().sel === id, h: rowH(id) },
-    { p: `Call Assist pulled in ${w}'s information for you. This is ${/^[AEIOU]/.test(LT[id]) ? "an" : "a"} ${LT[id]} lead. ${ABOUT[id]} Press Start call & load script. That starts the call.`, ca: d => d.act === "start", h: "ca:[data-action=start]" },
+    { p: `Call Assist pulled in ${w}'s information for you. This is ${/^[AEIOU]/.test(LT[id]) ? "an" : "a"} ${LT[id]} lead. ${ABOUT[id]} Before you dial, open the Chatter Feed: press the three dots on ${w}'s line.`, ok: () => !!U().chat && U().chat.id === id, ev: "dots:" + id, h: rowH(id, ` [data-d='dots:${id}']`) },
+    { p: "Choose Chatter Feed.", ok: () => !!U().chat && U().chat.id === id, ev: "chat:" + id, h: `[data-d='chat:${id}']` },
+    { p: "Click Log a Call so the form is open and ready. Leave it open while you call: no answer, you log it right here. They book, you book it right here. They start now, you log it here before the presentation.", ok: () => !!U().chat && U().chat.id === id && !!U().chat.form, ev: "chform:" + id, h: "[data-d=chform]" },
+    { p: "Now press Start call & load script in Call Assist. That starts the call.", ca: d => d.act === "start", h: "ca:[data-action=start]" },
     { p: `It's ringing. When ${w} answers, start with the script.`, ev: "live", h: "#dkPhone" }
   ];
-  // After they hang up: where the rebuttals are, and the ones this client will use on the graded call.
-  const rebTour = (id, w, tips) => { const one = (n, p) => ({ p: () => { const t = X.rebsFor(id)[n]; return p(t); }, ca: d => /^reb:/.test(d.act) && d.text === X.rebsFor(id)[n], h: () => "ca:=" + X.rebsFor(id)[n] });
-    return [
-      { p: `${w} was easy. Not everyone is, so see where your answers are before you log this. Press Back to script.`, ca: d => d.act === "back", h: "ca:[data-action=back]" },
-      { p: "Open Rebuttals. Use it any time a client pushes back.", ca: d => d.act === "tab:reb", h: "ca:[data-action='tab:reb']" },
-      one(0, t => `Tap what the client said and your answer comes up. Try “${t}”`), one(1, t => `Read that answer out loud. You'll need it on your graded call. Then tap “${t}”`),
-      ...(tips ? [{ p: "Read that one too. Then open Tips. It has reminders for this kind of lead.", ca: d => d.act === "tab:tips", h: "ca:[data-action='tab:tips']" }] : []),
-      { p: tips ? "That's everything in Call Assist. Press End call to log it." : "Read that one too. Then press End call to log it.", ca: d => d.act === "end", h: "ca:[data-action=end]" }
-    ]; };
-  // Lock in the time, log the call, then book it in Epic through Chatter Feed.
-  function book(id, w, tips) {
-    const f = L(id).name.split(" ")[0];
-    return [
-      { p: `${w} said yes. Make sure you have an email, say goodbye, and hang up.`, hang: 1, ok: () => !!rp && !!rp.ended, h: "#dkPhone [data-d=hang]" },
-      ...rebTour(id, w, tips),
-      { p: "Log it in Call Assist. Pick Appointment Set.", ca: d => /^dispo:/.test(d.act) && d.text === "Appointment Set", h: "ca:=Appointment Set" },
-      { p: `Put in the day and time ${w} picked.`, ca: d => d.act === "when" && new Date(d.text) > new Date(), h: "ca:#when" },
-      { p: "Press Save & log call.", ev: "logged", need: "save", h: "ca:[data-action=save]" },
-      { p: `Now put it on the books in Epic. Press the three dots on ${f}'s line.`, ev: "dots:" + id, h: rowH(id, ` [data-d='dots:${id}']`) },
-      { p: "Choose Chatter Feed.", ev: "chat:" + id, h: `[data-d='chat:${id}']` },
-      { p: "Set Activity is what makes it an appointment. Choose Appointment.", h: "[data-x='ch:act']", v: "Appointment", ok: () => !!U().chat && U().chat.act === "Appointment" },
-      { p: "Click Appt/Follow Up Due Date. We'll put in the time you just booked.", h: "#dkf_chwhen", v: () => M().when || tomorrow("1:00 PM"), ok: () => !!U().chat && norm(U().chat.when) === norm(M().when || tomorrow("1:00 PM")) },
-      { p: "Click Details and type your notes: who'll be there, kids' names, their bank and email.", h: "#dkf_chdet", ok: () => !!U().chat && String(U().chat.det || "").trim().length > 9 },
-      { p: "Press Log a Call. That books it.", ev: "booked:" + id, h: "[data-d=chlog]" },
+  // Every call is logged in Epic: Chatter Feed, Log a Call. An appointment is In Progress, with Activity set to Appointment.
+  function book(id, w) {
+    const f = L(id).name.split(" ")[0], ch = () => U().chat || {}, now = () => (!!rp && rp.decision === "now") || !!(M() && M().wentNow);
+    // The client wanted to start right now instead: log the call, send the lead to eApp, and that's the end of this walk-through.
+    const ifNow = [
+      { p: `${w} wants to start right now. Before the presentation, log the call and send the lead to eApp. The Log a Call form is open in your Chatter Feed.`, ok: () => { if (!now()) return true; M().wentNow = true; return !!ch().form; }, ev: "chform:" + id, h: "[data-d=chform]" },
+      { p: `Click Details and write a short note: started the presentation, ${w}'s email, kids' names.`, h: "#dkf_chdet", ok: () => !now() || String(ch().det || "").trim().length > 9 },
+      { p: "Press Log a Call.", ev: "chlogged", h: "[data-d=chlog]", ok: () => !now() || !!M().logged },
+      { p: "Press Close.", ev: "chclose:" + id, h: ".ep-modal .fo [data-d=chclose]", ok: () => !now() || (!!M().logged && !U().chat) },
+      { p: `Now send the lead to eApp. Press the three dots on ${f}'s line, then Send Lead to eApp.`, ok: () => !now() || !!L(id).sent, h: () => document.querySelector(`[data-d='send:${id}']`) ? `[data-d='send:${id}']` : rowH(id, ` [data-d='dots:${id}']`)() },
+      { p: `That's how you start: call logged, lead in eApp. You'll practice the presentation itself on Day 3. Tell ${w} you'll go through it together, then hang up to finish this walk-through.`, hang: 1, ok: () => !now() || !!(M() && M().ended0) || (!!rp && !!rp.ended), h: "#dkPhone [data-d=hang]" }
+    ];
+    const notNow = g => Object.assign({}, g, { ok: () => now() || (g.ok ? g.ok() : false) });
+    return [...ifNow, ...[
+      { p: `${w} said yes. Make sure you have an email, say goodbye, and hang up.`, hang: 1, ok: () => !!(M() && M().ended0) || (!!rp && !!rp.ended), h: "#dkPhone [data-d=hang]" },
+      { p: `Every call gets logged in Epic, and that's where you book it. Press the three dots on ${f}'s line.`, ok: () => !!U().chat && U().chat.id === id, ev: "dots:" + id, h: rowH(id, ` [data-d='dots:${id}']`) },
+      { p: "Choose Chatter Feed.", ok: () => !!U().chat && U().chat.id === id, ev: "chat:" + id, h: `[data-d='chat:${id}']` },
+      { p: "Click Log a Call in the Chatter Feed.", ok: () => !!ch().form, ev: "chform:" + id, h: "[data-d=chform]" },
+      { p: "Change Status to In Progress. The appointment hasn't happened yet, so it isn't Completed.", h: "[data-x='ch:st']", v: "In Progress", ok: () => ch().st === "In Progress" },
+      { p: "Set Activity is what makes it an appointment. Choose Appointment.", h: "[data-x='ch:act']", v: "Appointment", ok: () => ch().act === "Appointment" },
+      { p: `Click Appt/Follow Up Due Date and put in the day and time ${w} picked, like ${tomorrow("5:30 PM")}.`, h: "#dkf_chwhen", ok: () => { const d = I.apptOK(ch().when); return !!d && d > Date.now(); } },
+      { p: `Click Details. Write anything that will help you remember this call: ${w}'s email, who'll be on the Zoom, kids' names, what ${w} cares about.`, h: "#dkf_chdet", ok: () => String(ch().det || "").trim().length > 9 },
+      { p: "Press Log a Call. That logs the call and books the appointment.", ev: "booked:" + id, h: "[data-d=chlog]" },
       { p: "It's in the feed now. Press Close.", ev: "chclose:" + id, h: ".ep-modal .fo [data-d=chclose]" },
       { p: "Last thing: see where it went. Open the yellow folder.", ok: () => U().side === "folder", h: "[data-d='side:folder']" },
       { p: "Click IND Appointments. Every appointment you book shows up here, and your follow ups are in IND Scheduled Follow Ups.", ev: "layer:IND Appointments:Everywhere", h: "[data-d='layer:IND Appointments']" }
-    ];
+    ].map(notNow)];
   }
   const intoEapp = (id, w) => [
     { p: `Press the three dots on ${w}'s line.`, ev: "dots:" + id, h: rowH(id, ` [data-d='dots:${id}']`) },
@@ -99,11 +109,15 @@
   ];
 
   /* ---------- the calls ---------- */
-  const call = (id, extra, first) => ({ sid: id, goals: () => { const w = WHO[id]; return [...(first ? openUp : []), ...pullUp("Call Clinic Leads"), ...(extra ? legend(extra) : []), ...newest, ...dialUp(id, w), ...talkTo(w, "booked"), ...book(id, w, first)]; } });
+  const call = (id, extra, first) => ({ sid: id, goals: () => { const w = WHO[id]; return [...(first ? openUp : []), ...pullUp("Call Clinic Leads"), ...(extra ? legend(extra) : []), ...newest, ...dialUp(id, w), ...talkTo(w, "booked"), ...book(id, w)]; } });
   const G_CALL = {
     q_ca: call("brooks", "", true), q_d_pre: call("johnson", "Pre Submit / Globe Inquiry"), q_d_globe: call("whitaker", "Globe Life / Lapsed Policy"), q_d_policy: call("delgado", "Policy Service / Policy Owner Service"), q_appt: call("johnson", "Pre Submit / Globe Inquiry"),
     q_now: { sid: "brooks", goals: () => [...pullUp("Call Clinic Leads"), ...newest, ...dialUp("brooks", "Danielle"), ...talkTo("Danielle", "now"),
-      { p: "She's ready, so start now. Keep her on the phone and press the three dots on her line.", ev: "dots:brooks", h: rowH("brooks", " [data-d='dots:brooks']") }, ...intoEapp("brooks", "Danielle").slice(1),
+      { p: "She's ready to start now. Before the presentation, log the call and send the lead to eApp. The Log a Call form is open in your Chatter Feed.", ok: () => !!U().chat && !!U().chat.form, ev: "chform:brooks", h: "[data-d=chform]" },
+      { p: "Click Details and write a short note: started the presentation, her email, her daughter's name.", h: "#dkf_chdet", ok: () => !!U().chat && String(U().chat.det || "").trim().length > 9 },
+      { p: "Press Log a Call.", ev: "chlogged", h: "[data-d=chlog]" },
+      { p: "Press Close.", ev: "chclose:brooks", h: ".ep-modal .fo [data-d=chclose]" },
+      { p: "Now send the lead to eApp. Keep her on the phone and press the three dots on her line.", ev: "dots:brooks", h: rowH("brooks", " [data-d='dots:brooks']") }, ...intoEapp("brooks", "Danielle").slice(1),
       fill("Ask for her date of birth. Click each box and we'll fill it in. A call is always a virtual sale.", { dob: "02/17/1997", gen: "Female", virt: "Yes", ft: "No" }),
       next("Press Continue.", "company"), next("Read the Company Introduction from Call Assist to her, then press Next.", "mtb"),
       { p: "She's in the presentation. On a real call, you keep going. Hang up to finish this walk-through.", hang: 1, ev: "hung", h: "#dkPhone [data-d=hang]" }] }
@@ -200,7 +214,7 @@ window.__APP.start(), window.__APP.form("entry", "You're on Zoom with Rachel. Sa
         if (a.from === "epic") u.tab = "epic"; else seed(a.from);
       },
       goals: part => part === "g" ? (g || a).goals() : was ? was.goals(part) : null,
-      ca(d) { const m = M(); if (!was) return; if (!m.guided) return was.ca(d); if (m.live) { if (d.act === "logged") m.when = d.when ? X.whenOf(d.when) : ""; if (d.act === "when" && new Date(d.text) <= new Date()) m.flash = ["That time already passed. Check the day and AM or PM."]; } },
+      ca(d) { const m = M(); if (!was) return; if (!m.guided) return was.ca(d); if (m.live) { if (/^choice:/.test(d.act)) m.ans = null; if (was.ca) was.ca(d); if (d.act === "tab:script" && m.tipNow) { m.tipNow = 0; m.tipDone = 1; I.paintCoach(); } if (d.act === "when" && new Date(d.text) <= new Date()) m.flash = ["That time already passed. Check the day and AM or PM."]; } },
       score(m) {
         if (m.part === "g") return { score: 100, pass: true, ok: parts(id), g: 1 }; if (was) return was.score(m);
         const s = Math.max(0, 100 - m.wrong * 4 - m.hints * 2); return { score: s, pass: s >= 80, ok: parts(id), log: [...new Set(m.log)].slice(0, 5) };
