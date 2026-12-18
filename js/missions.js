@@ -176,10 +176,10 @@
   // What each client pushes back with, and the button in Rebuttals that answers it.
   const OBJ = { brooks: [/free/i, /insurance/i], johnson: [/quotes/i, /talk right now/i], whitaker: [/debt collector/i, /canceled/i], delgado: [/verify/i, /busy/i], boone: [/don't know what/i, /taken care of/i] };
   const BRIEF = {
-    first: (w, n) => `Run the whole call yourself. Pull up your leads, put the newest on top, open ${n.split(" ")[0]}'s Chatter Feed, call ${n}, book a time, then log the call and book it in Epic.`,
-    call: (w, n, t) => `Put your newest leads on top, find ${n}, open the Chatter Feed and make the call (${t}). ${w === n.split(" ")[0] ? "" : w + " answers. "}Log the call in Epic, and book it there if they say yes.`,
-    appt: (w, n) => `Put your newest leads on top, open the Chatter Feed and call ${n}. ${w} can't do it now, so lock in a day and time. Then log the call and book it in Epic.`,
-    now: (w, n) => `Put your newest leads on top, open the Chatter Feed and call ${n}. Get ${w} to start now, log the call and send the lead to eApp before you present, and get to the Company Introduction before you hang up.`
+    first: (w, n) => `Run the whole call yourself. Pull up your leads, put the newest on top, open ${n.split(" ")[0]}'s Chatter Feed to Log a Call, call ${n}, book a time, then log the call and book it in Epic.`,
+    call: (w, n, t) => `Put your newest leads on top, find ${n}, open the Chatter Feed to Log a Call and make the call (${t}). ${w === n.split(" ")[0] ? "" : w + " answers. "}Log the call in Epic, and book it there if they say yes.`,
+    appt: (w, n) => `Put your newest leads on top, open the Chatter Feed to Log a Call and call ${n}. ${w} can't do it now, so lock in a day and time. Then log the call and book it in Epic.`,
+    now: (w, n) => `Put your newest leads on top, open the Chatter Feed to Log a Call and call ${n}. Get ${w} to start now, log the call and send the lead to eApp before you present, and get to the Company Introduction before you hang up.`
   };
   const passOf = c => c.stage === "first" ? 60 : PASS;
   const PASS = 70;
@@ -198,7 +198,8 @@
 - THIS IS A LESSON. The agent is following directions on screen for the first time. Be an easy, friendly client from the first word. Talk like a real person on the phone: one short sentence at a time.
 - Never object, doubt, push back, hesitate or ask why. Don't say you're busy, not interested, already covered or suspicious, even if your background says so. Just say okay and go along.
 - Answer only what they ask. If they're explaining something, say something like "Okay" or "Oh, that's nice."
-${ASK[(M() || {}).live] ? `- ONE QUESTION: once, right after the agent first explains why they're calling, ask this in your own words, calmly and curiously, not pushing back: "${ASK[M().live]}" Put note=OBJ1 on that #STATE line. Then wait. Whatever answer they read to you, say okay and go along. Never ask it again.
+${stage === "now" ? "" : `- If they ask whether you're home now, or can do it right now, say no: you're about to head out, and tomorrow works better. Never agree to start now. Then pick one of the times they offer.
+`}${ASK[(M() || {}).live] ? `- ONE QUESTION: once, right after the agent first explains why they're calling, ask this in your own words, calmly and curiously, not pushing back: "${ASK[M().live]}" Put note=OBJ1 on that #STATE line. Then wait. Whatever answer they read to you, say okay and go along. Never ask it again.
 ` : ""}${ASK2[(M() || {}).live] ? `- A SECOND QUESTION: later in the call, after they've asked about your family, ask this once in your own words: "${ASK2[M().live]}" Put note=TIP on that #STATE line. Whatever they tell you, sound glad and go along.
 ` : ""}`;
   // A question that's answered in Call Assist's Tips, and the Tips section that answers it.

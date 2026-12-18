@@ -59,24 +59,35 @@
       if (x.pick) return [x.first ? `${w} answered. Read the script out loud, then tap what ${w} says.` : `Read the next part out loud, then tap what ${w} says.`, "ca:.choices"];
       return goal === "now" ? [`That's the end of the script. Ask ${w} to go through it right now.`, ""] : ["That's the end of the script. Open Appt and book a time.", "ca:[data-action='tab:appt']"];
     };
-    return [{ talk: 1, p: () => see()[0], h: () => see()[1], ok: () => !!rp && rp.decision === goal }];
+    return [{ talk: 1, p: () => see()[0], h: () => see()[1], ok: () => !!rp && (rp.decision === goal || (goal === "booked" && rp.decision === "now")) }];
   }
   const ABOUT = { brooks: "Someone they know already gave them a free policy.", johnson: "They started an application online and never finished it.", whitaker: "They had a Globe Life policy and let it go.", delgado: "They already have a policy with us, and it's time for a review." };
   const dialUp = (id, w) => [
     { p: `${L(id).name} is one of your newest leads. Click that line. Stay on this list, you don't need to open the lead.`, ok: () => U().sel === id, h: rowH(id) },
     { p: `Call Assist pulled in ${w}'s information for you. This is ${/^[AEIOU]/.test(LT[id]) ? "an" : "a"} ${LT[id]} lead. ${ABOUT[id]} Before you dial, open the Chatter Feed: press the three dots on ${w}'s line.`, ok: () => !!U().chat && U().chat.id === id, ev: "dots:" + id, h: rowH(id, ` [data-d='dots:${id}']`) },
-    { p: "Choose Chatter Feed. Leave it open while you call: no answer, you Log a Call right here. They book, you book it right here.", ok: () => !!U().chat && U().chat.id === id, ev: "chat:" + id, h: `[data-d='chat:${id}']` },
+    { p: "Choose Chatter Feed.", ok: () => !!U().chat && U().chat.id === id, ev: "chat:" + id, h: `[data-d='chat:${id}']` },
+    { p: "Click Log a Call so the form is open and ready. Leave it open while you call: no answer, you log it right here. They book, you book it right here. They start now, you log it here before the presentation.", ok: () => !!U().chat && U().chat.id === id && !!U().chat.form, ev: "chform:" + id, h: "[data-d=chform]" },
     { p: "Now press Start call & load script in Call Assist. That starts the call.", ca: d => d.act === "start", h: "ca:[data-action=start]" },
     { p: `It's ringing. When ${w} answers, start with the script.`, ev: "live", h: "#dkPhone" }
   ];
   // Every call is logged in Epic: Chatter Feed, Log a Call. An appointment is In Progress, with Activity set to Appointment.
   function book(id, w) {
-    const f = L(id).name.split(" ")[0], ch = () => U().chat || {};
-    return [
+    const f = L(id).name.split(" ")[0], ch = () => U().chat || {}, now = () => (!!rp && rp.decision === "now") || !!(M() && M().wentNow);
+    // The client wanted to start right now instead: log the call, send the lead to eApp, and that's the end of this walk-through.
+    const ifNow = [
+      { p: `${w} wants to start right now. Before the presentation, log the call and send the lead to eApp. The Log a Call form is open in your Chatter Feed.`, ok: () => { if (!now()) return true; M().wentNow = true; return !!ch().form; }, ev: "chform:" + id, h: "[data-d=chform]" },
+      { p: `Click Details and write a short note: started the presentation, ${w}'s email, kids' names.`, h: "#dkf_chdet", ok: () => !now() || String(ch().det || "").trim().length > 9 },
+      { p: "Press Log a Call.", ev: "chlogged", h: "[data-d=chlog]", ok: () => !now() || !!M().logged },
+      { p: "Press Close.", ev: "chclose:" + id, h: ".ep-modal .fo [data-d=chclose]", ok: () => !now() || (!!M().logged && !U().chat) },
+      { p: `Now send the lead to eApp. Press the three dots on ${f}'s line, then Send Lead to eApp.`, ok: () => !now() || !!L(id).sent, h: () => document.querySelector(`[data-d='send:${id}']`) ? `[data-d='send:${id}']` : rowH(id, ` [data-d='dots:${id}']`)() },
+      { p: `That's how you start: call logged, lead in eApp. You'll practice the presentation itself on Day 3. Tell ${w} you'll go through it together, then hang up to finish this walk-through.`, hang: 1, ok: () => !now() || !!(M() && M().ended0) || (!!rp && !!rp.ended), h: "#dkPhone [data-d=hang]" }
+    ];
+    const notNow = g => Object.assign({}, g, { ok: () => now() || (g.ok ? g.ok() : false) });
+    return [...ifNow, ...[
       { p: `${w} said yes. Make sure you have an email, say goodbye, and hang up.`, hang: 1, ok: () => !!(M() && M().ended0) || (!!rp && !!rp.ended), h: "#dkPhone [data-d=hang]" },
       { p: `Every call gets logged in Epic, and that's where you book it. Press the three dots on ${f}'s line.`, ok: () => !!U().chat && U().chat.id === id, ev: "dots:" + id, h: rowH(id, ` [data-d='dots:${id}']`) },
       { p: "Choose Chatter Feed.", ok: () => !!U().chat && U().chat.id === id, ev: "chat:" + id, h: `[data-d='chat:${id}']` },
-      { p: "Your Chatter Feed is already open. Click Log a Call.", ev: "chform:" + id, h: "[data-d=chform]" },
+      { p: "Click Log a Call in the Chatter Feed.", ok: () => !!ch().form, ev: "chform:" + id, h: "[data-d=chform]" },
       { p: "Change Status to In Progress. The appointment hasn't happened yet, so it isn't Completed.", h: "[data-x='ch:st']", v: "In Progress", ok: () => ch().st === "In Progress" },
       { p: "Set Activity is what makes it an appointment. Choose Appointment.", h: "[data-x='ch:act']", v: "Appointment", ok: () => ch().act === "Appointment" },
       { p: `Click Appt/Follow Up Due Date and put in the day and time ${w} picked, like ${tomorrow("5:30 PM")}.`, h: "#dkf_chwhen", ok: () => { const d = I.apptOK(ch().when); return !!d && d > Date.now(); } },
@@ -85,7 +96,7 @@
       { p: "It's in the feed now. Press Close.", ev: "chclose:" + id, h: ".ep-modal .fo [data-d=chclose]" },
       { p: "Last thing: see where it went. Open the yellow folder.", ok: () => U().side === "folder", h: "[data-d='side:folder']" },
       { p: "Click IND Appointments. Every appointment you book shows up here, and your follow ups are in IND Scheduled Follow Ups.", ev: "layer:IND Appointments:Everywhere", h: "[data-d='layer:IND Appointments']" }
-    ];
+    ].map(notNow)];
   }
   const intoEapp = (id, w) => [
     { p: `Press the three dots on ${w}'s line.`, ev: "dots:" + id, h: rowH(id, ` [data-d='dots:${id}']`) },
@@ -102,7 +113,7 @@
   const G_CALL = {
     q_ca: call("brooks", "", true), q_d_pre: call("johnson", "Pre Submit / Globe Inquiry"), q_d_globe: call("whitaker", "Globe Life / Lapsed Policy"), q_d_policy: call("delgado", "Policy Service / Policy Owner Service"), q_appt: call("johnson", "Pre Submit / Globe Inquiry"),
     q_now: { sid: "brooks", goals: () => [...pullUp("Call Clinic Leads"), ...newest, ...dialUp("brooks", "Danielle"), ...talkTo("Danielle", "now"),
-      { p: "She's ready to start now. Before the presentation, log the call. Your Chatter Feed is open: click Log a Call.", ok: () => !!U().chat && !!U().chat.form, ev: "chform:brooks", h: "[data-d=chform]" },
+      { p: "She's ready to start now. Before the presentation, log the call and send the lead to eApp. The Log a Call form is open in your Chatter Feed.", ok: () => !!U().chat && !!U().chat.form, ev: "chform:brooks", h: "[data-d=chform]" },
       { p: "Click Details and write a short note: started the presentation, her email, her daughter's name.", h: "#dkf_chdet", ok: () => !!U().chat && String(U().chat.det || "").trim().length > 9 },
       { p: "Press Log a Call.", ev: "chlogged", h: "[data-d=chlog]" },
       { p: "Press Close.", ev: "chclose:brooks", h: ".ep-modal .fo [data-d=chclose]" },
