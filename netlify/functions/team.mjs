@@ -305,6 +305,24 @@ export default async (req) => {
     await invites.setJSON(t, inv);
     return json({ ok: true });
   }
+  /* Start an agent's training over: their saved progress, scores and call log on this link are cleared, older links
+     aren't copied back in, and any device that opens the course afterwards drops what it had saved. */
+  if (path === "/api/team/invite/progress/reset" && req.method === "POST") {
+    const b = await body(); const t = b && String(b.token || "");
+    if (!TOKEN.test(t)) return json({ error: "bad_request" }, 400);
+    const inv = await invites.get(t, { type: "json" });
+    if (!inv || !sameOrg(inv)) return json({ error: "not_found" }, 404);
+    const at = Date.now(), sync = getStore({ name: "course-sync", consistency: "strong" });
+    await Promise.all(["vpa_qs1", "vpa_v2"].map(k => sync.setJSON(t + "/" + k, { state: null, updatedAt: at, resetAt: at, carryChecked: true, savedAt: new Date(at).toISOString() })));
+    let cleared = 0;
+    try { const tr = getStore({ name: "trainees", consistency: "strong" }), { blobs } = await tr.list();
+      for (const x of blobs) { const o = await tr.get(x.key, { type: "json" }).catch(() => null); if (o && o.invite === t) { await tr.delete(x.key); cleared++; } } } catch (e) {}
+    try { const cs = getStore({ name: "calls", consistency: "strong" }), { blobs } = await cs.list({ prefix: "agent/" });
+      for (const x of blobs) { const o = await cs.get(x.key, { type: "json" }).catch(() => null); if (o && o.invite === t) await cs.delete(x.key); } } catch (e) {}
+    inv.progressResetAt = new Date(at).toISOString(); inv.progressResetBy = me.id; delete inv.acceptedAt;
+    await invites.setJSON(t, inv);
+    return json({ ok: true, resetAt: at, cleared });
+  }
   if (path === "/api/team/invite/resend" && req.method === "POST") {
     const b = await body(); const t = b && String(b.token || "");
     if (!TOKEN.test(t)) return json({ error: "bad_request" }, 400);
