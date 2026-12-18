@@ -54,7 +54,11 @@
       const tip = m.tipNow && X.TIPS[m.live];
       if (tip) return x.tab !== "tab:tips" ? [`${w} asked a question. Tips has the answer. Open Tips.`, "ca:[data-action='tab:tips']"] : [`Read ${w} the ${tip} part out loud. Then go back to Script.`, "ca:[data-action='tab:script']"];
       if (x.tab === "tab:reb") return [m.used ? "That's how you handle a question. Go back to Script and pick up where you left off." : "Go back to Script.", "ca:[data-action='tab:script']"];
-      if (x.tab === "tab:appt") return [`Ask these out loud. Give ${w} two times to pick from, and get an email.`, ""];
+      // Booking: the details go in Epic's Log a Call form while they talk, not later.
+      if (x.tab === "tab:appt") { const c = U().chat || {}, open = !!c.form;
+        if (String(c.det || "").trim().length < 10) return [`Ask these out loud. Give ${w} two times to pick from, and get an email. As ${w} answers, write the details in the Details box in Epic's Chatter Feed: the time ${w} picks, the email, who'll be on the call.`, open ? "#dkf_chdet" : ""];
+        if (!c.when) return [`Keep going. When ${w} picks a time, put it in Appt/Follow Up Due Date in the Chatter Feed too.`, open ? "#dkf_chwhen" : ""];
+        return [`Good. Finish the questions with ${w}, then say goodbye.`, ""]; }
       if (x.tab !== "tab:script") return ["Go back to Script.", "ca:[data-action='tab:script']"];
       // Call Assist follows the client: tap the button that matches what they just said.
       if (x.pick && m.ans && x.btns.includes(m.ans)) return [`${w} said “${quote}” Tap ${m.ans}. Call Assist gives you your next line.`, "ca:=" + m.ans];

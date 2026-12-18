@@ -243,6 +243,7 @@ ${btns.length ? `- It's waiting for your answer to its last question, with these
   const rebsFor = fam => { const s = sc(); return s ? OBJ[fam].map(re => (s.rebs.find(x => re.test(x[0])) || [])[0]).filter(Boolean) : []; };
   const sc = () => { try { const f = document.getElementById("caFrame").contentWindow, k = { brooks: "adpNew", johnson: "preNew", whitaker: "globe", delgado: "policy", boone: "preNew" }[M().live]; return f.CA_DATA.SCRIPTS[k]; } catch (e) { return null; } };
   function onCall(d) {
+    { const k = M(); if (k && !k.guided && d.act === "tab:appt" && !k.apptNote) { k.apptNote = 1; k.flash = ["As they answer, write the details in the Details box in Epic's Chatter Feed: the time, the email, who'll be on."]; I.paintCoach(); } }
     { const k = M(); if (k && /^reb:/.test(d.act) && k.rebNow && d.text === k.rebNow) { k.rebNow = null; k.used = k.used || {}; if (!k.guided) k.flash = []; I.paintCoach(); } }
     const m = M(); if (!m || m.now == null) return; const re = OBJ[m.live][m.now];
 if (!re) return;
