@@ -323,6 +323,18 @@ export default async (req) => {
     await invites.setJSON(t, inv);
     return json({ ok: true, resetAt: at, cleared });
   }
+  // Fix an agent's name on their invite. The course picks up the new name the next time it opens.
+  if (path === "/api/team/invite/update" && req.method === "POST") {
+    const b = await body(); const t = b && String(b.token || ""), first = str(b && b.first, 40), last = str(b && b.last, 40);
+    if (!TOKEN.test(t) || !first) return json({ error: "bad_request" }, 400);
+    const inv = await invites.get(t, { type: "json" });
+    if (!inv || !sameOrg(inv)) return json({ error: "not_found" }, 404);
+    Object.assign(inv, { first, last, editedAt: new Date().toISOString(), editedBy: me.id });
+    await invites.setJSON(t, inv);
+    try { const tr = getStore({ name: "trainees", consistency: "strong" }), { blobs } = await tr.list();
+      for (const x of blobs) { const o = await tr.get(x.key, { type: "json" }).catch(() => null); if (o && o.invite === t) await tr.setJSON(x.key, Object.assign(o, { name: (first + " " + last).trim() })); } } catch (e) {}
+    return json({ ok: true, invite: inv });
+  }
   if (path === "/api/team/invite/resend" && req.method === "POST") {
     const b = await body(); const t = b && String(b.token || "");
     if (!TOKEN.test(t)) return json({ error: "bad_request" }, 400);
