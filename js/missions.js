@@ -210,7 +210,7 @@ ${stage === "now" ? "" : `- If they ask whether you're home now, or can do it ri
   const easy = (t, stage) => t.replace(/\n- How this lead type usually acts:[^\n]*/, "").replace(/- Right now:[^\n]*/, stage === "now" ? "- Right now: You're at home with free time." : "- Right now: You have a few minutes to talk, but you can't sit down and go through everything until tomorrow.").replace(/HOW TO BEHAVE[\s\S]*?(?=- Answer the family questions)/, () => EASY(stage))
     .replace(/- OUTCOME RULES:[^\n]*\n/, () => stage === "now" ? "- OUTCOME RULES: When they ask if you can go through it now, say yes right away and set decision=now. Keep decision=now for the rest of the call.\n" + RULE.now(rp.fam).split("\n").slice(1).join("\n") + "\n" : "- OUTCOME RULES: When they ask to set a time, pick one of the times they offer, for tomorrow, and set decision=booked. If they ask to start now, say tomorrow works better. Give a simple email address if they ask for one.\n")
     .replace(/TASK: The agent has gone quiet[^\n]*/, "TASK: The agent is finding their place on the screen. Say nothing. Write only the #STATE line.");
-  familyPrompt = function (kind) { const t = linkCA(oFP(kind)); tapSample(); if (rp && rp.mis && rp.mis.walk) return easy(t, rp.mis.stage); return rp && rp.mis ? t.replace(/(- OUTCOME RULES:[^\n]*\n)/, (m, a) => a + RULE[rp.mis.stage](rp.fam) + "\n- When your reply raises objection 1 from your list, and decision is still none, put note=OBJ1 on the #STATE line. For objection 2, note=OBJ2. Never say this out loud.\n") : t; };
+  familyPrompt = function (kind) { const t = linkCA(oFP(kind)); tapSample(); if (rp && rp.mis && rp.mis.walk) return settled(easy(t, rp.mis.stage)); return rp && rp.mis ? settled(t.replace(/(- OUTCOME RULES:[^\n]*\n)/, (m, a) => a + RULE[rp.mis.stage](rp.fam) + "\n- When your reply raises objection 1 from your list, and decision is still none, put note=OBJ1 on the #STATE line. For objection 2, note=OBJ2. Never say this out loud.\n")) : t; };
   // Call Assist follows the conversation: the client tags which answer button it just answered and which rebuttal fits what it said,
   // so the bar can say "Danielle said she's not married. Tap Not married." or "She said now's not a good time. Tap Not a good time."
   const caDocM = () => { try { return document.getElementById("caFrame").contentDocument; } catch (e) { return null; } };
@@ -224,8 +224,17 @@ ${btns.length ? `- It's waiting for your answer to its last question, with these
   // The client's reply carries a hidden tag when it's an objection, so the bar at the top can point the agent to Rebuttals.
   function tapSample() {
     if (!sampleFn || sampleFn.tapped) return; const o = sampleFn;
-    sampleFn = Object.assign(async function () { const r = await o.apply(this, arguments); try { tagsCA(r.text || ""); } catch (e) {} try { const m = /#STATE[^\n]*note=\s*OBJ([12])/.exec(r.text || ""); if (m) pushback(+m[1] - 1); } catch (e) {} try { const k = M(); if (k && k.guided && !k.tipDone && /#STATE[^\n]*note=\s*TIP/.test(r.text || "")) { k.tipNow = 1; I.paintCoach(); } } catch (e) {} return r; }, o, { tapped: true });
+    sampleFn = Object.assign(async function () { const r = await o.apply(this, arguments); try { tagsCA(r.text || ""); } catch (e) {} try { const m = /#STATE[^\n]*note=\s*OBJ([12])/.exec(r.text || ""); seen(r.text || "", m ? +m[1] : /#STATE[^\n]*note=\s*TIP/.test(r.text || "") ? "T" : 0); if (m) pushback(+m[1] - 1); } catch (e) {} try { const k = M(); if (k && k.guided && !k.tipDone && /#STATE[^\n]*note=\s*TIP/.test(r.text || "")) { k.tipNow = 1; I.paintCoach(); } } catch (e) {} return r; }, o, { tapped: true });
   }
+  // Counts how many times the client has raised each objection this call, so it never keeps asking the same thing.
+  function seen(text, n) {
+    if (!rp || !rp.mis) return; const said = text.split("\n").filter(l => l.trim() && !/^#/.test(l.trim())).join(" ").trim(); if (!said) return;
+    const pats = OBJ[(M() || {}).live] || [], hit = n || (pats.findIndex(p => p.test(said)) + 1); if (!hit) return;
+    const o = rp.objSeen = rp.objSeen || {}; o[hit] = o[hit] || { n: 0, said: said.slice(0, 160) }; o[hit].n++;
+  }
+  // Once an objection has come up (once in a walk-through, twice in a scored call), it's settled for the rest of the call.
+  const settled = t => { const o = (rp && rp.objSeen) || {}, lim = rp && rp.mis && rp.mis.walk ? 1 : 2, done = Object.keys(o).filter(k => o[k].n >= (k === "T" ? 1 : lim)), tags = done.filter(k => k !== "T"); if (!done.length) return t;
+    return t + `\n\nSETTLED, DO NOT ASK AGAIN (this overrides everything above): you already brought these up and the agent answered: ${done.map(k => `"${o[k].said}"`).join("; ")}. Never ask them again, and never ask the same thing in other words (no more "why is it free", "what's the catch", "but why" and so on). Treat it as answered, go along, and ${tags.length ? `never put note=OBJ${tags.join(" or note=OBJ")} on a #STATE line again` : "don't put that note on a #STATE line again"}.`; };
   function tagsCA(text) {
     const m = M(); if (!m || !m.live || !rp || !rp.mis) return; const s = sc(); if (!s) return;
     const a = /^#ANS\s+(.+)$/m.exec(text), r = /^#REB\s+(.+)$/m.exec(text), clean = x => x.trim().replace(/^["“]|["”.]$/g, "");
