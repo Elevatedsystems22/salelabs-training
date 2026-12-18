@@ -179,8 +179,8 @@ var SCRIPTS = {
   }
 };
 
-var APPT_SPOUSE = ["When is a good time to meet with you and your spouse to go ahead and set these free benefits up? [(Give 2 closest options)]", "What's a good email address for you? [(Spell it)]", "Lastly {CLIENT}, if I'm setting some time aside for you then that means I can't help another family at that time. Are you certain that this will be a good time?"];
-var APPT_GENERAL = ["Are you home now to knock this out? [(If yes, start the presentation.)]", "What time will you be home later today for me to give you a call back? [(Give 2 closest options)]", "[If married:] Will your spouse be home as well? [(Book a time that both will be home)]", "What's a good email address for you? [(Spell it)]", "Ok {CLIENT}, if I'm booking an appointment with you, then I'm telling another family I'm not available at that time. Are you sure this will be a good time for you?", "Ok, I'll see you at [(time)]. Have a great day!"];
+var APPT_SPOUSE = ["When is a good time to meet with you and your spouse to go ahead and set these free benefits up? [(Give 2 closest options)]", "What's a good email address for you? Go ahead and spell it out for me.", "Lastly {CLIENT}, if I'm setting some time aside for you then that means I can't help another family at that time. Are you certain that this will be a good time?"];
+var APPT_GENERAL = ["Are you home now to knock this out? [(If yes, start the presentation.)]", "What time will you be home later today for me to give you a call back? [(Give 2 closest options)]", "[If married:] Will your spouse be home as well? [(Book a time that both will be home)]", "What's a good email address for you? Go ahead and spell it out for me.", "Ok {CLIENT}, if I'm booking an appointment with you, then I'm telling another family I'm not available at that time. Are you sure this will be a good time for you?", "Ok, I'll see you at [(time)]. Have a great day!"];
 
 var LEAD_LABELS = { adp: "ADP Referral", pre: "Pre-Submit", globe: "Globe Lapsed", policy: "Policy Owner" };
 
