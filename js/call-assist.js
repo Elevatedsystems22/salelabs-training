@@ -153,6 +153,7 @@
     if (rp.mis && rp.mis.walk && !/^(booked|now)$/.test(rp.decision) && CA.walkEnd) return CA.walkEnd();
     // Lessons on the practice desk: the call gets logged in Epic (Chatter Feed, Log a Call), so there's no Call Assist logging step.
     if (rp.dial && rp.mis && window.__DESK) {
+      try { document.getElementById("caFrame").contentWindow.postMessage({ caHung: 1 }, location.origin); } catch (e) {} // Call Assist goes back to the lead
       const m = window.__DESK.int.M(); if (m) { m.ended0 = true; m.needBook = rp.decision === "booked"; m.needLog = !m.needBook && m.stage !== "now" && !rp.mis.walk; }
       if (rp.mis.walk) { rp.ended = true; stopLive(); clearInterval(rp.timer); window.__DESK.int.paint(); return; } // a walk-through isn't graded
       return oFinish();

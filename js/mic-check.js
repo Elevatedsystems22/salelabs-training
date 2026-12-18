@@ -36,7 +36,7 @@
   }
 
   const css = document.createElement("style");
-  css.textContent = `#dkMic:empty { display: none; } #dkMic { font-size: 12.5px; line-height: 1.35; } #dkMic .m { display: flex; align-items: center; gap: 8px; } #dkMic .m span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
+  css.textContent = `#dkMic:empty { display: none; } #dkMic { font-size: 12.5px; line-height: 1.35; } #dkMic .m { display: flex; align-items: center; gap: 8px; } #dkMic .m span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; min-width: 0; flex: 1; } #dkPhone > * { min-width: 0; } #dkPhone.show:not(.bar) { grid-template-columns: minmax(0, 1fr); }
   #dkMic .bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; flex: none; } #dkMic .bars i { width: 4px; height: 100%; border-radius: 2px; background: #3a4a63; } #dkMic .bars i.on { background: #34d399; }
   #dkMic .w { background: #fff4d6; color: #3b2a00; border-radius: 10px; padding: 9px 11px; font-size: 13.5px; } #dkMic .w b { display: block; margin-bottom: 2px; } #dkPhone #dkMic button { margin-top: 8px; padding: 6px 12px; border: 0; border-radius: 8px; background: #0b4fb3; color: #fff; font: 600 13px system-ui, sans-serif; cursor: pointer; flex: none; } #dkMic a { color: #9fc0ff; flex: none; } #dkMic select { margin-top: 8px; width: 100%; padding: 6px; border-radius: 8px; border: 1px solid #c9a95a; font-size: 13px; background: #fff; color: #222; }`;
   document.head.appendChild(css);
@@ -76,7 +76,7 @@
       silent: warn("We can't hear anything", `“${esc(S.name)}” isn't picking up sound. Check the mute switch on your headset${devs.length > 1 ? ", or choose another mic." : "."}`, pick + btn),
       words: warn("We hear you, but your words aren't coming through", "Check your internet, then press Try again. You can also type your lines.", btn),
       muted: `<div class="m"><span>You're muted. Press Unmute to talk.</span></div>`,
-      ok: `<div class="m"><em class="bars" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? "on" : ""}" style="height:${30 + i * 14}%"></i>`).join("")}</em><span title="${esc(S.name)}">Listening on ${esc(S.name)}</span><a href="#" data-mic="show">Settings</a></div>`
+      ok: `<div class="m"><em class="bars" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? "on" : ""}" style="height:${30 + i * 14}%"></i>`).join("")}</em><span title="${esc(S.name)}">Listening on ${esc(String(S.name || "").replace(/^Default\s*-\s*/i, "").replace(/\s*\((Built-in|[0-9a-f]{4}:[0-9a-f]{4})\)$/i, ""))}</span><a href="#" data-mic="show">Settings</a></div>`
     }[s] || "";
     if (s === "silent" && !devs.length) list();
   }

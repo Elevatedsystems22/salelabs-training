@@ -176,10 +176,10 @@
   // What each client pushes back with, and the button in Rebuttals that answers it.
   const OBJ = { brooks: [/free/i, /insurance/i], johnson: [/quotes/i, /talk right now/i], whitaker: [/debt collector/i, /canceled/i], delgado: [/verify/i, /busy/i], boone: [/don't know what/i, /taken care of/i] };
   const BRIEF = {
-    first: (w, n) => `Run the whole call yourself. Pull up your leads, put the newest on top, call ${n}, book a time, then log the call and book it in Epic.`,
-    call: (w, n, t) => `Put your newest leads on top, find ${n} and make the call (${t}). ${w === n.split(" ")[0] ? "" : w + " answers. "}Log the call in Epic, and book it there if they say yes.`,
-    appt: (w, n) => `Put your newest leads on top and call ${n}. ${w} can't do it now, so lock in a day and time. Then log the call and book it in Epic.`,
-    now: (w, n) => `Put your newest leads on top and call ${n}. Get ${w} to start now, send the lead to eApp, and get to the Company Introduction before you hang up.`
+    first: (w, n) => `Run the whole call yourself. Pull up your leads, put the newest on top, open ${n.split(" ")[0]}'s Chatter Feed, call ${n}, book a time, then log the call and book it in Epic.`,
+    call: (w, n, t) => `Put your newest leads on top, find ${n}, open the Chatter Feed and make the call (${t}). ${w === n.split(" ")[0] ? "" : w + " answers. "}Log the call in Epic, and book it there if they say yes.`,
+    appt: (w, n) => `Put your newest leads on top, open the Chatter Feed and call ${n}. ${w} can't do it now, so lock in a day and time. Then log the call and book it in Epic.`,
+    now: (w, n) => `Put your newest leads on top, open the Chatter Feed and call ${n}. Get ${w} to start now, log the call and send the lead to eApp before you present, and get to the Company Introduction before you hang up.`
   };
   const passOf = c => c.stage === "first" ? 60 : PASS;
   const PASS = 70;
@@ -209,11 +209,27 @@ ${ASK[(M() || {}).live] ? `- ONE QUESTION: once, right after the agent first exp
   const easy = (t, stage) => t.replace(/\n- How this lead type usually acts:[^\n]*/, "").replace(/- Right now:[^\n]*/, stage === "now" ? "- Right now: You're at home with free time." : "- Right now: You have a few minutes to talk, but you can't sit down and go through everything until tomorrow.").replace(/HOW TO BEHAVE[\s\S]*?(?=- Answer the family questions)/, () => EASY(stage))
     .replace(/- OUTCOME RULES:[^\n]*\n/, () => stage === "now" ? "- OUTCOME RULES: When they ask if you can go through it now, say yes right away and set decision=now. Keep decision=now for the rest of the call.\n" + RULE.now(rp.fam).split("\n").slice(1).join("\n") + "\n" : "- OUTCOME RULES: When they ask to set a time, pick one of the times they offer, for tomorrow, and set decision=booked. If they ask to start now, say tomorrow works better. Give a simple email address if they ask for one.\n")
     .replace(/TASK: The agent has gone quiet[^\n]*/, "TASK: The agent is finding their place on the screen. Say nothing. Write only the #STATE line.");
-  familyPrompt = function (kind) { const t = oFP(kind); tapSample(); if (rp && rp.mis && rp.mis.walk) return easy(t, rp.mis.stage); return rp && rp.mis ? t.replace(/(- OUTCOME RULES:[^\n]*\n)/, (m, a) => a + RULE[rp.mis.stage](rp.fam) + "\n- When your reply raises objection 1 from your list, and decision is still none, put note=OBJ1 on the #STATE line. For objection 2, note=OBJ2. Never say this out loud.\n") : t; };
+  familyPrompt = function (kind) { const t = linkCA(oFP(kind)); tapSample(); if (rp && rp.mis && rp.mis.walk) return easy(t, rp.mis.stage); return rp && rp.mis ? t.replace(/(- OUTCOME RULES:[^\n]*\n)/, (m, a) => a + RULE[rp.mis.stage](rp.fam) + "\n- When your reply raises objection 1 from your list, and decision is still none, put note=OBJ1 on the #STATE line. For objection 2, note=OBJ2. Never say this out loud.\n") : t; };
+  // Call Assist follows the conversation: the client tags which answer button it just answered and which rebuttal fits what it said,
+  // so the bar can say "Danielle said she's not married. Tap Not married." or "She said now's not a good time. Tap Not a good time."
+  const caDocM = () => { try { return document.getElementById("caFrame").contentDocument; } catch (e) { return null; } };
+  function linkCA(t) {
+    if (!rp || !rp.mis || !rp.dial) return t; const d = caDocM(), s = sc(); if (!d || !s) return t;
+    const btns = [...d.querySelectorAll(".choices .choice")].map(b => b.textContent.trim()).filter(Boolean), rebs = s.rebs.map(r => r[0]);
+    return t + `\n\nTHE AGENT'S SCRIPT PANEL (they can't see these notes; never say them out loud)
+${btns.length ? `- It's waiting for your answer to its last question, with these buttons: ${btns.map(b => `"${b}"`).join(", ")}. When what you say answers that, add the line  #ANS <the button text, exactly>  right before the #STATE line.\n` : ""}- These are the objections it has answers for: ${rebs.map(b => `"${b}"`).join(", ")}. When what you say is one of them (for example, not a good time right now, or why is it free), add the line  #REB <that name, exactly>  right before the #STATE line.`;
+  }
   // The client's reply carries a hidden tag when it's an objection, so the bar at the top can point the agent to Rebuttals.
   function tapSample() {
     if (!sampleFn || sampleFn.tapped) return; const o = sampleFn;
-    sampleFn = Object.assign(async function () { const r = await o.apply(this, arguments); try { const m = /#STATE[^\n]*note=\s*OBJ([12])/.exec(r.text || ""); if (m) pushback(+m[1] - 1); } catch (e) {} try { const k = M(); if (k && k.guided && !k.tipDone && /#STATE[^\n]*note=\s*TIP/.test(r.text || "")) { k.tipNow = 1; I.paintCoach(); } } catch (e) {} return r; }, o, { tapped: true });
+    sampleFn = Object.assign(async function () { const r = await o.apply(this, arguments); try { tagsCA(r.text || ""); } catch (e) {} try { const m = /#STATE[^\n]*note=\s*OBJ([12])/.exec(r.text || ""); if (m) pushback(+m[1] - 1); } catch (e) {} try { const k = M(); if (k && k.guided && !k.tipDone && /#STATE[^\n]*note=\s*TIP/.test(r.text || "")) { k.tipNow = 1; I.paintCoach(); } } catch (e) {} return r; }, o, { tapped: true });
+  }
+  function tagsCA(text) {
+    const m = M(); if (!m || !m.live || !rp || !rp.mis) return; const s = sc(); if (!s) return;
+    const a = /^#ANS\s+(.+)$/m.exec(text), r = /^#REB\s+(.+)$/m.exec(text), clean = x => x.trim().replace(/^["“]|["”.]$/g, "");
+    if (a) m.ans = clean(a[1]);
+    if (r) { const n = s.rebs.map(x => x[0]).find(x => x.toLowerCase() === clean(r[1]).toLowerCase()); if (n) { m.rebNow = n; if (!m.guided) { m.flash = [`${WHO[m.live]} pushed back. Open Rebuttals: “${n}”.`]; } } }
+    if (a || r) I.paintCoach();
   }
   function pushback(n) {
     const m = M(); if (!m || !m.live || !rp || !rp.mis) return; const re = (OBJ[m.live] || [])[n]; if (!re) return;
@@ -224,6 +240,7 @@ ${ASK[(M() || {}).live] ? `- ONE QUESTION: once, right after the agent first exp
   const rebsFor = fam => { const s = sc(); return s ? OBJ[fam].map(re => (s.rebs.find(x => re.test(x[0])) || [])[0]).filter(Boolean) : []; };
   const sc = () => { try { const f = document.getElementById("caFrame").contentWindow, k = { brooks: "adpNew", johnson: "preNew", whitaker: "globe", delgado: "policy", boone: "preNew" }[M().live]; return f.CA_DATA.SCRIPTS[k]; } catch (e) { return null; } };
   function onCall(d) {
+    { const k = M(); if (k && /^reb:/.test(d.act) && k.rebNow && d.text === k.rebNow) { k.rebNow = null; k.used = k.used || {}; if (!k.guided) k.flash = []; I.paintCoach(); } }
     const m = M(); if (!m || m.now == null) return; const re = OBJ[m.live][m.now];
 if (!re) return;
     if (/^reb:/.test(d.act)) { if (re.test(d.text || "")) { (m.used = m.used || {})[m.now] = 1; m.now = null; m.flash = []; } else if (m.stage === "first") m.flash = ["That's a different one. Find the one that matches what they said."]; I.paintCoach(); }
@@ -247,6 +264,7 @@ if (!re) return;
           { p: "It's ringing. A real AI client picks up.", ev: "live", h: "#dkPhone" }
         ], now ? [
           { p: `You're live. Read what Call Assist shows, tap ${f1}'s answers, and get ${f1} to start right now.`, ok: () => rp && rp.decision === "now", h: "ca:.choices" },
+          { p: `${f1} said yes. Before you present, log the call in Epic: Chatter Feed, Log a Call, a short note, Log a Call. Then close it.`, ok: () => !!M().logged && !U().chat, h: () => M().logged ? ".ep-modal .fo [data-d=chclose]" : chatH(fam) },
           { p: `${f1} said yes. Stay on the phone. Press ••• on ${n.split(" ")[0]}'s line and choose Send Lead to eApp.`, ok: () => !!L(fam).sent, h: () => $q(`[data-d='send:${fam}']`) ? `[data-d='send:${fam}']` : rowH(fam, ` [data-d='dots:${fam}']`)() },
           { p: `Keep talking while you open the eApp tab at the top. Individual eApp, Start Presentation, click ${n.split(" ")[0]}, then Start Presentation With Lead.`, ok: () => U().e.lead === fam, h: "[data-d=with], [data-d='mi:Start Presentation'], [data-d='menu:Individual eApp'], .dk-tabs [data-d='tab:eapp']" },
           { p: `Confirm ${f1}'s info out loud and fill in what's missing. Then press Continue.`, ok: () => ["company", "mtb"].includes(U().e.scr), h: "[data-d=next]" },
@@ -266,6 +284,7 @@ if (!re) return;
         if (c.stage === "appt" && a.decision !== "booked") why.push("This one needs a booked day and time.");
         if (c.stage === "now" && a.decision !== "now") why.push("This one needs them to start right now.");
         if (c.stage === "now" && a.decision === "now" && !started) why.push("They said yes, but you didn't get them into eApp before you hung up.");
+        if (c.stage === "now" && a.decision === "now" && !m.logged) why.push("Log the call in Epic before you start the presentation: Chatter Feed, Log a Call.");
         if (/first|call/.test(c.stage) && a.decision === "hung_up") why.push("They hung up on you.");
         const pass = !why.length; a.pass = pass; a.lesson = { id, need: passOf(c), why }; save();
         return { score: a.total || 0, pass, why, reb: m.raised ? [Object.keys(m.used || {}).length, Object.keys(m.raised).length] : null, moments: (a.moments || []).slice(0, 2), ok: window.__COURSE ? window.__COURSE.parts(id) : c.fams };
