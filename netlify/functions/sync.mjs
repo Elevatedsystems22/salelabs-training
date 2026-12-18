@@ -64,7 +64,7 @@ export default async (req) => {
     const g = gate(await inviteOk(token, url.searchParams.get("device"), url.searchParams.get("dkey"))); if (g) return g;
     let rec = await store().get(token + "/" + key, { type: "json" }).catch(() => null);
     if (!rec || !rec.carryChecked) rec = (await carryOver(token, key, rec)) || rec;
-    return json(rec ? { state: rec.state, updatedAt: rec.updatedAt } : { state: null, updatedAt: 0 });
+    return json(rec ? { state: rec.state, updatedAt: rec.updatedAt, ...(rec.resetAt ? { resetAt: rec.resetAt } : {}) } : { state: null, updatedAt: 0 });
   }
 
   if (req.method === "POST") {
@@ -76,11 +76,13 @@ export default async (req) => {
     const g = gate(await inviteOk(token, b.device, b.deviceKey)); if (g) return g;
     const st = store(), id = token + "/" + key;
     const cur = await st.get(id, { type: "json" }).catch(() => null);
+    // The manager started this agent over: a device still holding the old progress can't send it back.
+    if (cur && cur.resetAt && !((Number(b.state.resetSeen) || 0) >= cur.resetAt)) return json({ ok: false, reset: true, resetAt: cur.resetAt, stale: true });
     // Never overwrite: merge with what's saved, so a pass earned on one device can't be erased by an older copy on another.
-    const merged = !cur ? b.state : cur.updatedAt > updatedAt ? mergeProgress(b.state, cur.state) : mergeProgress(cur.state, b.state);
+    const merged = !cur || !cur.state ? b.state : cur.updatedAt > updatedAt ? mergeProgress(b.state, cur.state) : mergeProgress(cur.state, b.state);
     const changed = JSON.stringify(merged) !== JSON.stringify(b.state);
     const at = Math.max(updatedAt, cur ? cur.updatedAt : 0) + (changed ? 1 : 0);
-    await st.setJSON(id, { state: merged, updatedAt: at, savedAt: new Date().toISOString(), ...(cur && cur.carryChecked ? { carryChecked: true } : {}) });
+    await st.setJSON(id, { state: merged, updatedAt: at, savedAt: new Date().toISOString(), ...(cur && cur.carryChecked ? { carryChecked: true } : {}), ...(cur && cur.resetAt ? { resetAt: cur.resetAt } : {}) });
     return json(changed ? { ok: true, changed: true, stale: true, updatedAt: at } : { ok: true, updatedAt: at });
   }
   return json({ error: "not_found" }, 404);
