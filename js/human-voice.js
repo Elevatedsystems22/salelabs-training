@@ -48,7 +48,7 @@ Your words are spoken by an expressive voice, so write speech, not writing.
 
   /* ---------- quicker answers on the phone ---------- */
   // After a statement the client used to wait 2.5 seconds. If the agent keeps talking, the reply is dropped before it plays.
-  const WAIT = { short: 1100, normal: 1700, long: 2400 };
+  const WAIT = { short: 900, normal: 1500, long: 2200 };
   const oTick = engineTick;
   engineTick = function () {
     if (rp && rp.dial && rp.phase === "live" && !rp.ended && !rp.familySpeaking) {
@@ -63,5 +63,24 @@ Your words are spoken by an expressive voice, so write speech, not writing.
   const oBody = siteBody;
   siteBody = function (prompt, opts) { const b = oBody(prompt, opts); if (b.tier === "family" && rp && rp.dial && rp.mode !== "exam" && rp.phase === "live") b.tier = "phone"; return b; };
 
-  window.__VOICE = { clean, TALK, WAIT };
+  /* ---------- start talking after the first sentence ---------- */
+  // On phone calls the client's first sentence is spoken as soon as it's written, while the AI is still writing the rest.
+  const early = t => {
+    const lines = String(t || "").split("\n"), i = lines.findIndex(l => /^[A-Za-z]+\s*:\s*\S/.test(l)); if (i < 0) return t;
+    const m = /^([A-Za-z]+)\s*:\s*(.*)$/.exec(lines[i]), body = m[2], cut = /^(?:\[[^\]]*\]\s*)?[^\[\]]{3,}?[.?!…](?=\s+[^\s\[])/.exec(body);
+    if (!cut) return t;
+    lines.splice(i, 1, `${m[1]}: ${cut[0]}`, `${m[1]}: ${body.slice(cut[0].length).trim()}`); return lines.join("\n");
+  };
+  const oReq = requestFamily;
+  requestFamily = function () {
+    if (!rp || !rp.dial || !sampleFn) return oReq.apply(this, arguments);
+    const real = sampleFn;
+    sampleFn = Object.assign(async function (p, o) {
+      const on = o && o.onText, o2 = Object.assign({}, o, on ? { onText: x => on(Object.assign({}, x, { text: early(x.text) })) } : {});
+      const r = await real.call(this, p, o2); return Object.assign({}, r, { text: early(r.text || "") });
+    }, real);
+    try { return oReq.apply(this, arguments); } finally { sampleFn = real; }
+  };
+
+  window.__VOICE = { clean, TALK, WAIT, early };
 })();
