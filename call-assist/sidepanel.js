@@ -150,7 +150,8 @@
     return {
       client: first || "(client)", CLIENT: (first || "(client)").toUpperCase(),
       agent: S.settings.agentName || "(agent)",
-      sponsor: f.sponsor ? displayName(f.sponsor) : "(sponsor)", rel: f.relationship ? f.relationship.toLowerCase() : "(relationship)"
+      sponsor: f.sponsor ? displayName(f.sponsor).split(/\s+/)[0] : "(sponsor)", sponsorFull: f.sponsor ? displayName(f.sponsor) : "(sponsor)", rel: f.relationship ? f.relationship.toLowerCase() : "(relationship)",
+      ...SPONSOR_PRONOUNS(f.sponsor ? displayName(f.sponsor).split(/\s+/)[0] : "", f.sponsorGender)
     };
   }
   // What the client already answered: if they said they're not married, drop the spouse lines.
@@ -159,11 +160,11 @@
   function paraHtml(str) {
     str = forThem(str);
     const n = names();
-    const fillPlain = (t) => t.replace(/\{(client|CLIENT|agent|sponsor|rel)\}/g, (m, k) => n[k]);
+    const fillPlain = (t) => t.replace(/\{(client|CLIENT|agent|sponsorFull|sponsor|rel|She|she|her|theirs|their)\}/g, (m, k) => n[k]);
     return "<p style=\"font-size:" + S.fs + "px\">" + str.split(/(\[[^\]]*\])/).map((p) => {
       if (!p) return "";
       if (p[0] === "[" && p[p.length - 1] === "]") return "<span class=\"hl\">" + esc(fillPlain(p.slice(1, -1))) + "</span>";
-      return p.split(/(\{(?:client|CLIENT|agent|sponsor|rel)\})/).map((q) => {
+      return p.split(/(\{(?:client|CLIENT|agent|sponsorFull|sponsor|rel|She|she|her|theirs|their)\})/).map((q) => {
         const m = q.match(/^\{(\w+)\}$/);
         return m ? "<span class=\"hl\">" + esc(n[m[1]]) + "</span>" : esc(q);
       }).join("");
