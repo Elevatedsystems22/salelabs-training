@@ -5512,7 +5512,7 @@ function inviteTab() {
     const m = mgr.managers.find(x => x.id === inv.managerId);
     return `<tr><td><b>${esc(inv.first)} ${esc(inv.last)}</b>${courseTag(inv.course)}<div class="small">Sent ${esc(ago(inv.createdAt))}</div></td><td>${inv.phone ? `<div>${esc(inv.phone)}</div>` : ""}${inv.email ? `<div class="small">${esc(inv.email)}</div>` : ""}</td><td>${m ? esc(m.name) : "–"}</td>
       <td>${inv.acceptedAt ? `<span class="status on">Started ${esc(ago(inv.acceptedAt))}</span>` : `<span class="status behind">Not started</span>`}${(() => { const dv = inv.devices || [], mx = mgr.maxDevices || 2; return `<div class="small" style="margin-top:6px" title="${esc(dv.map(d => d.label + " (set up " + ago(d.addedAt) + ")").join(", "))}">Devices: ${dv.length} of ${mx}${dv.length ? " · " + esc(dv.map(d => d.label).join(", ")) : ""}</div>${dv.length ? `<button class="linkbtn" data-idevreset="${esc(inv.token)}" data-iname="${esc(inv.first)}" type="button">Reset devices</button><button class="linkbtn" data-iprogreset="${esc(inv.token)}" data-iname="${esc(inv.first)}" type="button">Reset training</button>` : ""}`; })()}</td>
-      <td><div class="row" style="flex-wrap:nowrap"><button class="linkbtn" data-iresend="${esc(inv.token)}" data-iname="${esc(inv.first)}" type="button">Resend</button><button class="linkbtn" data-icopy="${esc(inv.token)}" type="button">Copy link</button><button class="linkbtn" data-iremove="${esc(inv.token)}" data-iname="${esc(inv.first + " " + inv.last)}" type="button">Remove</button></div><span class="small" data-icopied="${esc(inv.token)}" role="status"></span></td></tr>`;
+      <td><div class="row" style="flex-wrap:nowrap"><button class="linkbtn" data-iresend="${esc(inv.token)}" data-iname="${esc(inv.first)}" type="button">Resend</button><button class="linkbtn" data-iname-edit="${esc(inv.token)}" data-ifirst="${esc(inv.first || "")}" data-ilast="${esc(inv.last || "")}" type="button">Edit name</button><button class="linkbtn" data-icopy="${esc(inv.token)}" type="button">Copy link</button><button class="linkbtn" data-iremove="${esc(inv.token)}" data-iname="${esc(inv.first + " " + inv.last)}" type="button">Remove</button></div><span class="small" data-icopied="${esc(inv.token)}" role="status"></span></td></tr>`;
   }).join("")}</tbody></table></div>`;
   return h;
 }
@@ -6053,6 +6053,12 @@ function afterManagerRender() {
       try { await mgrApi("/api/team/invite/devices/reset", { method: "POST", body: JSON.stringify({ token: b.dataset.idevreset }) }); if (msg) msg.textContent = "Devices reset"; mgrLoad(); } catch (e) { if (msg) msg.textContent = "Couldn't reset: " + e.message; }
     });
   });
+  document.querySelectorAll("[data-iname-edit]").forEach(b => b.onclick = async () => {
+    const first = (prompt("First name", b.dataset.ifirst || "") || "").trim(); if (!first) return;
+    const last = (prompt("Last name", b.dataset.ilast || "") || "").trim();
+    const msg = document.querySelector(`[data-icopied="${CSS.escape(b.dataset.inameEdit)}"]`);
+    try { await mgrApi("/api/team/invite/update", { method: "POST", body: JSON.stringify({ token: b.dataset.inameEdit, first, last }) }); if (msg) msg.textContent = "Name saved"; mgrLoad(); } catch (e) { if (msg) msg.textContent = "Couldn't save: " + e.message; }
+  });
   document.querySelectorAll("[data-iprogreset]").forEach(b => b.onclick = () => {
     confirmModal("Start " + b.dataset.iname + "'s training over?", "Their lessons, scores and calls on this link are cleared, on every device. They keep the same link. This can't be undone.", "Reset training", async () => {
       const msg = document.querySelector(`[data-icopied="${CSS.escape(b.dataset.iprogreset)}"]`);
@@ -6346,7 +6352,7 @@ async function handleInvite() {
     } catch (e) { inviteState.error = e.message; }
     inviteState.loading = false; render();
   } else if (store.invite && store.invite.token && SYNC_ON) {
-    try { const r = await fetch("/api/invite?token=" + encodeURIComponent(store.invite.token)); if (r.ok) { const j = await r.json(); store.manager = j.manager || null; store.upline = j.upline || (j.manager ? [j.manager] : []); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} if (view.name === "home" || view.name === "help") render(); } } catch (e) {}
+    try { const r = await fetch("/api/invite?token=" + encodeURIComponent(store.invite.token)); if (r.ok) { const j = await r.json(); if (j.invite && j.invite.first) { store.name = (j.invite.first + " " + (j.invite.last || "")).trim(); Object.assign(store.invite, { first: j.invite.first, last: j.invite.last }); } store.manager = j.manager || null; store.upline = j.upline || (j.manager ? [j.manager] : []); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} if (view.name === "home" || view.name === "help") render(); } } catch (e) {}
   }
 }
 /* Report a problem: a short form that goes to Brandon (text + email) and to the manager view's Reports tab.
