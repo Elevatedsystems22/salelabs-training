@@ -4,6 +4,8 @@
    and MODEL_SMART (final call grading; default Sonnet).
    The family's instructions are sent as a cached "system" block so each turn of a call only pays full price for the new part. */
 import { allowed, json } from "../lib/guard.mjs";
+// Answer right away, with no silent thinking first: Haiku turns it off with "disabled", Sonnet with "between_tools".
+const noThink = model => ({ thinking: { type: /haiku/.test(model) ? "disabled" : "between_tools" } });
 import CHECK_PROMPTS from "../lib/check-prompts.json" with { type: "json" };
 import { addUsage, claudePrice, whoFrom } from "../lib/usage.mjs";
 
@@ -15,7 +17,7 @@ async function speedCheck() {
   const one = async (model, n, off) => {
     const t0 = Date.now(); let first = 0, line = 0, txt = "";
     const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: 120, stream: true, ...(off ? { thinking: { type: "disabled" } } : {}), system: [{ type: "text", text: sys, cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: "TRANSCRIPT SO FAR:\nAgent: Hi, is this Danielle? This is Jordan with Globe Life. I'm calling about the free benefit Keisha left you. Did I catch you at an okay time?" + (n ? " " : "") + "\n\nWrite Danielle's reply." }] }) });
+      body: JSON.stringify({ model, max_tokens: 120, stream: true, ...(off ? noThink(model) : {}), system: [{ type: "text", text: sys, cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: "TRANSCRIPT SO FAR:\nAgent: Hi, is this Danielle? This is Jordan with Globe Life. I'm calling about the free benefit Keisha left you. Did I catch you at an okay time?" + (n ? " " : "") + "\n\nWrite Danielle's reply." }] }) });
     if (!r.ok) return { model, error: r.status, detail: (await r.text()).slice(0, 200) };
     const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
     for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let i;
@@ -34,7 +36,7 @@ async function qualityCheck(models, think) {
   await Promise.all(Object.entries(CHECK_PROMPTS).flatMap(([lesson, steps]) => Object.entries(steps).flatMap(([step, b]) => models.map(async model => {
     const t0 = Date.now();
     const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: 300, ...(think ? {} : { thinking: { type: "disabled" } }), system: [{ type: "text", text: b.system, cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: b.prompt }] }) });
+      body: JSON.stringify({ model, max_tokens: 300, ...(think ? {} : noThink(model)), system: [{ type: "text", text: b.system, cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: b.prompt }] }) });
     const j = await r.json().catch(() => ({})), tx = (j.content || []).find(c => c.type === "text");
     out.push({ lesson, step, model: model.replace("claude-", ""), ms: Date.now() - t0, thought: (j.content || []).some(c => c.type === "thinking"), text: tx ? tx.text : JSON.stringify(j).slice(0, 300) });
   }))));
@@ -66,7 +68,7 @@ export default async (req) => {
   const upstream = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: smart ? 4000 : 1200, stream: true, ...(system ? { system } : {}), messages: [{ role: "user", content: userContent }] }),
+    body: JSON.stringify({ model, max_tokens: smart ? 4000 : 1200, stream: true, ...(phone ? noThink(model) : {}), ...(system ? { system } : {}), messages: [{ role: "user", content: userContent }] }),
     signal: req.signal
   });
   if (!upstream.ok || !upstream.body) {
