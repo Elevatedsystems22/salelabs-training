@@ -1,6 +1,6 @@
 /* =========================================================
    THE BOUNCING MOUSE: in a walk-through, a mouse pointer bounces on the next thing to click,
-   in Epic, eApp and Call Assist, and glides to the next one after each step.
+   in Epic, eApp and Call Assist, and travels across the screen to the next one after each step.
    It follows the orange outline, never blocks a click, and hides when there's nothing to click,
    when the spot is covered, or when the agent's own mouse is already there.
    ========================================================= */
@@ -8,7 +8,7 @@
   const DK = window.__DESK; if (!DK) return;
   const css = document.createElement("style");
   css.textContent = `#dkMouse { position: fixed; left: 0; top: 0; z-index: 60; width: 34px; height: 40px; pointer-events: none; opacity: 0; transition: transform .45s cubic-bezier(.3,.9,.4,1), opacity .18s; will-change: transform; }
-  #dkMouse.on { opacity: 1; } #dkMouse svg { display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); animation: dkm .8s cubic-bezier(.45,0,.55,1) infinite alternate; }
+  #dkMouse.on { opacity: 1; } #dkMouse.fly svg { animation: none; } #dkMouse.fly::before { display: none; } #dkMouse svg { display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); animation: dkm .8s cubic-bezier(.45,0,.55,1) infinite alternate; }
   #dkMouse::before { content: ""; position: absolute; left: -11px; top: -11px; width: 26px; height: 26px; border-radius: 50%; border: 3px solid #f59e0b; animation: dkr 1.6s ease-out infinite; }
   @keyframes dkm { from { transform: translate(0,0); } to { transform: translate(5px,9px); } } @keyframes dkr { 0% { transform: scale(.35); opacity: 0; } 12% { opacity: .95; } 60%, 100% { transform: scale(1.25); opacity: 0; } }
   #dk tr.dk-hint > td { background: #fff4d6 !important; box-shadow: inset 0 3px 0 #f59e0b, inset 0 -3px 0 #f59e0b; }
@@ -17,6 +17,16 @@
   const m = document.createElement("div"); m.id = "dkMouse"; m.setAttribute("aria-hidden", "true");
   m.innerHTML = `<svg width="34" height="40" viewBox="0 0 34 40"><path d="M2 2v27.5l6.9-6.3 4.6 11.2 5.6-2.3-4.6-11H24z" fill="#fff" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
   document.body.appendChild(m);
+  // Where the pointer is now. It travels from here to each new spot, so the agent can follow it across the screen.
+  let cur = [innerWidth * .5, innerHeight * .55], flyT = 0;
+  m.style.transform = `translate(${Math.round(cur[0])}px, ${Math.round(cur[1])}px)`;
+  function go(to) {
+    const d = Math.hypot(to[0] - cur[0], to[1] - cur[1]); if (d < 2) return;
+    const ms = Math.round(Math.min(1200, Math.max(450, 380 + d * .9)));
+    m.style.transition = `transform ${ms}ms cubic-bezier(.45,.05,.25,1), opacity .18s`;
+    m.classList.add("fly"); clearTimeout(flyT); flyT = setTimeout(() => m.classList.remove("fly"), ms);
+    m.style.transform = `translate(${Math.round(to[0])}px, ${Math.round(to[1])}px)`; cur = to;
+  }
 
   const LINK = "button, a, input, select, textarea, [data-d]";
   // A spot on the target that a click would really land on. In a lead's line that means a blank part, not the name or the dots.
@@ -45,7 +55,7 @@
       }
     }
     const show = !!at && !hot;
-    if (at) { const was = m.classList.contains("on"); if (!was && show) { m.style.transition = "opacity .18s"; requestAnimationFrame(() => requestAnimationFrame(() => { m.style.transition = ""; })); } m.style.transform = `translate(${Math.round(at[0])}px, ${Math.round(at[1])}px)`; }
+    if (at) go(at);
     m.classList.toggle("on", show);
   }
   setInterval(place, 120);
