@@ -151,6 +151,12 @@
   finishCall = async function () {
     if (!rp) return;
     if (rp.mis && rp.mis.walk && !/^(booked|now)$/.test(rp.decision) && CA.walkEnd) return CA.walkEnd();
+    // Lessons on the practice desk: the call gets logged in Epic (Chatter Feed, Log a Call), so there's no Call Assist logging step.
+    if (rp.dial && rp.mis && window.__DESK) {
+      const m = window.__DESK.int.M(); if (m) { m.ended0 = true; m.needBook = rp.decision === "booked"; m.needLog = !m.needBook && m.stage !== "now" && !rp.mis.walk; }
+      if (rp.mis.walk) { rp.ended = true; stopLive(); clearInterval(rp.timer); window.__DESK.int.paint(); return; } // a walk-through isn't graded
+      return oFinish();
+    }
     if (rp.dial && rp.ca && rp.ca.started && !rp.ca.dispo && CA.page === "panel" && room() && !rp.wrap) {
       rp.wrap = Date.now(); stopLive(); rp.ended = true;
       const w = win(); if (w) w.press("[data-action=end]");
@@ -185,7 +191,7 @@
     const h = oResults(a), c = a.ca; if (!c) return h;
     const li = (ok, t) => `<li style="padding:6px 0;border-top:1px solid var(--line)">${ok == null ? "•" : ok ? "✓" : "✗"} ${t}</li>`;
     const rows = c.dial
-      ? [li(c.started, c.started ? "Started the call in Call Assist" : "You never pressed Start call in Call Assist, so you had no script"), li(c.answers > 1, `Tapped ${c.answers} of their answers${c.answers > 1 ? "" : ". Tap each answer as they give it and your next line comes up"}`), li(null, c.rebs.length ? "Rebuttals you opened: " + c.rebs.map(esc).join(", ") : "Rebuttals you opened: none"), li(c.dispoOk, c.dispo ? `Logged as “${esc(c.dispo)}”${c.dispoOk ? "" : ", which doesn't match how the call ended"}` : "No disposition logged")]
+      ? [li(c.started, c.started ? "Started the call in Call Assist" : "You never pressed Start call in Call Assist, so you had no script"), li(c.answers > 1, `Tapped ${c.answers} of their answers${c.answers > 1 ? "" : ". Tap each answer as they give it and your next line comes up"}`), li(null, c.rebs.length ? "Rebuttals you opened: " + c.rebs.map(esc).join(", ") : "Rebuttals you opened: none")]
       : [li(c.steps >= 14, `Used ${c.steps} of 20 script steps${c.steps >= 14 ? "" : ". Press Next in Call Assist each time you move in eApp"}`), li(null, c.rebs.length ? "Rebuttals you opened: " + c.rebs.map(esc).join(", ") : "Rebuttals you opened: none")];
     return h.replace(`<div class="card"><details><summary><b>Full transcript`, `<div class="card"><h2>How you used Call Assist</h2><p class="small" style="margin-top:0">Not part of your score. It shows whether you were working from your script.</p><ul style="margin:0;padding-left:0;list-style:none">${rows.join("")}</ul></div><div class="card"><details><summary><b>Full transcript`);
   };
@@ -268,7 +274,7 @@
       { h: "Work the call" },
       { list: ["<b>Click the lead's row</b> in EPIC. Call Assist reads the name, phone, sponsor and lead type, and picks the script.", "<b>New or Old:</b> ADP and Pre-Submit leads have both. Use Old when the lead has been sitting a while.", "<b>Start call &amp; load script</b> brings up your opening line and starts the timer.", "<b>Tap the answer you hear</b> (Married, Has kids…). Your next line comes up. Tapped the wrong one? Tap the step before it at the top to go back."] },
       { h: "When they push back, or can't talk" },
-      { list: ["<b>Rebuttals:</b> tap the objection you heard and read the answer.", "<b>Appt:</b> the lines for booking a time.", "<b>End call → Disposition:</b> pick how it ended and save it, every call."] },
+      { list: ["<b>Rebuttals:</b> tap the objection you heard and read the answer.", "<b>Appt:</b> the lines for booking a time.", "<b>After every call:</b> log it in Epic. Press ••• on the lead, Chatter Feed, then Log a Call. Appointments are booked there too."] },
       { h: "Send the lead to eApp before you present" },
       { list: ["Click the lead's <b>name</b> to open the record, then <b>Details</b>.", "Under Additional Information, click <b>Send Lead to eApp</b>. It turns gray when it's sent.", "In Call Assist, press <b>Zoom presentation</b> or <b>Phone presentation</b>. Booked earlier? It's under <b>Today's appointments</b>."] },
       { warn: "You can't start a presentation with a lead until you've sent it from EPIC. Do it first, every time." },

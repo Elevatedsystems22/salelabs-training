@@ -163,7 +163,7 @@
   const $q = x => document.querySelector("#dk " + x), rowH = (id, x) => () => $q(`tr[data-d='row:${id}']`) ? `tr[data-d='row:${id}']${x || ""}` : $q("#dkMq") ? "#dkMq" : "[data-d='layer:Call Clinic Leads'], [data-d='nav:Geopointe Map'], .dk-tabs [data-d='tab:epic']";
   const tomorrow = t => { const d = new Date(Date.now() + 864e5); return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}, ${t}`; };
   // Booking an appointment in Epic: ••• on the lead, Chatter Feed, Set Activity, date and time, Log a Call.
-  const chatH = id => { const c = U().chat; return !c ? $q(`[data-d='chat:${id}']`) ? `[data-d='chat:${id}']` : rowH(id, ` [data-d='dots:${id}']`)() : c.act !== "Appointment" ? "[data-x='ch:act']" : !c.when ? "#dkf_chwhen" : !c.det ? "#dkf_chdet" : "[data-d=chlog]"; };
+  const chatH = id => { const c = U().chat, bk = (M() || {}).needBook; return !c ? $q(`[data-d='chat:${id}']`) ? `[data-d='chat:${id}']` : rowH(id, ` [data-d='dots:${id}']`)() : !c.form ? "[data-d=chform]" : bk && c.st !== "In Progress" ? "[data-x='ch:st']" : bk && c.act !== "Appointment" ? "[data-x='ch:act']" : bk && !c.when ? "#dkf_chwhen" : !c.det ? "#dkf_chdet" : "[data-d=chlog]"; };
   /* =========================================================  LIVE CALLS  ========================================================= */
   const LT = { brooks: "ADP Referral", johnson: "Pre-Submit", whitaker: "Globe Lapsed", delgado: "Policy Owner", boone: "Pre-Submit" };
   const WHO = { brooks: "Danielle", johnson: "Tasha", whitaker: "Earl", delgado: "Ray", boone: "Travis" };
@@ -176,9 +176,9 @@
   // What each client pushes back with, and the button in Rebuttals that answers it.
   const OBJ = { brooks: [/free/i, /insurance/i], johnson: [/quotes/i, /talk right now/i], whitaker: [/debt collector/i, /canceled/i], delgado: [/verify/i, /busy/i], boone: [/don't know what/i, /taken care of/i] };
   const BRIEF = {
-    first: (w, n) => `Run the whole call yourself. Pull up your leads, put the newest on top, call ${n}, book a time, log it in Call Assist, then book it in Epic.`,
-    call: (w, n, t) => `Put your newest leads on top, find ${n} and make the call (${t}). ${w === n.split(" ")[0] ? "" : w + " answers. "}If you book it, log it in Call Assist, then book it in Epic.`,
-    appt: (w, n) => `Put your newest leads on top and call ${n}. ${w} can't do it now, so lock in a day and time. Log it in Call Assist, then book it in Epic.`,
+    first: (w, n) => `Run the whole call yourself. Pull up your leads, put the newest on top, call ${n}, book a time, then log the call and book it in Epic.`,
+    call: (w, n, t) => `Put your newest leads on top, find ${n} and make the call (${t}). ${w === n.split(" ")[0] ? "" : w + " answers. "}Log the call in Epic, and book it there if they say yes.`,
+    appt: (w, n) => `Put your newest leads on top and call ${n}. ${w} can't do it now, so lock in a day and time. Then log the call and book it in Epic.`,
     now: (w, n) => `Put your newest leads on top and call ${n}. Get ${w} to start now, send the lead to eApp, and get to the Company Introduction before you hang up.`
   };
   const passOf = c => c.stage === "first" ? 60 : PASS;
@@ -198,7 +198,14 @@
 - THIS IS A LESSON. The agent is following directions on screen for the first time. Be an easy, friendly client from the first word. Talk like a real person on the phone: one short sentence at a time.
 - Never object, doubt, push back, hesitate or ask why. Don't say you're busy, not interested, already covered or suspicious, even if your background says so. Just say okay and go along.
 - Answer only what they ask. If they're explaining something, say something like "Okay" or "Oh, that's nice."
-`;
+${ASK[(M() || {}).live] ? `- ONE QUESTION: once, right after the agent first explains why they're calling, ask this in your own words, calmly and curiously, not pushing back: "${ASK[M().live]}" Put note=OBJ1 on that #STATE line. Then wait. Whatever answer they read to you, say okay and go along. Never ask it again.
+` : ""}${ASK2[(M() || {}).live] ? `- A SECOND QUESTION: later in the call, after they've asked about your family, ask this once in your own words: "${ASK2[M().live]}" Put note=TIP on that #STATE line. Whatever they tell you, sound glad and go along.
+` : ""}`;
+  // A question that's answered in Call Assist's Tips, and the Tips section that answers it.
+  const ASK2 = { brooks: "So what do I actually get with it?", whitaker: "What does the coverage actually pay?", delgado: "What benefits do I get every year?" };
+  const TIPS = { brooks: "Benefits to highlight", whitaker: "Coverage details", delgado: "Annual benefits" };
+  // The question each walk-through client asks, so the agent uses Rebuttals during the call (matches the first item in OBJ).
+  const ASK = { brooks: "Wait, why is it free?", johnson: "I was really just looking for a quote.", whitaker: "Hold on, is this a debt collector?", delgado: "Why do you need to verify my information?" };
   const easy = (t, stage) => t.replace(/\n- How this lead type usually acts:[^\n]*/, "").replace(/- Right now:[^\n]*/, stage === "now" ? "- Right now: You're at home with free time." : "- Right now: You have a few minutes to talk, but you can't sit down and go through everything until tomorrow.").replace(/HOW TO BEHAVE[\s\S]*?(?=- Answer the family questions)/, () => EASY(stage))
     .replace(/- OUTCOME RULES:[^\n]*\n/, () => stage === "now" ? "- OUTCOME RULES: When they ask if you can go through it now, say yes right away and set decision=now. Keep decision=now for the rest of the call.\n" + RULE.now(rp.fam).split("\n").slice(1).join("\n") + "\n" : "- OUTCOME RULES: When they ask to set a time, pick one of the times they offer, for tomorrow, and set decision=booked. If they ask to start now, say tomorrow works better. Give a simple email address if they ask for one.\n")
     .replace(/TASK: The agent has gone quiet[^\n]*/, "TASK: The agent is finding their place on the screen. Say nothing. Write only the #STATE line.");
@@ -206,12 +213,12 @@
   // The client's reply carries a hidden tag when it's an objection, so the bar at the top can point the agent to Rebuttals.
   function tapSample() {
     if (!sampleFn || sampleFn.tapped) return; const o = sampleFn;
-    sampleFn = Object.assign(async function () { const r = await o.apply(this, arguments); try { const m = /#STATE[^\n]*note=\s*OBJ([12])/.exec(r.text || ""); if (m) pushback(+m[1] - 1); } catch (e) {} return r; }, o, { tapped: true });
+    sampleFn = Object.assign(async function () { const r = await o.apply(this, arguments); try { const m = /#STATE[^\n]*note=\s*OBJ([12])/.exec(r.text || ""); if (m) pushback(+m[1] - 1); } catch (e) {} try { const k = M(); if (k && k.guided && !k.tipDone && /#STATE[^\n]*note=\s*TIP/.test(r.text || "")) { k.tipNow = 1; I.paintCoach(); } } catch (e) {} return r; }, o, { tapped: true });
   }
   function pushback(n) {
     const m = M(); if (!m || !m.live || !rp || !rp.mis) return; const re = (OBJ[m.live] || [])[n]; if (!re) return;
     (m.raised = m.raised || {})[n] = 1; m.now = n; const s = sc(), t = s && (s.rebs.find(r => re.test(r[0])) || [])[0], who = WHO[m.live]; 
-    if (m.stage === "first" && t) { m.flash = [`${who} pushed back. Your answer is in Rebuttals.`]; I.paintCoach(); }
+    if (t && !m.guided) { m.flash = [`${who} pushed back. Your answer is in Rebuttals.`]; I.paintCoach(); }
   }
   // The names of the rebuttals this client will need later.
   const rebsFor = fam => { const s = sc(); return s ? OBJ[fam].map(re => (s.rebs.find(x => re.test(x[0])) || [])[0]).filter(Boolean) : []; };
@@ -246,9 +253,8 @@ if (!re) return;
           { p: "Press Next in Call Assist until you see the Company Introduction. Read it to your client, then press Next in eApp.", ok: () => U().e.scr === "mtb", h: "[data-d=next]" },
           { p: "That's a presentation started. Hang up to get your score.", ok: () => !live() && I.P() && I.P().st !== "ring", h: "#dkPhone [data-d=hang]" }
         ] : [
-          { p: c.stage === "appt" ? `You're live. Handle what ${f1} says, then set a day and time. Hang up when it's booked.` : `You're live. Read what Call Assist shows and tap ${f1}'s answers. Open Rebuttals if ${f1} pushes back. Hang up when you're done.`, ok: () => { if (!rp || !rp.ended) return false; M().needBook = rp.decision === "booked"; return true; }, h: "ca:.choices" },
-          { p: "Log the call in Call Assist: pick how it ended, then press Save & log call.", ev: "logged", h: "ca:[data-action=save]" },
-          { p: `Now book it in Epic, so it's on your list. Press ••• on ${n.split(" ")[0]}'s line, then Chatter Feed. Set Activity is Appointment. Put in the date and time, add your notes, and press Log a Call.`, ok: () => !I.bookDue(), h: () => chatH(fam) }
+          { p: c.stage === "appt" ? `You're live. Handle what ${f1} says, then set a day and time. Hang up when it's booked.` : `You're live. Read what Call Assist shows and tap ${f1}'s answers. Open Rebuttals if ${f1} pushes back. Hang up when you're done.`, ok: () => { const m = M(); if (m.ended0) return true; if (!rp || !rp.ended) return false; m.needBook = rp.decision === "booked"; m.needLog = !m.needBook; return true; }, h: "ca:.choices" },
+          { p: () => M().needBook ? `Log it and book it in Epic. Press ••• on ${n.split(" ")[0]}'s line, Chatter Feed, then Log a Call. Status: In Progress. Set Activity: Appointment. Put in the day and time, and notes that will help you remember the call: email, who'll be there, kids' names. Press Log a Call.` : `Log the call in Epic. Press ••• on ${n.split(" ")[0]}'s line, Chatter Feed, then Log a Call. Leave Status on Completed, write a note about how it went, and press Log a Call.`, ok: () => !I.bookDue(), h: () => chatH(fam) }
         ], [{ p: "Nice work. Scoring your call, about 20 seconds.", ev: "never", ok: () => !!(M() && M().scored), h: "" }]);
       },
       score(m) {
@@ -258,7 +264,6 @@ if (!re) return;
         if (c.stage === "first" && m.raised && !m.used) why.push(`${WHO[m.part]} pushed back, and you didn't use Rebuttals. That's where your answer is.`);
         if ((a.critical || []).length) why.push(a.critical[0]);
         if (c.stage === "appt" && a.decision !== "booked") why.push("This one needs a booked day and time.");
-        if (/first|appt/.test(c.stage) && a.decision === "booked" && m.dispo !== "Appointment Set") why.push("You booked it, but Call Assist has it logged as something else. Pick Appointment Set.");
         if (c.stage === "now" && a.decision !== "now") why.push("This one needs them to start right now.");
         if (c.stage === "now" && a.decision === "now" && !started) why.push("They said yes, but you didn't get them into eApp before you hung up.");
         if (/first|call/.test(c.stage) && a.decision === "hung_up") why.push("They hung up on you.");
@@ -279,8 +284,8 @@ if (!re) return;
   });
 
   /* =========================================================  LESSON PAGES  ========================================================= */
-  const STEPS_LI = { list: ["Press Start. Epic and Call Assist open side by side, right here in SaleLabs.", "Pull up your leads in Epic and click the lead. It loads in Call Assist.", "Press <b>Start call & load script</b>. That starts the call.", "Read what it shows you. Tap the client's answer to get your next line.", "If they push back, open <b>Rebuttals</b>."] };
-  const call = (id, sum, tip) => ({ title: LIVE[id].t, minutes: 10, summary: sum, quiz: [], blocks: [{ h: "You'll do the whole thing" }, STEPS_LI, { h: "When it's over" }, { p: "Hang up, pick how the call ended, and press <b>Save & log call</b>. Then you get your score." }, { tip }] });
+  const STEPS_LI = { list: ["Press Start. Epic and Call Assist open side by side, right here in SaleLabs.", "Pull up your leads in Epic and click the lead. It loads in Call Assist.", "Press <b>Start call & load script</b>. That starts the call.", "Read what it shows you. Tap the client's answer to get your next line.", "If they push back, open <b>Rebuttals</b>. If they ask what they get, <b>Tips</b> has it."] };
+  const call = (id, sum, tip) => ({ title: LIVE[id].t, minutes: 10, summary: sum, quiz: [], blocks: [{ h: "You'll do the whole thing" }, STEPS_LI, { h: "When it's over" }, { p: "Hang up, then log the call in Epic: <b>•••</b> on the lead, <b>Chatter Feed</b>, <b>Log a Call</b>. If they booked, set Status to <b>In Progress</b>, Set Activity to <b>Appointment</b>, put in the day and time, and write notes you'll want later, like their email. Then you get your score." }, { tip }] });
   const more = (id, t) => ({ p: `Want to read up first? <button type="button" class="btn small secondary" data-go="module" data-id="${id}">${t}</button>` });
   const TXT = {
     q_ca: { title: LIVE.q_ca.t, minutes: 10, quiz: [], summary: "You'll call Danielle from Epic, and an AI client answers and talks back. You don't have to know anything yet. Call Assist shows you what to say.", blocks: [{ h: "What you'll do" }, { list: ["Press Start. Epic opens on the left and Call Assist on the right, right here in SaleLabs. There's nothing to install.", "Pull up your leads in Epic and click Danielle's line. She loads in Call Assist.", "Press <b>Start call & load script</b>, then click her phone number.", "Read what Call Assist shows you. Tap her answer to get your next line.", "When she pushes back, open <b>Rebuttals</b> and read the answer.", "Book a time, hang up, and log the call."] }, { tip: "The bar at the top of the screen tells you each step, and the next thing to click is outlined in orange." }] },
@@ -353,6 +358,6 @@ if (!re) return;
   render = function () {
     const r = oRen.apply(this, arguments); addNav();
     if (view.name === "setup" && store.name && !accessLocked() && !(typeof DEVGATE !== "undefined" && DEVGATE)) { const m = document.getElementById("main"), y = m.scrollTop; m.innerHTML = setupView(); m.scrollTop = y; const h = m.querySelector("[data-go=home]"); if (h) h.onclick = () => { view = { name: "home" }; render(); }; } document.querySelectorAll(".page p.lead").forEach(p => W.forEach(([a, b]) => { if (p.textContent.includes(a)) p.textContent = p.textContent.replace(a, b); })); return r; };
-  window.__MIS = { LIVE, TXT, setupView, pull, rowH, tomorrow, WHO, LT, passOf, small, rebsFor, whenOf: w => { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(w) || []; return `${+m[2]}/${+m[3]}/${m[1]}, ${(+m[4] % 12) || 12}:${m[5]} ${+m[4] < 12 ? "AM" : "PM"}`; } };
+  window.__MIS = { TIPS, LIVE, TXT, setupView, pull, rowH, tomorrow, WHO, LT, passOf, small, rebsFor, whenOf: w => { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(w) || []; return `${+m[2]}/${+m[3]}/${m[1]}, ${(+m[4] % 12) || 12}:${m[5]} ${+m[4] < 12 ? "AM" : "PM"}`; } };
   render();
 })();
