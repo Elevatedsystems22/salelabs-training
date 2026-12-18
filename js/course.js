@@ -26,7 +26,7 @@
     { p: "Start at your computer. Open Google Chrome.", ev: "boot:chrome", h: "[data-d='boot:chrome']" },
     { p: "Click Epic on your bookmarks bar.", ev: "boot:sign", h: "[data-d='boot:sign']" },
     { p: "This is the Epic login. You're on your own computer, so choose This is a private computer.", ev: "pc:private", h: "[data-d='pc:private']" },
-    { p: "Press Submit. On the real page, you'll type your own username and password first.", ev: "boot:", h: "[data-d='boot:']" },
+    { p: "Your practice username and password are already filled in. Press Submit. On the real page, you'll type your own.", ev: "boot:", h: "[data-d='boot:']" },
     { p: "Epic is open. Now open Call Assist at the top. It sits beside Epic and tells you what to say.", ok: () => !!K.CA.page, h: "[data-d=ca]" }
   ];
   const shown = k => { const u = U(), m = u.maps[u.cur], h = m && m.hide || {}; return m && !h[k] && Object.values(h).some(Boolean); };
