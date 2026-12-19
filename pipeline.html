@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hart-Mitchell Pipeline</title>
-<link rel="icon" href="/img/pipeline/heart.png"><link rel="apple-touch-icon" href="/img/pipeline/heart.png"><meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/img/pipeline/heart.png"><link rel="apple-touch-icon" href="/img/pipeline/apple-touch-icon.png">
+<meta name="description" content="New agents from hire to coded, for Hart-Mitchell Agency managers.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Hart-Mitchell Agency">
+<meta property="og:title" content="Hart-Mitchell Pipeline"><meta property="og:description" content="New agents from hire to coded. Sign in with your manager login.">
+<meta property="og:url" content="https://hart-mitchell.agency/pipeline">
+<meta property="og:image" content="https://salelabs.elevatedsystems.site/img/pipeline/share.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://salelabs.elevatedsystems.site/img/pipeline/share.png">
+<meta name="apple-mobile-web-app-title" content="HM Pipeline"><meta name="theme-color" content="#ffffff"><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -204,6 +211,7 @@ textarea{padding:10px;min-height:80px;resize:vertical}
 <div id="login" hidden><form id="loginForm"><img src="/img/pipeline/heart.png" alt=""><h2>Hart-Mitchell Pipeline</h2><p class="note" style="margin:0">Sign in with your SaleLabs manager login.</p>
 <label class="note">Email<input id="lgEmail" type="email" autocomplete="username" required></label>
 <label class="note">Password<input id="lgPw" type="password" autocomplete="current-password" required></label>
+<label class="note" id="lgNewWrap" hidden>Choose your own password (8+ characters)<input id="lgNew" type="password" autocomplete="new-password" minlength="8"></label>
 <div class="err" id="lgErr"></div><button class="btn pri" id="lgBtn">Sign in</button>
 <p class="note" style="margin:0">Forgot your password or need a login? Ask Brandon.</p></form></div>
 <dialog id="dlg" aria-labelledby="dName"><div id="dlgBody"></div></dialog>
@@ -656,7 +664,16 @@ document.addEventListener("submit", async e => {
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.token) { $("lgErr").textContent = j.message || "That email and password didn't match."; return; }
       setTok(j.token);
-      if (j.manager && j.manager.mustChange) { $("lgErr").textContent = "Set your own password first in the SaleLabs manager view, then come back."; return; }
+      if (j.manager && j.manager.mustChange) {
+        // First sign-in with a temporary password: pick their own here.
+        if ($("lgNewWrap").hidden) { $("lgNewWrap").hidden = false; $("lgBtn").textContent = "Save password and sign in"; $("lgErr").textContent = "Welcome! Choose your own password to finish signing in."; $("lgNew").focus(); return; }
+        const nw = $("lgNew").value;
+        if (nw.length < 8) { $("lgErr").textContent = "Use at least 8 characters."; return; }
+        const r2 = await fetch("/api/team/password", { method: "POST", headers: { "content-type": "application/json", Authorization: "Bearer " + j.token }, body: JSON.stringify({ next: nw }) });
+        const j2 = await r2.json().catch(() => ({}));
+        if (!r2.ok || !j2.token) { $("lgErr").textContent = j2.message || "Couldn't save your password."; return; }
+        setTok(j2.token); $("lgNew").value = ""; $("lgNewWrap").hidden = true; $("lgBtn").textContent = "Sign in";
+      }
       $("login").hidden = true; $("lgPw").value = ""; await start();
     } catch (x) { $("lgErr").textContent = "Couldn't reach the server. Try again."; }
     finally { $("lgBtn").disabled = false; }
