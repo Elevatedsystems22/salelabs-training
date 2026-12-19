@@ -24,6 +24,11 @@
   status = 200
 
 [[redirects]]
+  from = "/pipeline"
+  to = "/pipeline.html"
+  status = 200
+
+[[redirects]]
   from = "/full"
   to = "/academy-full.html"
   status = 200
