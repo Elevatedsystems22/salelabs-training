@@ -7,6 +7,7 @@ import { getStore } from "@netlify/blobs";
 import { authManager } from "../lib/auth.mjs";
 import { inviteMap, inScope } from "../lib/org.mjs";
 import { allowed, json } from "../lib/guard.mjs";
+import { pushProgressToGhl } from "../lib/ghl-progress.mjs";
 
 const UID = /^[A-Za-z0-9-]{8,64}$/;
 const str = (v, n) => String(v == null ? "" : v).slice(0, n);
@@ -63,6 +64,8 @@ export default async (req) => {
       const inv = await invites.get(rec.invite, { type: "json" }).catch(() => null);
       if (inv && !inv.acceptedAt) await invites.setJSON(rec.invite, { ...inv, acceptedAt: new Date().toISOString(), uid: rec.uid });
     }
+    // Hart-Mitchell Pipeline: copy the progress onto the agent's GHL contact when it changed (direct API, no n8n).
+    await pushProgressToGhl(rec);
     return json({ ok: true });
   }
 
