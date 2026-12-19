@@ -9,6 +9,8 @@ export const TEST_SEAT_CENTS = 100, TEST_CALL_CENTS = 20;
 /* Brandon's own team: everyone invited before seats started is free, plus the next HOME_FREE_SEATS invites. After that each agent uses a paid seat.
    Kept as the record org/_home; the first time it's read, every existing invite on his team is marked free. */
 export const HOME = "_home", HOME_FREE_SEATS = 10;
+// Brandon (Dec 19, 2026): every invite on his own team is free until he says otherwise. Set to false to go back to seats.
+export const HOME_ALL_FREE = true;
 export async function homeSeats() {
   const ag = agenciesStore();
   let h = await ag.get("org/" + HOME, { type: "json" }).catch(() => null);

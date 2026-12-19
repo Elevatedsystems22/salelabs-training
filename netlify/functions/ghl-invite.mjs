@@ -13,7 +13,7 @@
 import { getStore } from "@netlify/blobs";
 import { json } from "../lib/guard.mjs";
 import { safeEq, managersStore } from "../lib/auth.mjs";
-import { agenciesStore, homeSeats, HOME } from "../lib/org.mjs";
+import { agenciesStore, homeSeats, HOME, HOME_ALL_FREE } from "../lib/org.mjs";
 import { notify } from "../lib/notify.mjs";
 
 const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
@@ -63,7 +63,7 @@ export default async (req) => {
 
   // Seats work as they do for an invite from the manager view.
   const h = await homeSeats();
-  if ((h.seatsUsed || 0) >= (h.seats || 0)) {
+  if (!HOME_ALL_FREE && (h.seatsUsed || 0) >= (h.seats || 0)) {
     const me = await managersStore().get(owner, { type: "json" }).catch(() => null);
     if (me) {
       const [mf, ...mr] = String(me.name || "").split(" ");
@@ -75,7 +75,7 @@ export default async (req) => {
     }
     return json({ error: "no_seats", message: "Your team is out of SaleLabs seats.", seats: h.seats || 0 }, 402);
   }
-  const free = (h.seatsUsed || 0) < (h.freeSeats || 0);
+  const free = HOME_ALL_FREE || (h.seatsUsed || 0) < (h.freeSeats || 0);
   h.seatsUsed = (h.seatsUsed || 0) + 1;
   await agenciesStore().setJSON("org/" + HOME, h);
   await invites.setJSON(token, { ...base, ...(free ? { free: true } : {}) });
