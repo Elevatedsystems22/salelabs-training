@@ -53,6 +53,25 @@ async function managersList(mgrs) {
 const cardOf = m => m ? { name: m.name, position: m.position, phone: m.phone, email: m.email, photo: m.photo } : null;
 const pwOk = p => typeof p === "string" && p.length >= 8 && p.length <= 200;
 
+
+// True when GHL has the email and the phone on two different contacts (or the phone on a contact the email isn't on).
+async function splitContacts(email, phone) {
+  const tok = process.env.GHL_API_TOKEN || "";
+  if (!tok) return false;
+  const loc = process.env.GHL_LOCATION_ID || "sr0w9FzkTrYvXntTcDWG";
+  const find = async (k, v) => {
+    try {
+      const r = await fetch(`https://services.leadconnectorhq.com/contacts/search/duplicate?locationId=${encodeURIComponent(loc)}&${k}=${encodeURIComponent(v)}`,
+        { headers: { Authorization: "Bearer " + tok, Version: "2021-07-28", accept: "application/json" } });
+      if (!r.ok) return "";
+      const j = await r.json().catch(() => null);
+      return (j && j.contact && j.contact.id) || "";
+    } catch (e) { return ""; }
+  };
+  const [byEmail, byPhone] = await Promise.all([find("email", email), find("number", phone)]);
+  return !!(byEmail && byPhone && byEmail !== byPhone);
+}
+
 export default async (req) => {
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, "");
@@ -159,9 +178,18 @@ export default async (req) => {
         await rs.setJSON(rec.id, { hash: hashPw(code), exp: Date.now() + 15 * 60e3, tries: 0, sentAt: Date.now() });
         const [first, ...rest] = String(rec.name || "").split(" ");
         const msg = `Your SaleLabs manager reset code is ${code}. It expires in 15 minutes. If you didn't ask for this, ignore it.`;
-        await logged({ event: "manager_password_reset", role: "manager", first_name: first, last_name: rest.join(" "), full_name: rec.name, phone: rec.phone, email: rec.email,
+        const base = { event: "manager_password_reset", role: "manager", first_name: first, last_name: rest.join(" "), full_name: rec.name,
           sms_text: "SaleLabs: " + msg, email_subject: "Your SaleLabs reset code", email_body: `Hi ${first},\n\n${msg}`,
-          email_parts: { preheader: "Your reset code", lead: [`Hi ${first},`, msg] } }, { id: rec.id }).catch(() => null);
+          email_parts: { preheader: "Your reset code", lead: [`Hi ${first},`, msg] } };
+        // GHL won't put one phone on two contacts. If the manager's email and phone live on different contacts,
+        // send once to each (email-only, then phone-only) so both the text and the email go out.
+        const split = rec.email && rec.phone && await splitContacts(rec.email, rec.phone);
+        if (split) {
+          await logged({ ...base, email: rec.email, phone: "" }, { id: rec.id }).catch(() => null);
+          await logged({ ...base, email: "", phone: rec.phone }, { id: rec.id }).catch(() => null);
+        } else {
+          await logged({ ...base, phone: rec.phone, email: rec.email }, { id: rec.id }).catch(() => null);
+        }
       }
     }
     return json({ ok: true });

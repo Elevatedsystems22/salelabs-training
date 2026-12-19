@@ -35,7 +35,7 @@ async function findContactId(inv, tok) {
   if (inv.ghlContactId && CONTACT.test(inv.ghlContactId)) return inv.ghlContactId;
   if (/^hm[A-Za-z0-9]{10,40}$/.test(inv.token || "")) return inv.token.slice(2);
   // Invited from the manager view: look the contact up by email, then phone.
-  for (const [k, v] of [["email", inv.email], ["phone", inv.phone]]) {
+  for (const [k, v] of [["email", inv.email], ["number", inv.phone]]) {
     if (!v) continue;
     const u = `${API}/contacts/search/duplicate?locationId=${encodeURIComponent(LOC())}&${k}=${encodeURIComponent(v)}`;
     const r = await fetch(u, { headers: headers(tok) }).catch(() => null);
