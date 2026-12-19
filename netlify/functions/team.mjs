@@ -144,6 +144,46 @@ export default async (req) => {
   if (!path.startsWith("/api/team")) return json({ error: "not_found" }, 404);
   if (!process.env.MANAGER_CODE && !process.env.SESSION_SECRET) return json({ error: "missing_code", message: "MANAGER_CODE is not set in Netlify." }, 500);
 
+  /* Forgot password: a 6-digit code by text and email to the manager's own phone/email on file, then they pick a new password.
+     POST /api/team/reset/start  {email}                -> always {ok:true} (never says whether the email exists)
+     POST /api/team/reset/finish {email, code, next}    -> {token, manager} */
+  if (path === "/api/team/reset/start" && req.method === "POST") {
+    if (!allowed(req)) return json({ error: "forbidden" }, 403);
+    const b = await body(); const email = str(b && b.email, 120).toLowerCase();
+    const rec = email ? (await managersList(mgrs)).find(r => String(r.email || "").toLowerCase() === email) : null;
+    if (rec && (rec.phone || rec.email)) {
+      const rs = getStore({ name: "pwreset", consistency: "strong" });
+      const prev = await rs.get(rec.id, { type: "json" }).catch(() => null);
+      if (!prev || Date.now() - (prev.sentAt || 0) > 60e3) {
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        await rs.setJSON(rec.id, { hash: hashPw(code), exp: Date.now() + 15 * 60e3, tries: 0, sentAt: Date.now() });
+        const [first, ...rest] = String(rec.name || "").split(" ");
+        const msg = `Your SaleLabs manager reset code is ${code}. It expires in 15 minutes. If you didn't ask for this, ignore it.`;
+        await logged({ event: "manager_password_reset", role: "manager", first_name: first, last_name: rest.join(" "), full_name: rec.name, phone: rec.phone, email: rec.email,
+          sms_text: "SaleLabs: " + msg, email_subject: "Your SaleLabs reset code", email_body: `Hi ${first},\n\n${msg}`,
+          email_parts: { preheader: "Your reset code", lead: [`Hi ${first},`, msg] } }, { id: rec.id }).catch(() => null);
+      }
+    }
+    return json({ ok: true });
+  }
+  if (path === "/api/team/reset/finish" && req.method === "POST") {
+    if (!allowed(req)) return json({ error: "forbidden" }, 403);
+    const b = await body(); if (!b) return json({ error: "bad_request" }, 400);
+    const email = str(b.email, 120).toLowerCase(), code = str(b.code, 12).replace(/\D/g, "");
+    if (!pwOk(b.next)) return json({ error: "weak", message: "Use at least 8 characters." }, 400);
+    const bad = json({ error: "bad_code", message: "That code isn't right or has expired. Ask for a new one." }, 400);
+    const rec = (await managersList(mgrs)).find(r => String(r.email || "").toLowerCase() === email);
+    if (!rec || code.length !== 6) return bad;
+    const rs = getStore({ name: "pwreset", consistency: "strong" });
+    const r = await rs.get(rec.id, { type: "json" }).catch(() => null);
+    if (!r || r.exp < Date.now() || (r.tries || 0) >= 5) return bad;
+    if (!checkPw(code, r.hash)) { await rs.setJSON(rec.id, { ...r, tries: (r.tries || 0) + 1 }); return bad; }
+    await rs.delete(rec.id).catch(() => {});
+    const next = { ...rec, pwHash: hashPw(b.next), mustChange: false, fails: 0, lockUntil: "", v: (rec.v || 0) + 1, lastLogin: new Date().toISOString() };
+    await mgrs.setJSON(rec.id, next);
+    return json({ token: makeToken(next.id, next.v), manager: publicMgr(next) });
+  }
+
   if (path === "/api/team/login" && req.method === "POST") {
     const b = await body(); if (!b) return json({ error: "bad_request" }, 400);
     const email = str(b.email, 120).toLowerCase(), pw = String(b.password || "");

@@ -5928,7 +5928,7 @@ function managerView() {
       <div class="fld"><label for="mgrPw">Password</label><input id="mgrPw" type="password" autocomplete="current-password"></div>
       ${mgr.error ? `<p class="small" style="color:var(--bad)" role="alert">${esc(mgr.error)}</p>` : ""}
       <div class="row"><button class="btn" id="mgrGo" type="button" ${mgr.loading ? "disabled" : ""}>${mgr.loading ? "Signing in…" : "Sign in"}</button>${store.name ? `<button class="btn secondary" data-go="home" type="button">Back to my course</button>` : ""}</div>
-      <p class="small">Forgot your password or don't have one yet? Ask an admin to set it up.</p></div></div>`;
+      <p class="small">Forgot your password? <a href="/pipeline#reset">Reset it with a code</a>. Don't have one yet? Ask an admin to set it up.</p></div></div>`;
   }
   if (!mgr.rows) {
     if (!mgr.loading && !mgr.error) setTimeout(mgrLoad, 0);
