@@ -23,7 +23,7 @@ import { allowed, json } from "../lib/guard.mjs";
 import { check as devCheck, newCode as devNewCode, verify as devVerify, publicInvite, MAX_DEVICES } from "../lib/device.mjs";
 import { hashPw, checkPw, safeEq, makeToken, authManager, managersStore, publicMgr } from "../lib/auth.mjs";
 import { notify, agentInviteMsg, managerWelcomeMsg, deviceCodeMsg } from "../lib/notify.mjs";
-import { agenciesStore, orgOf, homeSeats, HOME } from "../lib/org.mjs";
+import { agenciesStore, orgOf, homeSeats, HOME, HOME_ALL_FREE } from "../lib/org.mjs";
 
 const TOKEN = /^[A-Za-z0-9_-]{8,64}$/;
 const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
@@ -193,7 +193,7 @@ export default async (req) => {
     const [m, i] = await Promise.all([managersList(mgrs), allJSON(invites)]);
     return json({ me: me.id === "_master" ? null : publicMgr(me), managers: m.filter(sameOrg).map(publicMgr), invites: i.filter(sameOrg).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).map(publicInvite), maxDevices: MAX_DEVICES,
       agency: agency ? { id: agency.id, name: agency.name, seats: agency.seats || 0, seatsUsed: agency.seatsUsed || 0, ownerId: agency.ownerId }
-        : home ? { id: HOME, name: home.name, home: true, seats: home.seats || 0, seatsUsed: home.seatsUsed || 0, freeSeats: home.freeSeats || 0 } : null });
+        : home ? { id: HOME, name: home.name, home: true, seats: home.seats || 0, seatsUsed: home.seatsUsed || 0, freeSeats: home.freeSeats || 0, allFree: HOME_ALL_FREE } : null });
   }
   if (path === "/api/team/me" && req.method === "GET") return json({ me: publicMgr(me) });
 
@@ -286,11 +286,14 @@ export default async (req) => {
     let free = false;
     if (!org) {
       const h = await homeSeats();
-      if ((h.seatsUsed || 0) >= (h.seats || 0)) return json({ error: "no_seats", message: "Your free invites are used up. Buy a seat to invite this agent.", seats: h.seats || 0 }, 402);
-      free = (h.seatsUsed || 0) < (h.freeSeats || 0);
+      if (!HOME_ALL_FREE && (h.seatsUsed || 0) >= (h.seats || 0)) return json({ error: "no_seats", message: "Your free invites are used up. Buy a seat to invite this agent.", seats: h.seats || 0 }, 402);
+      free = HOME_ALL_FREE || (h.seatsUsed || 0) < (h.freeSeats || 0);
       h.seatsUsed = (h.seatsUsed || 0) + 1; await agencies.setJSON("org/" + HOME, h);
     }
-    const token = randomBytes(12).toString("base64url");
+    // A new hire whose GoHighLevel welcome email already carries ?invite=hm<contact id>: use that token so their emailed link works.
+    const ghl = /^[A-Za-z0-9]{10,40}$/.test(String(b.ghlContactId || "")) ? "hm" + b.ghlContactId : "";
+    if (ghl && await invites.get(ghl, { type: "json" }).catch(() => null)) return json({ error: "exists", message: "That new hire already has a login." }, 409);
+    const token = ghl || randomBytes(12).toString("base64url");
     const rec = { token, first, last, ...(free ? { free: true } : {}), phone: str(b.phone, 30), email: str(b.email, 120), managerId, course: b.course === "6day" ? "6day" : "", org, invitedBy: me.id, createdAt: new Date().toISOString(), acceptedAt: "", uid: "" };
     await invites.setJSON(token, rec);
     const notified = b.send === false ? { sent: false, reason: "skipped" } : await sendInvite(rec);
