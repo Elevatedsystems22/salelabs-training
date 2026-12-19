@@ -524,12 +524,13 @@ function drawDrawer() {
 }
 
 /* ---------- server (SaleLabs, talks to GHL; no n8n) ---------- */
-const tok = () => { try { return localStorage.getItem("vpa_mgr_tok") || ""; } catch (e) { return ""; } };
-const setTok = t => { try { t ? localStorage.setItem("vpa_mgr_tok", t) : localStorage.removeItem("vpa_mgr_tok"); } catch (e) {} };
+let memTok = "", justSignedIn = false;
+const tok = () => { let t = ""; try { t = localStorage.getItem("vpa_mgr_tok") || ""; } catch (e) {} return t || memTok; };
+const setTok = t => { memTok = t || ""; try { t ? localStorage.setItem("vpa_mgr_tok", t) : localStorage.removeItem("vpa_mgr_tok"); } catch (e) {} };
 async function api(path, body) {
   const r = await fetch(path, { method: body ? "POST" : "GET", headers: { Authorization: "Bearer " + tok(), ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401) { showLogin(); throw { code: "signed_out", message: "Please sign in again." }; }
+  if (r.status === 401) { showLogin(justSignedIn ? "You signed in, but the board refused the sign-in. Try again, or open salelabs.elevatedsystems.site/pipeline directly." : ""); justSignedIn = false; throw { code: "signed_out", message: "Please sign in again." }; }
   if (!r.ok) throw { code: j.error || r.status, message: j.message || "Something went wrong" };
   return j;
 }
@@ -663,7 +664,6 @@ document.addEventListener("submit", async e => {
       const r = await fetch("/api/team/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: $("lgEmail").value.trim(), password: $("lgPw").value }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.token) { $("lgErr").textContent = j.message || "That email and password didn't match."; return; }
-      setTok(j.token);
       if (j.manager && j.manager.mustChange) {
         // First sign-in with a temporary password: pick their own here.
         if ($("lgNewWrap").hidden) { $("lgNewWrap").hidden = false; $("lgBtn").textContent = "Save password and sign in"; $("lgErr").textContent = "Welcome! Choose your own password to finish signing in."; $("lgNew").focus(); return; }
@@ -674,8 +674,9 @@ document.addEventListener("submit", async e => {
         if (!r2.ok || !j2.token) { $("lgErr").textContent = j2.message || "Couldn't save your password."; return; }
         setTok(j2.token); $("lgNew").value = ""; $("lgNewWrap").hidden = true; $("lgBtn").textContent = "Sign in";
       }
-      $("login").hidden = true; $("lgPw").value = ""; await start();
-    } catch (x) { $("lgErr").textContent = "Couldn't reach the server. Try again."; }
+      if (!(j.manager && j.manager.mustChange)) setTok(j.token);
+      justSignedIn = true; $("login").hidden = true; $("lgPw").value = ""; await start(); justSignedIn = false;
+    } catch (x) { if (!$("lgErr").textContent) $("lgErr").textContent = "Couldn't reach the server. Try again."; }
     finally { $("lgBtn").disabled = false; }
   }
   if (e.target.id === "noteForm") {
@@ -687,10 +688,10 @@ document.addEventListener("submit", async e => {
 addEventListener("hashchange", () => { const m = /^#agent-([A-Za-z0-9]+)$/.exec(location.hash); if (m && agents.some(a => a.id === m[1])) openAgent(m[1]); });
 
 /* ---------- boot ---------- */
-function showLogin() { $("login").hidden = false; setTimeout(() => $("lgEmail").focus(), 50); }
+function showLogin(msg) { $("login").hidden = false; $("lgErr").textContent = msg || ""; $("lgBtn").disabled = false; setTimeout(() => $("lgEmail").focus(), 50); }
 async function start() {
   try { await load(); const m = /^#agent-([A-Za-z0-9]+)$/.exec(location.hash); if (m && agents.some(a => a.id === m[1])) openAgent(m[1]); }
-  catch (e) { if (e.code !== "signed_out") { $("view").innerHTML = `<div class="panel" style="margin-bottom:24px"><h3>Couldn't load the pipeline</h3><p class="note">${esc(e.message || "")}</p></div>`; } }
+  catch (e) { if (e.code !== "signed_out") { $("view").innerHTML = `<div class="panel" style="margin-bottom:24px"><h3>Couldn't load the pipeline</h3><p class="note">${esc(e.message || "")}</p></div>`; toast("Couldn't load the pipeline: " + (e.message || "error")); } }
 }
 try { view = localStorage.getItem("hmp-view") || "board"; } catch (e) {}
 render();
