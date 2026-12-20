@@ -252,6 +252,36 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
 #login .err{color:var(--red);font-size:14px;min-height:1em}
 #login [hidden]{display:none!important}
 
+
+/* ---------- compact phone list ---------- */
+.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:var(--sh)}
+.mt{display:grid;justify-items:center;gap:1px;padding:6px 2px;border-radius:10px;border:0;background:none;font:inherit;color:var(--ink)}
+.mt b{font-size:21px;line-height:1.1;font-weight:800}.mt b small{font-size:14px;color:var(--soft);margin:0 1px}
+.mt span{font-size:11.5px;color:var(--mut);font-weight:700;white-space:nowrap}
+.mt.hot{background:var(--red2)}.mt.hot b,.mt.hot span{color:var(--red)}
+.mt.on{background:var(--red);}.mt.on b,.mt.on span{color:#fff}
+.mbar{grid-column:1/-1;display:flex;gap:2px;height:6px;border-radius:6px;overflow:hidden;background:var(--line2);margin:2px 4px 0}
+.mbar i{display:block;height:100%}
+.dens{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 0;font-size:13px;color:var(--mut);font-weight:700}
+.dens button{border:0;background:none;color:var(--blue);font-weight:700;font-size:13.5px;padding:6px 0}
+.plist.dense{gap:6px}
+.plist.dense .sec{margin:12px 4px 4px}
+.grp{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--sh)}
+.rw{display:flex;align-items:center;gap:11px;padding:10px 10px 10px 12px;cursor:pointer;position:relative}
+.rw + .rw{border-top:1px solid var(--line2)}
+.rw:active{background:#f4f7fb}
+.rw .av{width:38px;height:38px;font-size:14px}
+.rw-m{flex:1 1 auto;display:grid;gap:2px;min-width:0}
+.rw-n{display:flex;align-items:center;gap:6px;min-width:0}
+.rw-n .n{font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl{display:inline-block;margin-right:6px;font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:10px;background:#eef1f5;color:var(--mut);white-space:nowrap}
+.fl.bad{background:var(--red2);color:var(--red)}.fl.warn{background:var(--amber2);color:var(--amber)}
+.rw-s{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rw-p{height:3px;border-radius:3px;background:var(--line2);overflow:hidden;margin-top:3px;max-width:180px}
+.rw-p i{display:block;height:100%;background:var(--green-b)}
+.rw .ic{width:36px;height:36px;flex:none}
+@media (max-width:360px){.rw .ic + .ic{display:none}.mt span{font-size:10.5px}}
+
 /* ---------- phone ---------- */
 @media (max-width:700px),(max-height:500px) and (max-width:1000px){
   .hdr{gap:10px;padding-bottom:6px}
@@ -366,6 +396,7 @@ const STD_LABEL = { first_name:"First name", last_name:"Last name", email:"Email
 /* ---------- state ---------- */
 let me = null, myId = null, isEditor = false, canSync = true, canWrite = true, canNote = true, myLeader = "", teamDefaulted = false, details = {};
 let agents = [], meta = {}, settings = { tempStates: ["AL", "MS"] }, leaders = [], amap = {}, notes = [];
+let dense = (() => { try { return localStorage.getItem("hmp-dense") !== "0"; } catch (e) { return true; } })();
 let view = "board", openId = "", dTab = "overview", syncing = false, linking = "", stageSel = "", attnOnly = false;
 const PHONE_MQ = "(max-width:700px),(max-height:500px) and (max-width:1000px)";
 const isPhone = () => matchMedia(PHONE_MQ).matches;
@@ -524,6 +555,14 @@ function render() {
   const temp = active.filter(a => license(a).kind === "temp").length;
   const seg = stages().map(s => [s, list.filter(a => a.stageId === s.id).length]).filter(x => x[1]);
   const tot = Math.max(1, list.length);
+  if (isPhone()) {
+    $("stats").innerHTML = `<div class="mini">
+      <div class="mt"><b>${active.length}</b><span>Active</span></div>
+      <div class="mt"><b>${temp}<small>/</small>${active.length - temp}</b><span>Temp / Perm</span></div>
+      <button class="mt ${attn.length ? "hot" : ""} ${attnOnly ? "on" : ""}" data-attn="1" aria-pressed="${attnOnly}"><b>${attn.length}</b><span>Attention</span></button>
+      <div class="mt"><b>${coded.length}</b><span>Coded+</span></div>
+      <div class="mbar" role="img" aria-label="Agents by stage">${seg.map(([s, n]) => `<i style="flex:${n / tot};background:${stColor(s.name)}"></i>`).join("")}</div></div>`;
+  } else
   $("stats").innerHTML = `<div class="hero">
     <div class="h-row"><div class="h-main"><b>${active.length}</b><span>Active agent${active.length === 1 ? "" : "s"}</span></div>
       <div class="h-side"><div><b>${temp}</b><span>Temp</span></div><div><b>${active.length - temp}</b><span>Perm</span></div><div><b>${coded.length}</b><span>Coded+</span></div></div></div>
@@ -568,9 +607,21 @@ function phoneBoardHTML(list) {
   if (stageSel && !ss.some(s => s.id === stageSel)) stageSel = "";
   const strip = `<div class="stagebar" role="group" aria-label="Stage"><button class="sc" data-sc="" aria-pressed="${!stageSel}" style="--sc:#00539b"><i></i>All <em>${list.length}</em></button>${ss.map(s => `<button class="sc ${counts[s.id] ? "" : "zero"}" data-sc="${esc(s.id)}" aria-pressed="${stageSel === s.id}" style="--sc:${stColor(s.name)}"><i></i>${esc(s.name)} <em>${counts[s.id]}</em></button>`).join("")}</div>`;
   let body;
-  if (stageSel) { const xs = list.filter(a => a.stageId === stageSel); body = xs.length ? xs.map(cardHTML).join("") : `<div class="empty">No one in ${esc((ss.find(s => s.id === stageSel) || {}).name || "this stage")} right now.</div>`; }
-  else { body = ss.map(s => { const xs = list.filter(a => a.stageId === s.id); return xs.length ? `<h3 class="sec" style="--sc:${stColor(s.name)}"><i></i>${esc(s.name)} <em>${xs.length}</em></h3>${xs.map(cardHTML).join("")}` : ""; }).join("") || `<div class="empty">No agents match.${$("q").value || attnOnly ? " Try clearing the search or filters." : ""}</div>`; }
-  return strip + `<div class="plist">${body}</div>`;
+  const item = dense ? rowHTML : cardHTML, wrap = xs => dense ? `<div class="grp">${xs.map(rowHTML).join("")}</div>` : xs.map(cardHTML).join("");
+  if (stageSel) { const xs = list.filter(a => a.stageId === stageSel); body = xs.length ? wrap(xs) : `<div class="empty">No one in ${esc((ss.find(s => s.id === stageSel) || {}).name || "this stage")} right now.</div>`; }
+  else { body = ss.map(s => { const xs = list.filter(a => a.stageId === s.id); return xs.length ? `<h3 class="sec" style="--sc:${stColor(s.name)}"><i></i>${esc(s.name)} <em>${xs.length}</em></h3>${wrap(xs)}` : ""; }).join("") || `<div class="empty">No agents match.${$("q").value || attnOnly ? " Try clearing the search or filters." : ""}</div>`; }
+  const tg = `<div class="dens"><span>${list.length} agent${list.length === 1 ? "" : "s"}</span><button data-dense="1">${dense ? "Show details" : "Compact list"}</button></div>`;
+  return strip + tg + `<div class="plist ${dense ? "dense" : ""}">${body}</div>`;
+}
+function rowHTML(a) {
+  const L = license(a), num = agentNum(a), ld = leaderOf(a), d = days(a.lastStageChangeAt), ph = String(a.phone || "").replace(/[^\d+]/g, "");
+  const c = checklist(a), done = c.filter(x => x.done).length;
+  const flag = (a.tags || []).includes("ai-needs-brandon") ? `<b class="fl bad">Needs reply</b>` : expSoon(a) ? `<b class="fl bad">License expiring</b>` : stuck(a) ? `<b class="fl warn">${d}d in stage</b>` : !num ? `<b class="fl warn">No agent #</b>` : isHidden(a) ? `<b class="fl">Hidden</b>` : "";
+  const sub = [L.label, ld ? lname(ld).split(" ")[0] : "No team", (d === 0 ? "today" : d + "d")].join(" · ");
+  return `<div class="rw" role="button" tabindex="0" data-open="${esc(a.id)}" style="--sc:${stColor(a.stageName)}">${avHTML(a)}
+    <div class="rw-m"><div class="rw-n"><span class="n">${esc(a.name)}</span></div><div class="rw-s">${flag}${esc(sub)}${a.salelabs ? ` · SaleLabs ${esc(a.salelabs.pct || 0)}%` : ""}</div>
+      <div class="rw-p" title="Checklist ${done}/${c.length}"><i style="width:${Math.round(100 * done / Math.max(1, c.length))}%"></i></div></div>
+    ${ph ? `<a class="ic" href="tel:${esc(ph)}" aria-label="Call ${esc(a.name)}">${IC.phone}</a><a class="ic" href="sms:${esc(ph)}" aria-label="Text ${esc(a.name)}">${IC.msg}</a>` : a.email ? `<a class="ic" href="mailto:${esc(a.email)}" aria-label="Email ${esc(a.name)}">${IC.mail}</a>` : ""}</div>`;
 }
 
 function boardHTML(list) {
@@ -824,6 +875,7 @@ document.addEventListener("click", e => {
   if (e.target.closest("a")) return;
   const t = e.target.closest("button,tr,[data-suggest],[data-open]"); if (!t) return;
   if (t.dataset.sc !== undefined) { stageSel = t.dataset.sc; render(); const sb = document.querySelector(".stagebar"); if (sb && sb.getBoundingClientRect().top < 0) sb.scrollIntoView({ block: "start" }); const b = document.querySelector(`.sc[data-sc="${CSS.escape(stageSel)}"]`); if (b) b.scrollIntoView({ inline: "center", block: "nearest" }); return; }
+  if (t.dataset.dense) { dense = !dense; try { localStorage.setItem("hmp-dense", dense ? "1" : "0"); } catch (x) {} render(); return; }
   if (t.dataset.attn) { attnOnly = !attnOnly; stageSel = ""; render(); return; }
   if (t.dataset.close) { $(t.dataset.close).close(); return; }
   if (t.id === "addBtn") { openAdd(); return; }
@@ -853,7 +905,7 @@ document.addEventListener("change", e => {
 });
 $("q").addEventListener("input", () => render());
 document.addEventListener("scroll", e => { const b = e.target; if (!b.classList || !b.classList.contains("board")) return; clearTimeout(b._t); b._t = setTimeout(() => { const cols = [...b.querySelectorAll(".col")], x = b.getBoundingClientRect().left + 20; const cur = cols.find(c => c.getBoundingClientRect().right > x); if (!cur) return; document.querySelectorAll(".jump button").forEach(btn => { const on = btn.dataset.jump === cur.dataset.stage; btn.setAttribute("aria-selected", on); if (on) btn.scrollIntoView({ inline: "nearest", block: "nearest" }); }); }, 120); }, true);
-document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset && (e.target.dataset.suggest || e.target.classList.contains("card") || e.target.classList.contains("mrow")) && e.target.tagName !== "BUTTON") { e.preventDefault(); e.target.click(); } });
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset && (e.target.dataset.suggest || e.target.classList.contains("card") || e.target.classList.contains("rw") || e.target.classList.contains("mrow")) && e.target.tagName !== "BUTTON") { e.preventDefault(); e.target.click(); } });
 function showReset(on) { $("loginForm").hidden = on; $("resetForm").hidden = !on; $("rsErr").textContent = ""; if (on) { $("rsEmail").value = $("lgEmail").value; $("rsStep2").hidden = true; $("rsBtn").textContent = "Send code"; setTimeout(() => $("rsEmail").focus(), 50); } }
 document.addEventListener("click", e => { if (e.target.id === "fpLink") { e.preventDefault(); showReset(true); } if (e.target.id === "rsBack") { e.preventDefault(); showReset(false); } });
 document.addEventListener("submit", async e => {
