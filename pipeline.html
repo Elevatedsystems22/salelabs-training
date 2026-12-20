@@ -239,6 +239,7 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
 
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#14202e;color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;font-weight:600;z-index:60;max-width:min(92vw,520px);box-shadow:var(--sh2);text-align:center}
 
+.demo-bn{background:#fff4de;color:#9a5b00;font-weight:700;font-size:13px;text-align:center;padding:6px 10px}
 /* ---------- sign-in ---------- */
 #login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:16px;padding-top:max(16px,env(safe-area-inset-top))}#login[hidden]{display:none}
 #login form[hidden]{display:none}#rsStep2:not([hidden]){display:grid;gap:12px}
@@ -854,8 +855,39 @@ function drawDrawer() {
 /* ---------- server ---------- */
 // Keep the sign-in in memory too: some in-app browsers block or drop localStorage.
 let memTok = "", justSignedIn = false;
-const tok = () => { let t = ""; try { t = localStorage.getItem("vpa_mgr_tok") || ""; } catch (e) {} return t || memTok; };
-const setTok = t => { memTok = t || ""; try { t ? localStorage.setItem("vpa_mgr_tok", t) : localStorage.removeItem("vpa_mgr_tok"); } catch (e) {} };
+/* ---------- demo mode (?demo=1): made-up agents, no login, nothing sent to the server ---------- */
+const DEMO = new URLSearchParams(location.search).has("demo");
+if (DEMO) {
+  const now = Date.now(), D = 864e5, iso = n => new Date(now - n * D).toISOString();
+  const S = [["h", "Hired"], ["pe", "Pending Enrollment"], ["x", "Enrolled In Xcel"], ["v", "Virtual Training Course"], ["f", "Field Training"], ["c", "Coded"], ["ag", "Agent"], ["sa", "SA"], ["ga", "GA"], ["ad", "AD"], ["fo", "Fallout"]];
+  const A = (i, name, st, stage, lead, o = {}) => Object.assign({ id: "demo" + String(i).padStart(12, "0"), name, phone: "+1555010" + String(1000 + i).slice(-4), email: name.toLowerCase().replace(/[^a-z]/g, ".") + "@example.com",
+    stateAbbr: st, state: st, stageId: stage, stageName: S.find(x => x[0] === stage)[1], source: ["Indeed", "Zip Recruiter", "Referral"][i % 3], tags: [], hiredAt: iso(20 + i), lastStageChangeAt: iso(i % 9),
+    dateAdded: iso(25 + i), agentNumber: "", history: [], otherPipes: [], meta: { leader: lead } }, o);
+  const DATA = { me: { id: "demo-ad", name: "Demo Manager", top: true, role: "AD" }, at: new Date().toISOString(), stages: S.map(([id, name]) => ({ id, name })), tempStates: ["AL", "MS"],
+    managers: [{ id: "demo-ao", name: "Avery Owens", role: "AO", reportsTo: "" }, { id: "demo-ad", name: "Demo Manager", role: "AD", reportsTo: "demo-ao" }, { id: "demo-ga", name: "Gina Alvarez", role: "GA", reportsTo: "demo-ad" }, { id: "demo-sa", name: "Sam Archer", role: "SA", reportsTo: "demo-ga" }],
+    agents: [A(1, "Jordan Miles", "MS", "h", "demo-sa"), A(2, "Taylor Brooks", "AL", "pe", "demo-sa", { tags: ["ai-needs-brandon"], agentNumber: "1000001 - LNL" }), A(3, "Casey Rivera", "AL", "pe", "demo-sa", { agentNumber: "1000002 - LNL" }),
+      A(4, "Morgan Lee", "SC", "x", "demo-ad", { needsPerm: true }), A(5, "Riley Carter", "AL", "x", "demo-sa", { agentNumber: "1000003 - LNL" }),
+      A(6, "Drew Patel", "CA", "v", "demo-ad", { needsPerm: true, salelabs: { pct: 42, lessons: 10, lessonsTotal: 24, calls: 3, avgScore: 71 } }), A(7, "Jamie Fox", "MS", "v", "demo-ad", { lastStageChangeAt: iso(9), salelabs: { pct: 8, lessons: 2, lessonsTotal: 24 } }),
+      A(8, "Avery Chen", "FL", "v", "demo-ga", { needsPerm: true }), A(9, "Quinn Diaz", "AL", "v", "demo-sa", { salelabs: { pct: 63, lessons: 15, lessonsTotal: 24 } }), A(10, "Blake Nguyen", "TX", "f", "demo-ga", { needsPerm: true, agentNumber: "1000004 - LNL", salelabs: { pct: 100, certified: true, lessons: 24, lessonsTotal: 24 } })] };
+  const ok = j => Promise.resolve(new Response(JSON.stringify(j), { status: 200, headers: { "content-type": "application/json" } }));
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (u, o = {}) => {
+    const url = String(u); if (!url.includes("/api/")) return realFetch(u, o);
+    const b = o.body ? JSON.parse(o.body) : {};
+    if (url.includes("/api/pipeline/agent")) return ok({ activity: [{ at: iso(1), kind: "out", dir: "out", title: "Text sent", body: "Hi! Checking in on your next step. (Demo)" }, { at: iso(2), kind: "in", dir: "in", title: "Text received", body: "Thanks, working on it today. (Demo)" }], forms: [], notes: [] });
+    if (url.includes("/api/pipeline/move")) { const a = DATA.agents.find(x => x.id === b.id), s = DATA.stages.find(x => x.id === b.stageId); if (a && s) Object.assign(a, { stageId: s.id, stageName: s.name }); return ok({ ok: true, agent: a }); }
+    if (url.includes("/api/pipeline/meta")) { const a = DATA.agents.find(x => x.id === b.id); const m = Object.assign({}, a && a.meta, b); delete m.id; if (a) a.meta = m; return ok({ ok: true, meta: m }); }
+    if (url.includes("/api/pipeline/note")) return ok({ ok: true, notes: [{ at: new Date().toISOString(), by: "Demo Manager", text: b.text }] });
+    if (url.includes("/api/pipeline/add")) { const s = DATA.stages.find(x => x.id === b.stageId) || DATA.stages[0]; const a = A(DATA.agents.length + 20, [b.first, b.last].filter(Boolean).join(" "), b.state || "", s.id, b.leader || "demo-ad", { local: b.where === "view" }); DATA.agents.push(a); return ok({ ok: true, agent: a }); }
+    if (url.includes("/api/pipeline/remove")) { if (b.mode === "system") DATA.agents = DATA.agents.filter(x => x.id !== b.id); return ok({ ok: true }); }
+    if (url.includes("/api/pipeline/sync")) return ok({ ok: true, moved: 0 });
+    if (url.includes("/api/pipeline")) return ok(JSON.parse(JSON.stringify(DATA)));
+    return ok({ ok: true });
+  };
+  memTok = "demo";
+}
+const tok = () => { if (DEMO) return "demo"; let t = ""; try { t = localStorage.getItem("vpa_mgr_tok") || ""; } catch (e) {} return t || memTok; };
+const setTok = t => { if (DEMO) return; memTok = t || ""; try { t ? localStorage.setItem("vpa_mgr_tok", t) : localStorage.removeItem("vpa_mgr_tok"); } catch (e) {} };
 async function api(path, body) {
   const r = await fetch(path, { method: body ? "POST" : "GET", headers: { Authorization: "Bearer " + tok(), ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -1127,6 +1159,7 @@ async function start() {
 }
 try { view = localStorage.getItem("hmp-view") || "board"; } catch (e) {}
 render();
+if (DEMO) { const bn = document.createElement("div"); bn.className = "demo-bn"; bn.textContent = "Demo with made-up agents. Changes are not saved."; document.body.prepend(bn); }
 if (!tok()) { showLogin(); if (location.hash === "#reset") showReset(true); } else start();
 setInterval(() => { if (meta.at) $("syncBtn").title = "Last synced " + ago(meta.at); }, 60000);
 }
