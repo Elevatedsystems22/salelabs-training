@@ -9,7 +9,7 @@
      POST /api/pipeline/sync            refresh from GHL now
      GET  /api/pipeline/agent?id=…      one agent's activity, forms and team notes (loaded when opened)
      POST /api/pipeline/move            {id, stageId}
-     POST /api/pipeline/meta            {id, num?, leader?, license?, hireDate?, checks?}
+     POST /api/pipeline/meta            {id, num?, leader?, license?, hireDate?, checks?, states?}
      POST /api/pipeline/note            {id, text}
      POST /api/pipeline/add             {where: "system"|"view", first, last, phone?, email?, state?, source?, leader?, stageId?, num?, license?}
                                         system: adds a GHL contact (or finds the existing one) and puts them in the PM pipeline
@@ -287,6 +287,7 @@ export default async (req) => {
       const stage = snap0.stages.find(x => x.id === stageId);
       if (!stage) return json({ error: "bad_request", message: "Unknown stage." }, 400);
       const st = stateAbbr(str(body.state, 40)), source = str(body.source, 80);
+      const okSt = new Set(Object.values(ST)), states0 = [...new Set((Array.isArray(body.states) ? body.states : []).map(x => String(x || "").toUpperCase()).filter(x => okSt.has(x)))].slice(0, 51);
       const num0 = str(body.num, 40), lic0 = ["temp", "perm"].includes(body.license) ? body.license : "auto";
       if (body.where === "view") {
         const now = new Date().toISOString(), lid = newLocalId(), name = [first, last].filter(Boolean).join(" ");
@@ -294,7 +295,7 @@ export default async (req) => {
           stageId, stageName: stage.name, status: "open", lastStageChangeAt: now, hiredAt: now, tags: [], agentNumber: num0, hireDateGhl: "", tempExpGhl: "", needsPerm: false, salelabs: null,
           answers: [], otherPipes: [], ghlNotes: [], tasks: [], history: [{ at: now, to: stage.name, by: me.name, added: true }] };
         const list = await localAgents(); list.push(agent); await saveLocal(list);
-        const m1 = { leader, ...(num0 ? { num: num0 } : {}), license: lic0, at: now, by: me.id, addedBy: me.name };
+        const m1 = { leader, ...(num0 ? { num: num0 } : {}), ...(states0.length ? { states: states0 } : {}), license: lic0, at: now, by: me.id, addedBy: me.name };
         await ms.setJSON(lid, m1);
         return json({ ok: true, agent: { ...agent, meta: { ...m1, leader: leaderOf(m1, mgrs) } } });
       }
@@ -306,7 +307,7 @@ export default async (req) => {
       const op = await ghl("POST", "/opportunities/", { locationId: LOC(), pipelineId: PIPE, pipelineStageId: stageId, name, status: "open", contactId: c.id });
       const o = op.opportunity || op;
       const num = str(body.num, 40), license = ["temp", "perm"].includes(body.license) ? body.license : "auto";
-      const m0 = { leader, ...(num ? { num } : {}), license, at: new Date().toISOString(), by: me.id, addedBy: me.name };
+      const m0 = { leader, ...(num ? { num } : {}), ...(states0.length ? { states: states0 } : {}), license, at: new Date().toISOString(), by: me.id, addedBy: me.name };
       await ms.setJSON(c.id, m0);
       if (num) { try { await ghl("PUT", "/contacts/" + c.id, { customFields: [{ id: CF.agentNum, field_value: num }] }); } catch (e) {} }
       const now = new Date().toISOString();
@@ -351,6 +352,7 @@ export default async (req) => {
       if (body.num !== undefined) next.num = str(body.num, 40);
       if (body.leader !== undefined) { const L = str(body.leader, 64); if (L && !canAssignTo(L)) return json({ error: "forbidden", message: "You can only assign agents to yourself or your downline." }, 403); next.leader = L; }
       if (body.license !== undefined) next.license = ["auto", "temp", "perm"].includes(body.license) ? body.license : "auto";
+      if (body.states !== undefined) { const ok = new Set(Object.values(ST)); next.states = [...new Set((Array.isArray(body.states) ? body.states : []).map(x => String(x || "").toUpperCase()).filter(x => ok.has(x)))].slice(0, 51); }
       if (body.hireDate !== undefined) { const d = parseDay(body.hireDate); next.hireDate = d ? ymd(d) : ""; }
       if (typeof body.hidden === "boolean") { next.hidden = body.hidden; if (body.hidden) { next.hiddenAt = new Date().toISOString(); next.hiddenBy = me.name; } }
       if (body.checks && typeof body.checks === "object") next.checks = Object.fromEntries(Object.entries(body.checks).filter(([k, v]) => /^[a-z]{2,12}$/.test(k) && typeof v === "boolean").slice(0, 20));
