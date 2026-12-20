@@ -178,8 +178,8 @@ export default async (req) => {
         await rs.setJSON(rec.id, { hash: hashPw(code), exp: Date.now() + 15 * 60e3, tries: 0, sentAt: Date.now() });
         const [first, ...rest] = String(rec.name || "").split(" ");
         const msg = `Your SaleLabs manager reset code is ${code}. It expires in 15 minutes. If you didn't ask for this, ignore it.`;
-        const base = { event: "manager_password_reset", role: "manager", first_name: first, last_name: rest.join(" "), full_name: rec.name,
-          sms_text: "SaleLabs: " + msg, email_subject: "Your SaleLabs reset code", email_body: `Hi ${first},\n\n${msg}`,
+        const base = { event: "manager_reset_code", role: "manager", code, first_name: first, last_name: rest.join(" "), full_name: rec.name,
+          sms_text: "SaleLabs: " + msg, email_subject: `Your SaleLabs reset code: ${code}`, email_body: `Hi ${first},\n\n${msg}`,
           email_parts: { preheader: "Your reset code", lead: [`Hi ${first},`, msg] } };
         // GHL won't put one phone on two contacts. If the manager's email and phone live on different contacts,
         // send once to each (email-only, then phone-only) so both the text and the email go out.
