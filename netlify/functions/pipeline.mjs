@@ -20,6 +20,7 @@
 import { getStore } from "@netlify/blobs";
 import { authManager, managersStore } from "../lib/auth.mjs";
 import { allowed, json } from "../lib/guard.mjs";
+import { summarize, fmtDate } from "../lib/ghl-progress.mjs";
 
 const API = "https://services.leadconnectorhq.com";
 const LOC = () => process.env.GHL_LOCATION_ID || "sr0w9FzkTrYvXntTcDWG";
@@ -40,6 +41,36 @@ const ID = /^[A-Za-z0-9]{10,40}$/;
 const LEGACY = { BHCKKQHgPs1oNoUnKlsP: { leader: "krystal-box" }, QsmNagYU8vcy92BLgGiM: { leader: "krystal-box" }, osil08C8X1lUURWbXOvp: { leader: "krystal-box" },
   rn0ULEtalVAXW22lOoBX: { leader: "krystal-box" }, vJkqKLhebK0gARcTm1aE: { leader: "krystal-box" }, fFGfpaQPZEzoCLBHsPXJ: { checks: { xcel: true } } };
 const store = () => getStore({ name: "pipeline", consistency: "strong" });
+
+/* SaleLabs course progress, read straight from the course's own records (the "trainees" store on this same site), so the
+   board is right even for trainees whose progress never made it onto their contact. Matched to a pipeline agent by the
+   contact id on their invite, then email, then phone, then full name. Only Brandon's own team (no other agency). */
+const normName = s => String(s || "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+const last10 = s => String(s || "").replace(/\D/g, "").slice(-10);
+async function courseIndex() {
+  const ts = getStore({ name: "trainees", consistency: "strong" }), is = getStore({ name: "invites", consistency: "strong" });
+  const [{ blobs: tb }, { blobs: ib }] = await Promise.all([ts.list(), is.list()]);
+  const [recs, invs] = await Promise.all([Promise.all(tb.map(b => ts.get(b.key, { type: "json" }).catch(() => null))), Promise.all(ib.map(b => is.get(b.key, { type: "json" }).catch(() => null)))]);
+  const inv = Object.fromEntries(invs.filter(Boolean).map(i => [i.token, i]));
+  const idx = { byId: new Map(), byEmail: new Map(), byPhone: new Map(), byName: new Map() };
+  const better = (a, b) => !a || (b.lessons || 0) > (a.lessons || 0) || ((b.lessons || 0) === (a.lessons || 0) && String(b.lastActive || "") > String(a.lastActive || ""));
+  const put = (m, k, rec) => { if (k && better(m.get(k), rec)) m.set(k, rec); };
+  for (const rec of recs) {
+    if (!rec || !rec.uid) continue;
+    const i = rec.invite ? inv[rec.invite] : null;
+    if (i && i.org) continue;
+    if (i) { put(idx.byId, i.ghlContactId, rec); if (/^hm[A-Za-z0-9]{10,40}$/.test(i.token || "")) put(idx.byId, i.token.slice(2), rec); put(idx.byEmail, String(i.email || "").toLowerCase(), rec); const p = last10(i.phone); if (p.length === 10) put(idx.byPhone, p, rec); put(idx.byName, normName(i.name || [i.first, i.last].filter(Boolean).join(" ")), rec); }
+    put(idx.byName, normName(rec.name), rec);
+  }
+  return idx;
+}
+function courseFor(a, idx) {
+  const p = last10(a.phone);
+  const rec = idx.byId.get(a.id) || (a.email && idx.byEmail.get(String(a.email).toLowerCase())) || (p.length === 10 && idx.byPhone.get(p)) || idx.byName.get(normName(a.name));
+  if (!rec) return null;
+  const { pct, status, data } = summarize(rec);
+  return { ...data, pct, statusLine: status, lastActiveText: fmtDate(rec.lastActive), from: "course" };
+}
 const metaStore = () => getStore({ name: "pipeline-meta", consistency: "strong" });
 const noteStore = () => getStore({ name: "pipeline-notes", consistency: "strong" });
 // People added to this board only (not in GHL).
@@ -266,7 +297,8 @@ export default async (req) => {
       const snap = await snapshot(url.searchParams.get("refresh") === "1");
       const all = snap.agents.concat(await localAgents());
       const metas = Object.fromEntries(await Promise.all(all.map(async a => [a.id, await getMeta(a.id)])));
-      const agents = all.filter(a => canSee(metas[a.id])).map(a => ({ ...a, meta: { ...metas[a.id], leader: leaderOf(metas[a.id], mgrs) } }));
+      const cidx = await courseIndex().catch(() => null);
+      const agents = all.filter(a => canSee(metas[a.id])).map(a => ({ ...a, salelabs: (cidx && courseFor(a, cidx)) || a.salelabs || null, meta: { ...metas[a.id], leader: leaderOf(metas[a.id], mgrs) } }));
       const team = V.top ? mgrs : mgrs.filter(m => V.see.has(m.id) || upline(mgrs, me.id).includes(m.id));
       return json({ me: { id: me.id, name: me.name, top: V.top, role: roleOf(me.position) }, at: snap.at, stages: snap.stages, agents, managers: team, owner: OWNER(), tempStates: TEMP_STATES, syncError: snap.syncError || "", moved: snap.moved || 0 });
     }

@@ -981,7 +981,7 @@ async function sync() {
 let drag = null, justDragged = false;
 function dragStart(card, x, y) {
   const r = card.getBoundingClientRect(), g = card.cloneNode(true);
-  g.className = "card ghost"; g.removeAttribute("data-open"); document.body.appendChild(g);
+  g.className = card.className + " ghost"; g.classList.remove("dragging"); g.removeAttribute("data-open"); g.style.width = r.width + "px"; document.body.appendChild(g);
   card.classList.add("dragging"); document.body.classList.add("dragging");
   drag.on = true; drag.ghost = g; drag.dx = x - r.left; drag.dy = y - r.top; dragMove(x, y);
 }
@@ -995,7 +995,7 @@ function dragMove(x, y) {
 }
 function dragEnd(drop) {
   const d = drag; drag = null; if (!d) return;
-  clearTimeout(d.hold); cancelAnimationFrame(d.raf);
+  clearTimeout(d.hold); clearTimeout(d.wd); cancelAnimationFrame(d.raf);
   document.querySelectorAll(".col.over").forEach(c => c.classList.remove("over"));
   document.body.classList.remove("dragging");
   if (!d.on) return;
@@ -1005,22 +1005,49 @@ function dragEnd(drop) {
   if (drop && a && d.col && d.col.dataset.stage && d.col.dataset.stage !== a.stageId) moveStage(a, d.col.dataset.stage);
 }
 const tick = () => { if (!drag || !drag.on) return; const b = document.querySelector(".board"); if (b && drag.scroll) b.scrollLeft += drag.scroll; drag.raf = requestAnimationFrame(tick); };
+/* Mouse: pointer events. Touch (iPhone/Android): touch events only. iOS Safari can stop sending pointer events part-way
+   through a long press, which left the card stuck on screen; touch events keep coming until the finger lifts. */
 document.addEventListener("pointerdown", e => {
-  if (!canWrite || view !== "board" || e.button) return;
+  if (e.pointerType !== "mouse" || !canWrite || view !== "board" || e.button) return;
   if (e.target.closest("a,.sugg")) return;
   const card = e.target.closest(".board .card"); if (!card) return;
-  drag = { id: card.dataset.open, card, x0: e.clientX, y0: e.clientY, touch: e.pointerType !== "mouse", on: false, pid: e.pointerId };
-  if (drag.touch) drag.hold = setTimeout(() => { if (drag && !drag.on) { dragStart(card, drag.x0, drag.y0); tick(); if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) {} } }, 350);
+  drag = { id: card.dataset.open, card, x0: e.clientX, y0: e.clientY, touch: false, on: false };
 });
 document.addEventListener("pointermove", e => {
-  if (!drag) return;
+  if (!drag || drag.touch) return;
   const far = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8;
-  if (!drag.on) { if (drag.touch) { if (far) { clearTimeout(drag.hold); drag = null; } return; } if (!far) return; dragStart(drag.card, e.clientX, e.clientY); tick(); }
+  if (!drag.on) { if (!far) return; dragStart(drag.card, e.clientX, e.clientY); tick(); }
   e.preventDefault(); dragMove(e.clientX, e.clientY);
 });
-document.addEventListener("touchmove", e => { if (drag && drag.on) e.preventDefault(); }, { passive: false });
-document.addEventListener("pointerup", () => dragEnd(true));
-document.addEventListener("pointercancel", () => dragEnd(false));
+document.addEventListener("pointerup", () => { if (drag && !drag.touch) dragEnd(true); });
+document.addEventListener("pointercancel", () => { if (drag && !drag.touch) dragEnd(false); });
+
+const watch = () => { clearTimeout(drag && drag.wd); if (drag) drag.wd = setTimeout(() => { if (drag && drag.on) { dragEnd(false); toast("Move cancelled. Press and hold the card, then drag."); } }, 6000); };
+document.addEventListener("touchstart", e => {
+  if (drag) { dragEnd(false); }                       // a stuck drag from before: let it go
+  if (!canWrite || view !== "board" || e.touches.length !== 1) return;
+  if (e.target.closest("a,.sugg,button")) return;
+  const card = e.target.closest(".board .card"); if (!card) return;
+  const t = e.touches[0];
+  drag = { id: card.dataset.open, card, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, touch: true, on: false };
+  drag.hold = setTimeout(() => {
+    if (!drag || drag.on) return;
+    dragStart(card, drag.x, drag.y); tick(); watch();
+    if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) {}
+  }, 350);
+}, { passive: true });
+document.addEventListener("touchmove", e => {
+  if (!drag || !drag.touch) return;
+  const t = e.touches[0]; if (!t) return;
+  drag.x = t.clientX; drag.y = t.clientY;
+  if (!drag.on) { if (Math.hypot(t.clientX - drag.x0, t.clientY - drag.y0) > 10) { clearTimeout(drag.hold); drag = null; } return; }
+  e.preventDefault(); dragMove(t.clientX, t.clientY); watch();
+}, { passive: false });
+document.addEventListener("touchend", () => { if (drag && drag.touch) dragEnd(true); });
+document.addEventListener("touchcancel", () => { if (drag && drag.touch) dragEnd(false); });
+document.addEventListener("contextmenu", e => { if (drag || e.target.closest(".dragon .card")) e.preventDefault(); });
+addEventListener("blur", () => { if (drag) dragEnd(false); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && drag) dragEnd(false); });
 addEventListener("keydown", e => { if (e.key === "Escape" && drag) dragEnd(false); });
 
 /* ---------- events ---------- */
