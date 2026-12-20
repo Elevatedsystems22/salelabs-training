@@ -676,8 +676,8 @@ function cardHTML(a) {
 }
 function phoneBoardHTML(list) {
   const ss = stages().filter(s => !/fallout/i.test(s.name) || list.some(a => a.stageId === s.id));
-  const act = list.filter(a => !isFall(a)), tp = act.filter(a => license(a).kind === "temp").length;
-  const ctl = `<div class="zbar"><span><b>${act.length}</b> in training · ${tp} temp · ${act.length - tp} perm</span><span class="zb"><button data-zoom="-1" aria-label="Zoom out" ${zoom === 0 ? "disabled" : ""}><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button data-zoom="1" aria-label="Zoom in" ${zoom === 3 ? "disabled" : ""}><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></span></div>`;
+  const act = list.filter(a => !isFall(a) && !isCoded(a)), up = list.filter(isCoded).length, tp = act.filter(a => license(a).kind === "temp").length;
+  const ctl = `<div class="zbar"><span><b>${act.length}</b> in training · ${tp} temp · ${act.length - tp} perm${up ? ` · ${up} coded & up` : ""}</span><span class="zb"><button data-zoom="-1" aria-label="Zoom out" ${zoom === 0 ? "disabled" : ""}><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button data-zoom="1" aria-label="Zoom in" ${zoom === 3 ? "disabled" : ""}><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></span></div>`;
   return ctl + `<div class="board pz z${zoom} ${canWrite ? "dragon" : ""}">${ss.map(s => { const xs = list.filter(a => a.stageId === s.id); return `<section class="col" data-stage="${esc(s.id)}" style="--sc:${stColor(s.name)}"><h3><i></i><span>${esc(s.name)}</span> <em>${xs.length}</em></h3>${xs.map(a => zoom === 3 ? cardHTML(a) : miniCard(a)).join("") || `<div class="empty">No one</div>`}</section>`; }).join("")}</div>`;
 }
 function miniCard(a) {
