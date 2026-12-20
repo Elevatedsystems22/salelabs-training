@@ -322,7 +322,7 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
     <div class="ttl"><h1><span class="t1">Hart-Mitchell </span><span class="t2">Pipeline</span></h1><div class="sub" id="who">New agents from hire to coded</div></div>
     <div class="hacts">
       <button class="btn pri add" id="addBtn" hidden aria-label="Add agent"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Add agent</span></button>
-      <button class="ib" id="syncBtn" hidden aria-label="Sync with GHL"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg><span class="lbl">Sync</span></button>
+      <button class="ib" id="syncBtn" hidden aria-label="Sync"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg><span class="lbl">Sync</span></button>
       <button class="ib" id="outBtn" hidden aria-label="Sign out"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span class="lbl">Sign out</span></button>
     </div>
   </header>
@@ -350,8 +350,8 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
   <div class="sh-h"><h2 id="addH">Add an agent</h2><button type="button" class="x" data-close="addDlg" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div><p style="margin-bottom:8px">Where should they go?</p>
   <div class="opts" role="radiogroup" aria-label="Where to add">
-    <label class="opt"><input type="radio" name="where" value="system"><span class="oi"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><path d="M8 21h8M12 17v4"/></svg></span><span><b>Add to the system</b><small>Creates them in GHL (or finds their contact) and puts them in the PM pipeline. Shows on this board too.</small></span></label>
-    <label class="opt"><input type="radio" name="where" value="view"><span class="oi"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span><b>Add to this board only</b><small>Shows them here so you can track them. Nothing is added to GHL.</small></span></label>
+    <label class="opt"><input type="radio" name="where" value="system"><span class="oi"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><path d="M8 21h8M12 17v4"/></svg></span><span><b>Add to the system</b><small>Adds them to the system (or finds their existing contact) and puts them in the pipeline. Shows on this board too.</small></span></label>
+    <label class="opt"><input type="radio" name="where" value="view"><span class="oi"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span><b>Add to this board only</b><small>Shows them here so you can track them. Nothing is added to the system.</small></span></label>
   </div></div>
   <div class="g2"><label class="fld">First name *<input id="aFirst" autocomplete="off" required></label><label class="fld">Last name<input id="aLast" autocomplete="off"></label></div>
   <div class="g2"><label class="fld">Phone<input id="aPhone" type="tel" inputmode="tel" autocomplete="off"></label><label class="fld">Email<input id="aEmail" type="email" autocomplete="off"></label></div>
@@ -384,7 +384,7 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
 <script>
 {
 /* ---------- constants ---------- */
-const SERVER = "GHL-Carter Financial", LOC = "sr0w9FzkTrYvXntTcDWG", PIPE = "891EaP9YeacTLTxazgMU", COMPANY = "FvGEUVymMAV6aBSppuYE";
+const LOC = "sr0w9FzkTrYvXntTcDWG", PIPE = "891EaP9YeacTLTxazgMU", COMPANY = "FvGEUVymMAV6aBSppuYE";
 const CF = { agentNum: "idaJX5RcRenLgSgen1nT", needsPerm: "51MY1DotICSUqv9QX4o3", stateQ: "GLkqllaJ1Iga1KM2sINQ", stateOther: "nYe8DmKtcsBYIIugD02S",
   hire: "S2yYBscB6aStYhNdSUAV", tempExp: "ePxbwaf2EGxfvDcbom4l", slPct: "3sHtVm1fVSnSV6CtLuY2", slSummary: "3mzE0Zu7UN23W1nJ28dR", slStatus: "VhNqw4uR3WEu8BWI9B5i", slLast: "5y3qnKuimk9gpBU3azv2" };
 const HIDE_CF = new Set(Object.values(CF));
@@ -446,7 +446,7 @@ const explicitLeader = () => true;
 const autoLeader = () => "";
 const leaderOf = a => explicitLeader(a) ? (amap[a.id].leader || "") : autoLeader(a);
 
-/* Hire date and the 6-month Temp license. Hire date: set in the app, else the GHL "Hire Date" field, else the day they entered this pipeline. */
+/* Hire date and the 6-month Temp license. Hire date: set in the app, else the "Hire Date" contact field, else the day they entered this pipeline. */
 const pad2 = n => String(n).padStart(2, "0");
 const ymd = d => d ? `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` : "";
 const parseDay = v => { if (v == null || v === "") return null; const t = String(v).trim(); let d;
@@ -478,7 +478,7 @@ const expSoon = a => { const e = tempExpiry(a); return !!e && e.days <= 30 && !i
 /* Temp-license agents go straight into SaleLabs, so these stages are for Perm agents only. */
 const PERM_ONLY = /pending enrollment|enrolled in xcel/i;
 const stageByName = re => stages().find(s => re.test(s.name));
-/* Onboarding checklist: auto-ticked from GHL tags and fields; anyone who can edit can tick or untick by hand. */
+/* Onboarding checklist: auto-ticked from contact tags and fields; anyone who can edit can tick or untick by hand. */
 const hasTag = (a, t) => (a.tags || []).includes(t);
 const VO = (a, re) => (a.otherPipes || []).some(p => re.test(p.stage || ""));
 const CHECKS = [
@@ -498,7 +498,7 @@ function checklist(a) {
   const kind = license(a).kind, ov = (amap[a.id] && amap[a.id].checks) || {};
   return CHECKS.filter(c => !c.only || c.only === kind).map(c => { const auto = !!c.auto(a), set = Object.prototype.hasOwnProperty.call(ov, c.k); return { k: c.k, label: c.label, auto, done: set ? !!ov[c.k] : auto, manual: set }; });
 }
-/* Suggested next stage from what GHL and SaleLabs already show. Only ever forward, never into Coded or Fallout. */
+/* Suggested next stage from what the contact and SaleLabs already show. Only ever forward, never into Coded or Fallout. */
 function suggestion(a) {
   if (isFall(a) || isCoded(a)) return null;
   const kind = license(a).kind, cur = stageIdx(a.stageId), sl = a.salelabs || {};
@@ -663,7 +663,7 @@ function insightsHTML(list) {
   return `<div class="grid2">
     <div class="panel"><h3>Where Temp agents are</h3>${bars(stages().map(s => [s.name, list.filter(a => a.stageId === s.id && license(a).kind === "temp").length]), "g")}</div>
     <div class="panel"><h3>Where Perm agents are</h3>${bars(stages().map(s => [s.name, list.filter(a => a.stageId === s.id && license(a).kind === "perm").length]))}</div>
-    <div class="panel"><h3>Temp licenses</h3>${(() => { const xs = list.filter(a => tempExpiry(a) && !isFall(a)).sort((x, y) => tempExpiry(x).days - tempExpiry(y).days); return xs.length ? xs.map(a => { const e = tempExpiry(a); return `<div class="row ${e.days <= 30 ? "r" : "g"}" style="grid-template-columns:1fr auto"><button class="btn" style="min-height:36px;text-align:left" data-open="${esc(a.id)}">${esc(a.name)} · expires ${esc(fmtDay(e.date))}</button><b style="color:${e.days <= 30 ? "var(--red)" : "inherit"}">${e.days < 0 ? "Expired" : e.days + "d"}</b></div>`; }).join("") : `<div class="empty">No Temp-license agents.</div>`; })()}<p class="note">6 months from hire date. You get a GHL task 30 days before.</p></div>
+    <div class="panel"><h3>Temp licenses</h3>${(() => { const xs = list.filter(a => tempExpiry(a) && !isFall(a)).sort((x, y) => tempExpiry(x).days - tempExpiry(y).days); return xs.length ? xs.map(a => { const e = tempExpiry(a); return `<div class="row ${e.days <= 30 ? "r" : "g"}" style="grid-template-columns:1fr auto"><button class="btn" style="min-height:36px;text-align:left" data-open="${esc(a.id)}">${esc(a.name)} · expires ${esc(fmtDay(e.date))}</button><b style="color:${e.days <= 30 ? "var(--red)" : "inherit"}">${e.days < 0 ? "Expired" : e.days + "d"}</b></div>`; }).join("") : `<div class="empty">No Temp-license agents.</div>`; })()}<p class="note">6 months from hire date. You get a task 30 days before.</p></div>
     <div class="panel"><h3>Needs fixing</h3>${(() => { const xs = list.map(a => [a, problems(a)]).filter(x => x[1].length); return xs.length ? xs.map(([a, p]) => `<div style="border-bottom:1px solid var(--line);padding:6px 0"><button class="btn" style="min-height:36px" data-open="${esc(a.id)}">${esc(a.name)}</button><div class="chips" style="margin-top:6px">${p.map(x => `<span class="chip warn">${esc(x)}</span>`).join("")}</div></div>`).join("") : `<div class="empty">Nothing to fix.</div>`; })()}</div>
     <div class="panel"><h3>Ready to move</h3>${(() => { const xs = list.filter(suggestion); return xs.length ? xs.map(a => `<div class="row" style="grid-template-columns:1fr auto"><button class="btn" style="min-height:36px;text-align:left" data-open="${esc(a.id)}">${esc(a.name)} · ${esc(a.stageName)} → ${esc(suggestion(a).name)}</button>${canWrite ? `<button class="btn pri" style="min-height:36px" data-suggest="${esc(a.id)}">Move</button>` : ""}</div>`).join("") : `<div class="empty">No suggested moves.</div>`; })()}</div>
     <div class="panel"><h3>Hires by source</h3>${bars(countBy(list, a => a.source))}</div>
@@ -760,7 +760,7 @@ function drawDrawer() {
     <div class="dtabs">${T.map(([k, n]) => `<button data-dt="${k}" aria-pressed="${k === dTab}">${n}</button>`).join("")}</div></div><div class="db">${body}</div>`;
 }
 
-/* ---------- server (SaleLabs, talks to GHL; no n8n) ---------- */
+/* ---------- server ---------- */
 // Keep the sign-in in memory too: some in-app browsers block or drop localStorage.
 let memTok = "", justSignedIn = false;
 const tok = () => { let t = ""; try { t = localStorage.getItem("vpa_mgr_tok") || ""; } catch (e) {} return t || memTok; };
@@ -983,7 +983,7 @@ document.addEventListener("submit", async e => {
     const r = await api("/api/pipeline/add", body);
     const a = r.agent; agents.push(a); agents.sort((x, y) => x.name.localeCompare(y.name)); amap[a.id] = a.meta || {};
     $("addDlg").close(); stageSel = ""; attnOnly = false; render();
-    toast(`${a.name} added ${where === "view" ? "to this board" : "to the pipeline and GHL"}.`);
+    toast(`${a.name} added ${where === "view" ? "to this board" : "to the pipeline"}.`);
   } catch (x) { err.textContent = x.message || "Couldn't add them."; }
   finally { $("aBtn").disabled = false; $("aBtn").textContent = "Add agent"; }
 }, true);
@@ -1003,18 +1003,18 @@ async function askRemove(id) {
   const a = agents.find(x => x.id === id); if (!a) return;
   const first = esc(a.name.split(" ")[0]);
   const v = await choice(`Remove ${a.name}?`, "", [
-    { v: "hide", icon: IC.eye, label: "Remove from view", sub: `Hides ${first} on this board only. ${a.local ? "" : "Nothing changes in GHL. "}Bring them back any time from Filters › Show hidden.` },
-    { v: "system", red: true, icon: IC.trash, label: "Remove from the system", sub: a.local ? `Deletes ${first} from this board for good.` : `Takes ${first} off the PM pipeline in GHL and off this board. Their GHL contact, texts and history stay.` }
+    { v: "hide", icon: IC.eye, label: "Remove from view", sub: `Hides ${first} on this board only. ${a.local ? "" : "Nothing changes in the system. "}Bring them back any time from Filters › Show hidden.` },
+    { v: "system", red: true, icon: IC.trash, label: "Remove from the system", sub: a.local ? `Deletes ${first} from this board for good.` : `Takes ${first} off the pipeline in the system and off this board. Their contact, texts and history stay.` }
   ]);
   if (!v) return;
   if (v === "system") {
-    const ok = await choice(`Remove ${a.name} from the system?`, a.local ? "This can't be undone." : "They come off the GHL pipeline now. To put them back, add them again.", [{ v: "yes", red: true, icon: IC.trash, label: "Yes, remove " + a.name.split(" ")[0], sub: "" }]);
+    const ok = await choice(`Remove ${a.name} from the system?`, a.local ? "This can't be undone." : "They come off the pipeline now. To put them back, add them again.", [{ v: "yes", red: true, icon: IC.trash, label: "Yes, remove " + a.name.split(" ")[0], sub: "" }]);
     if (ok !== "yes") return;
   }
   try {
     await api("/api/pipeline/remove", { id, mode: v });
     if (v === "hide") { amap[id] = Object.assign({}, amap[id], { hidden: true, hiddenBy: me && me.name }); toast(`${a.name} is hidden. Filters › Show hidden brings them back.`); }
-    else { agents = agents.filter(x => x.id !== id); toast(`${a.name} was removed${a.local ? "" : " from the GHL pipeline"}.`); }
+    else { agents = agents.filter(x => x.id !== id); toast(`${a.name} was removed${a.local ? "" : " from the pipeline"}.`); }
     if ($("dlg").open && (v === "system" || !$("fHid").checked)) $("dlg").close();
     render(); if ($("dlg").open) drawDrawer();
   } catch (x) { toast("Not removed: " + (x.message || "error")); }
