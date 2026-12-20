@@ -301,6 +301,7 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
 .card.mini{display:flex;flex-direction:column;align-items:stretch;padding:9px 10px 9px 12px;gap:2px;border-radius:10px;box-shadow:0 1px 2px rgba(16,32,56,.06)}
 .card.mini::before{width:3px}
 .mn,.ml{display:block}.mf{display:inline-block;align-self:flex-start}.mn{font-size:15.5px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.mpw{display:flex;align-items:center;gap:6px;margin-top:3px}.mbar{flex:1;height:5px;border-radius:9px;background:#e6eaf0;overflow:hidden}.mbar i{display:block;height:100%;background:#2e9b55;border-radius:9px}.mpw b{font-size:13px;font-weight:800;color:#1e7a3a;min-width:30px;text-align:right}.mpw.zero b{color:var(--mut)}.mpw.done .mbar i{background:#1e7a3a}
 .ml{font-size:13.5px;color:var(--mut);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mf{justify-self:start;margin-top:4px;font-size:12px;font-weight:800;padding:2px 6px;border-radius:8px;background:var(--amber2);color:var(--amber)}
 .mf.bad{background:var(--red2);color:var(--red)}
@@ -510,6 +511,8 @@ const stages = () => (meta.stages && meta.stages.length ? meta.stages : [{ id: "
 const stageIdx = id => stages().findIndex(s => s.id === id);
 const codedIdx = () => { const i = stages().findIndex(s => /^coded$/i.test(s.name)); return i < 0 ? 1e9 : i; };
 const isCoded = a => !isFall(a) && stageIdx(a.stageId) >= codedIdx();
+const inTraining = a => !isFall(a) && !isCoded(a);
+const slPct = a => Math.max(0, Math.min(100, Math.round(Number((a.salelabs || {}).pct) || 0)));
 const PROMO = { SA: "SA", GA: "GA", AD: "AD" };
 const isFall = a => /fallout/i.test(a.stageName || "");
 function license(a) {
@@ -669,22 +672,22 @@ function cardHTML(a) {
       <div class="c-act">${ph ? `<a class="ic" href="tel:${esc(ph)}" aria-label="Call ${esc(a.name)}">${IC.phone}</a><a class="ic" href="sms:${esc(ph)}" aria-label="Text ${esc(a.name)}">${IC.msg}</a>` : a.email ? `<a class="ic" href="mailto:${esc(a.email)}" aria-label="Email ${esc(a.name)}">${IC.mail}</a>` : ""}</div></div>
     ${chips.length ? `<div class="chips">${chips.join("")}</div>` : ""}
     <div class="c-prog"><span>Checklist ${done}/${c.length}</span><span class="bar"><i style="width:${Math.round(100 * done / Math.max(1, c.length))}%"></i></span></div>
-    ${sl ? `<div class="c-prog"><span>SaleLabs ${esc(sl.pct || 0)}%</span><span class="bar sl"><i style="width:${Math.min(100, sl.pct || 0)}%"></i></span></div>` : ""}
+    ${sl || inTraining(a) ? `<div class="c-prog"><span>SaleLabs ${slPct(a)}%</span><span class="bar sl"><i style="width:${slPct(a)}%"></i></span></div>` : ""}
     ${nx ? `<div class="c-next"><span>Next:</span> ${esc(nx.label)}</div>` : `<div class="c-next"><span>Checklist done</span></div>`}
     ${canWrite && suggestion(a) ? `<span class="sugg" data-suggest="${esc(a.id)}" role="button" tabindex="0">Move to ${esc(suggestion(a).name)} ${IC.arrow}</span>` : ""}
     <div class="c-foot"><span>${esc(a.stageName)}</span><span class="${stuck(a) ? "late" : ""}">${d === 0 ? "Today" : d + "d"} in stage</span></div></div>`;
 }
 function phoneBoardHTML(list) {
   const ss = stages().filter(s => !/fallout/i.test(s.name) || list.some(a => a.stageId === s.id));
-  const act = list.filter(a => !isFall(a)), tp = act.filter(a => license(a).kind === "temp").length;
-  const ctl = `<div class="zbar"><span><b>${act.length}</b> in training · ${tp} temp · ${act.length - tp} perm</span><span class="zb"><button data-zoom="-1" aria-label="Zoom out" ${zoom === 0 ? "disabled" : ""}><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button data-zoom="1" aria-label="Zoom in" ${zoom === 3 ? "disabled" : ""}><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></span></div>`;
+  const act = list.filter(inTraining), up = list.filter(isCoded).length, tp = act.filter(a => license(a).kind === "temp").length;
+  const ctl = `<div class="zbar"><span><b>${act.length}</b> in training · ${tp} temp · ${act.length - tp} perm${up ? ` · ${up} coded & up` : ""}</span><span class="zb"><button data-zoom="-1" aria-label="Zoom out" ${zoom === 0 ? "disabled" : ""}><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button data-zoom="1" aria-label="Zoom in" ${zoom === 3 ? "disabled" : ""}><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></span></div>`;
   return ctl + `<div class="board pz z${zoom} ${canWrite ? "dragon" : ""}">${ss.map(s => { const xs = list.filter(a => a.stageId === s.id); return `<section class="col" data-stage="${esc(s.id)}" style="--sc:${stColor(s.name)}"><h3><i></i><span>${esc(s.name)}</span> <em>${xs.length}</em></h3>${xs.map(a => zoom === 3 ? cardHTML(a) : miniCard(a)).join("") || `<div class="empty">No one</div>`}</section>`; }).join("")}</div>`;
 }
 function miniCard(a) {
   const L = license(a), ld = leaderOf(a), d = days(a.lastStageChangeAt);
   const flag = (a.tags || []).includes("ai-needs-brandon") ? `<span class="mf bad">Needs reply</span>` : !agentNum(a) ? `<span class="mf">No agent #</span>` : "";
   return `<div class="card mini" role="button" tabindex="0" data-open="${esc(a.id)}" style="--sc:${stColor(a.stageName)}"><span class="mn">${esc(a.name)}</span>
-    <span class="ml">${esc((L.kind === "temp" ? "Temp" : "Perm") + (L.st ? " · " + L.st : ""))}</span>${zoom >= 1 ? `<span class="ml">${esc(ld ? lname(ld).split(" ")[0] : "No team")} · ${d === 0 ? "today" : d + "d"}</span>` : ""}${zoom >= 1 ? flag : ""}</div>`;
+    <span class="ml">${esc((L.kind === "temp" ? "Temp" : "Perm") + (L.st ? " · " + L.st : ""))}</span>${inTraining(a) ? `<span class="mpw${slPct(a) >= 100 ? " done" : slPct(a) ? "" : " zero"}" title="SaleLabs course progress"><span class="mbar"><i style="width:${slPct(a)}%"></i></span><b>${slPct(a)}%</b></span>` : ""}${zoom >= 1 ? `<span class="ml">${esc(ld ? lname(ld).split(" ")[0] : "No team")} · ${d === 0 ? "today" : d + "d"}</span>` : ""}${zoom >= 1 ? flag : ""}</div>`;
 }
 
 function urgency(a) { return (a.tags || []).includes("ai-needs-brandon") ? 0 : expSoon(a) ? 1 : 2; }
