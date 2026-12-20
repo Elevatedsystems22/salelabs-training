@@ -10,7 +10,13 @@
      GET  /api/pipeline/agent?id=…      one agent's activity, forms and team notes (loaded when opened)
      POST /api/pipeline/move            {id, stageId}
      POST /api/pipeline/meta            {id, num?, leader?, license?, hireDate?, checks?}
-     POST /api/pipeline/note            {id, text} */
+     POST /api/pipeline/note            {id, text}
+     POST /api/pipeline/add             {where: "system"|"view", first, last, phone?, email?, state?, source?, leader?, stageId?, num?, license?}
+                                        system: adds a GHL contact (or finds the existing one) and puts them in the PM pipeline
+                                        view:   adds them to this board only; nothing is written to GHL
+     POST /api/pipeline/remove          {id, mode: "hide"|"system"}
+                                        hide:   hides them on this board only (GHL untouched; bring back with meta {hidden:false})
+                                        system: takes them off the PM pipeline in GHL (their contact and history stay) */
 import { getStore } from "@netlify/blobs";
 import { authManager, managersStore } from "../lib/auth.mjs";
 import { allowed, json } from "../lib/guard.mjs";
@@ -36,6 +42,11 @@ const LEGACY = { BHCKKQHgPs1oNoUnKlsP: { leader: "krystal-box" }, QsmNagYU8vcy92
 const store = () => getStore({ name: "pipeline", consistency: "strong" });
 const metaStore = () => getStore({ name: "pipeline-meta", consistency: "strong" });
 const noteStore = () => getStore({ name: "pipeline-notes", consistency: "strong" });
+// People added to this board only (not in GHL).
+const localStore = () => getStore({ name: "pipeline-local", consistency: "strong" });
+const localAgents = async () => ((await localStore().get("agents", { type: "json" }).catch(() => null)) || []);
+const saveLocal = list => localStore().setJSON("agents", list.slice(0, 500));
+const newLocalId = () => "L" + Array.from({ length: 19 }, () => "abcdefghijkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 32)]).join("");
 const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
 const clip = (s, n) => { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const valStr = v => Array.isArray(v) ? v.join(", ") : v && typeof v === "object" ? Object.values(v).map(x => (x && x.meta && x.meta.originalname) || "").filter(Boolean).join(", ") || "File" : String(v == null ? "" : v);
@@ -248,23 +259,73 @@ export default async (req) => {
   try {
     if (req.method === "GET" && path === "/api/pipeline") {
       const snap = await snapshot(url.searchParams.get("refresh") === "1");
-      const metas = Object.fromEntries(await Promise.all(snap.agents.map(async a => [a.id, await getMeta(a.id)])));
-      const agents = snap.agents.filter(a => canSee(metas[a.id])).map(a => ({ ...a, meta: { ...metas[a.id], leader: leaderOf(metas[a.id], mgrs) } }));
+      const all = snap.agents.concat(await localAgents());
+      const metas = Object.fromEntries(await Promise.all(all.map(async a => [a.id, await getMeta(a.id)])));
+      const agents = all.filter(a => canSee(metas[a.id])).map(a => ({ ...a, meta: { ...metas[a.id], leader: leaderOf(metas[a.id], mgrs) } }));
       const team = V.top ? mgrs : mgrs.filter(m => V.see.has(m.id) || upline(mgrs, me.id).includes(m.id));
       return json({ me: { id: me.id, name: me.name, top: V.top, role: roleOf(me.position) }, at: snap.at, stages: snap.stages, agents, managers: team, owner: OWNER(), tempStates: TEMP_STATES, syncError: snap.syncError || "", moved: snap.moved || 0 });
     }
     if (req.method === "POST" && path === "/api/pipeline/sync") { const snap = await snapshot(true); return json({ ok: true, at: snap.at, moved: snap.moved || 0, failed: snap.failed || 0, syncError: snap.syncError || "" }); }
 
+    if (req.method === "POST" && path === "/api/pipeline/add") {
+      const first = str(body.first, 60), last = str(body.last, 60), email = str(body.email, 120).toLowerCase(), phoneRaw = str(body.phone, 30);
+      const digits = phoneRaw.replace(/\D/g, ""), phone = digits.length === 10 ? "+1" + digits : digits.length === 11 && digits[0] === "1" ? "+" + digits : phoneRaw;
+      if (!first) return json({ error: "bad_request", message: "Add a first name." }, 400);
+      if (!email && !digits) return json({ error: "bad_request", message: "Add a phone number or email." }, 400);
+      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "bad_request", message: "That email doesn't look right." }, 400);
+      if (digits && digits.length < 10) return json({ error: "bad_request", message: "That phone number looks too short." }, 400);
+      let leader = str(body.leader, 64);
+      if (leader && !canAssignTo(leader)) return json({ error: "forbidden", message: "You can only add agents to yourself or your downline." }, 403);
+      if (!leader) leader = mgrs.some(m => m.id === me.id) ? me.id : (V.top ? OWNER() : "");
+      const snap0 = await snapshot(false);
+      const stageId = str(body.stageId, 60) || (snap0.stages[0] && snap0.stages[0].id);
+      const stage = snap0.stages.find(x => x.id === stageId);
+      if (!stage) return json({ error: "bad_request", message: "Unknown stage." }, 400);
+      const st = stateAbbr(str(body.state, 40)), source = str(body.source, 80);
+      const num0 = str(body.num, 40), lic0 = ["temp", "perm"].includes(body.license) ? body.license : "auto";
+      if (body.where === "view") {
+        const now = new Date().toISOString(), lid = newLocalId(), name = [first, last].filter(Boolean).join(" ");
+        const agent = { id: lid, local: true, oppId: "", name, email, phone: digits ? phone : "", address: "", city: "", state: st, zip: "", stateAbbr: st, timezone: "", source, dateAdded: now,
+          stageId, stageName: stage.name, status: "open", lastStageChangeAt: now, hiredAt: now, tags: [], agentNumber: num0, hireDateGhl: "", tempExpGhl: "", needsPerm: false, salelabs: null,
+          answers: [], otherPipes: [], ghlNotes: [], tasks: [], history: [{ at: now, to: stage.name, by: me.name, added: true }] };
+        const list = await localAgents(); list.push(agent); await saveLocal(list);
+        const m1 = { leader, ...(num0 ? { num: num0 } : {}), license: lic0, at: now, by: me.id, addedBy: me.name };
+        await ms.setJSON(lid, m1);
+        return json({ ok: true, agent: { ...agent, meta: { ...m1, leader: leaderOf(m1, mgrs) } } });
+      }
+      const up = await ghl("POST", "/contacts/upsert", { locationId: LOC(), firstName: first, lastName: last || undefined, ...(email ? { email } : {}), ...(digits ? { phone } : {}), ...(st ? { state: st } : {}), ...(source ? { source } : {}), tags: ["pm-added"] });
+      const c = up.contact || {}; if (!ID.test(c.id || "")) throw new Error("GHL didn't return the contact.");
+      const have = await ghl("POST", "/opportunities/search", { locationId: LOC(), limit: 20, filters: [{ field: "contact_id", operator: "eq", value: c.id }] }).catch(() => ({}));
+      if ((have.opportunities || []).some(o => o.pipelineId === PIPE)) return json({ error: "exists", message: `${first} is already in the pipeline. Search for them, or run Sync if you don't see them.` }, 409);
+      const name = [first, last].filter(Boolean).join(" ");
+      const op = await ghl("POST", "/opportunities/", { locationId: LOC(), pipelineId: PIPE, pipelineStageId: stageId, name, status: "open", contactId: c.id });
+      const o = op.opportunity || op;
+      const num = str(body.num, 40), license = ["temp", "perm"].includes(body.license) ? body.license : "auto";
+      const m0 = { leader, ...(num ? { num } : {}), license, at: new Date().toISOString(), by: me.id, addedBy: me.name };
+      await ms.setJSON(c.id, m0);
+      if (num) { try { await ghl("PUT", "/contacts/" + c.id, { customFields: [{ id: CF.agentNum, field_value: num }] }); } catch (e) {} }
+      const now = new Date().toISOString();
+      const agent = { id: c.id, oppId: o.id || "", name, email: c.email || email, phone: c.phone || (digits ? phone : ""), address: "", city: c.city || "", state: c.state || st, zip: "", stateAbbr: stateAbbr(c.state || st), timezone: c.timezone || "",
+        source: str(c.source || source, 80), dateAdded: c.dateAdded || now, stageId, stageName: stage.name, status: "open", lastStageChangeAt: now, hiredAt: now, tags: c.tags || ["pm-added"], agentNumber: num, hireDateGhl: "", tempExpGhl: "",
+        needsPerm: false, salelabs: null, answers: [], otherPipes: [], ghlNotes: [], tasks: [], history: [{ at: now, to: stage.name, by: me.name, added: true }] };
+      const s2 = store(), cur = (await s2.get("snapshot", { type: "json" }).catch(() => null)) || snap0;
+      cur.agents = (cur.agents || []).filter(x => x.id !== c.id).concat(agent); await s2.setJSON("snapshot", cur);
+      return json({ ok: true, agent: { ...agent, meta: { ...m0, leader: leaderOf(m0, mgrs) } } });
+    }
+
     if (!ID.test(id)) return json({ error: "bad_request" }, 400);
     const snap = await store().get("snapshot", { type: "json" }).catch(() => null);
-    const a = snap && snap.agents.find(x => x.id === id);
+    const locals = await localAgents();
+    const a = (snap && snap.agents.find(x => x.id === id)) || locals.find(x => x.id === id);
     const meta = await getMeta(id);
+    const saveAgent = async () => { if (a.local) { await saveLocal(locals.map(x => x.id === a.id ? a : x)); } else { await store().setJSON("snapshot", snap); } };
     if (!a || !canSee(meta)) return json({ error: "not_found" }, 404);
 
     if (req.method === "GET" && path === "/api/pipeline/agent") {
       const ds = store(), key = "detail/" + id;
       let d = await ds.get(key, { type: "json" }).catch(() => null);
-      if (!d || Date.now() - Date.parse(d.at) > 5 * 60e3 || url.searchParams.get("refresh") === "1") { d = await detail(a); await ds.setJSON(key, d); }
+      if (a.local) d = { at: new Date().toISOString(), activity: [], forms: [], local: true };
+      else if (!d || Date.now() - Date.parse(d.at) > 5 * 60e3 || url.searchParams.get("refresh") === "1") { d = await detail(a); await ds.setJSON(key, d); }
       const notes = (await noteStore().get(id, { type: "json" }).catch(() => null)) || [];
       return json({ ...d, notes });
     }
@@ -273,10 +334,10 @@ export default async (req) => {
       if (!s) return json({ error: "bad_request", message: "Unknown stage." }, 400);
       if (stageId === a.stageId) return json({ ok: true });
       const idx = x => snap.stages.findIndex(y => y.id === x), back = idx(stageId) < idx(a.stageId);
-      await ghl("PUT", "/opportunities/" + a.oppId, { pipelineStageId: stageId });
+      if (!a.local) await ghl("PUT", "/opportunities/" + a.oppId, { pipelineStageId: stageId });
       a.history = [...(a.history || []), { at: new Date().toISOString(), from: a.stageName, to: s.name, by: me.name }].slice(-40);
       Object.assign(a, { stageId, stageName: s.name, lastStageChangeAt: new Date().toISOString() });
-      await store().setJSON("snapshot", snap);
+      await saveAgent();
       if (!!meta.noAuto !== back) await ms.setJSON(id, { ...meta, noAuto: back });
       return json({ ok: true, agent: a });
     }
@@ -286,6 +347,7 @@ export default async (req) => {
       if (body.leader !== undefined) { const L = str(body.leader, 64); if (L && !canAssignTo(L)) return json({ error: "forbidden", message: "You can only assign agents to yourself or your downline." }, 403); next.leader = L; }
       if (body.license !== undefined) next.license = ["auto", "temp", "perm"].includes(body.license) ? body.license : "auto";
       if (body.hireDate !== undefined) { const d = parseDay(body.hireDate); next.hireDate = d ? ymd(d) : ""; }
+      if (typeof body.hidden === "boolean") { next.hidden = body.hidden; if (body.hidden) { next.hiddenAt = new Date().toISOString(); next.hiddenBy = me.name; } }
       if (body.checks && typeof body.checks === "object") next.checks = Object.fromEntries(Object.entries(body.checks).filter(([k, v]) => /^[a-z]{2,12}$/.test(k) && typeof v === "boolean").slice(0, 20));
       next.at = new Date().toISOString(); next.by = me.id;
       await ms.setJSON(id, next);
@@ -293,8 +355,19 @@ export default async (req) => {
       const cf = [];
       if (body.num !== undefined) cf.push({ id: CF.agentNum, field_value: next.num });
       if (body.hireDate !== undefined || body.license !== undefined) { const h = hireDay(a, next), e = tempExpiry(a, next); if (h) cf.push({ id: CF.hire, field_value: ymd(h) }); cf.push({ id: CF.tempExp, field_value: e ? ymd(e.date) : "" }); }
-      if (cf.length) { try { await ghl("PUT", "/contacts/" + id, { customFields: cf }); } catch (e) { return json({ ok: true, meta: { ...next, leader: leaderOf(next, mgrs) }, warning: "Saved, but not synced: " + e.message }); } }
+      if (cf.length && !a.local) { try { await ghl("PUT", "/contacts/" + id, { customFields: cf }); } catch (e) { return json({ ok: true, meta: { ...next, leader: leaderOf(next, mgrs) }, warning: "Saved, but not synced: " + e.message }); } }
       return json({ ok: true, meta: { ...next, leader: leaderOf(next, mgrs) } });
+    }
+    if (req.method === "POST" && path === "/api/pipeline/remove") {
+      if (body.mode === "hide") { await ms.setJSON(id, { ...meta, hidden: true, hiddenAt: new Date().toISOString(), hiddenBy: me.name }); return json({ ok: true, hidden: true }); }
+      if (body.mode !== "system") return json({ error: "bad_request", message: "Choose hide or remove." }, 400);
+      if (a.local) { await saveLocal(locals.filter(x => x.id !== id)); }
+      else {
+        if (a.oppId) { try { await ghl("DELETE", "/opportunities/" + a.oppId); } catch (e) { if (e.code !== "ghl_404") throw e; } }
+        snap.agents = snap.agents.filter(x => x.id !== id); await store().setJSON("snapshot", snap);
+      }
+      await ms.setJSON(id, { ...meta, removedAt: new Date().toISOString(), removedBy: me.id });
+      return json({ ok: true, removed: true });
     }
     if (req.method === "POST" && path === "/api/pipeline/note") {
       const t = str(body.text, 4000); if (!t) return json({ error: "bad_request" }, 400);
