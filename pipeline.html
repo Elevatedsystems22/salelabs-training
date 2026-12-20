@@ -305,7 +305,7 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
 .lst{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}.lst-h{font-size:13px;color:var(--mut);font-weight:600}.lst-c{display:flex;flex-wrap:wrap;gap:6px}
 .lchip{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 10px;border-radius:999px;background:#eef1f5;font-weight:800;font-size:14px}.lchip.h{background:var(--blue2);color:var(--blue);padding-right:10px}.lchip small{font-weight:600;font-size:11px;opacity:.8}
 .lchip button{border:0;background:transparent;font-size:18px;line-height:1;width:28px;height:28px;border-radius:50%;cursor:pointer;color:var(--mut)}.lchip button:hover{background:#dde3ea}
-.mpw{display:flex;align-items:center;gap:6px;margin-top:3px}.mbar{flex:1;height:5px;border-radius:9px;background:#e6eaf0;overflow:hidden}.mbar i{display:block;height:100%;background:#2e9b55;border-radius:9px}.mpw b{font-size:13px;font-weight:800;color:#1e7a3a;min-width:30px;text-align:right}.mpw.zero b{color:var(--mut)}.mpw.done .mbar i{background:#1e7a3a}
+.mpw{display:flex;align-items:center;gap:6px;margin-top:3px}.mbar{flex:1;height:5px;border-radius:9px;background:#e6eaf0;overflow:hidden}.mbar i{display:block;height:100%;background:#2e9b55;border-radius:9px}.mpw b{font-size:13px;font-weight:800;color:#1e7a3a;min-width:30px;text-align:right}.mpw.zero b{color:var(--mut)}.mpw.none{font-size:12px;color:var(--mut);font-weight:600}.mpw.done .mbar i{background:#1e7a3a}
 .ml{font-size:13.5px;color:var(--mut);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mf{justify-self:start;margin-top:4px;font-size:12px;font-weight:800;padding:2px 6px;border-radius:8px;background:var(--amber2);color:var(--amber)}
 .mf.bad{background:var(--red2);color:var(--red)}
@@ -518,6 +518,7 @@ const stageIdx = id => stages().findIndex(s => s.id === id);
 const codedIdx = () => { const i = stages().findIndex(s => /^coded$/i.test(s.name)); return i < 0 ? 1e9 : i; };
 const isCoded = a => !isFall(a) && stageIdx(a.stageId) >= codedIdx();
 const inTraining = a => !isFall(a) && stageIdx(a.stageId) <= codedIdx();
+const inCourse = a => /virtual training/i.test(a.stageName || "");
 const slPct = a => Math.max(0, Math.min(100, Math.round(Number((a.salelabs || {}).pct) || 0)));
 const PROMO = { SA: "SA", GA: "GA", AD: "AD" };
 const isFall = a => /fallout/i.test(a.stageName || "");
@@ -684,7 +685,7 @@ function cardHTML(a) {
       <div class="c-act">${ph ? `<a class="ic" href="tel:${esc(ph)}" aria-label="Call ${esc(a.name)}">${IC.phone}</a><a class="ic" href="sms:${esc(ph)}" aria-label="Text ${esc(a.name)}">${IC.msg}</a>` : a.email ? `<a class="ic" href="mailto:${esc(a.email)}" aria-label="Email ${esc(a.name)}">${IC.mail}</a>` : ""}</div></div>
     ${chips.length ? `<div class="chips">${chips.join("")}</div>` : ""}
     <div class="c-prog"><span>Checklist ${done}/${c.length}</span><span class="bar"><i style="width:${Math.round(100 * done / Math.max(1, c.length))}%"></i></span></div>
-    ${sl || inTraining(a) ? `<div class="c-prog"><span>SaleLabs ${slPct(a)}%</span><span class="bar sl"><i style="width:${slPct(a)}%"></i></span></div>` : ""}
+    ${inCourse(a) ? (sl ? `<div class="c-prog"><span>SaleLabs ${slPct(a)}%</span><span class="bar sl"><i style="width:${slPct(a)}%"></i></span></div>` : `<div class="c-prog"><span class="note" style="margin:0">No SaleLabs data yet</span></div>`) : ""}
     ${nx ? `<div class="c-next"><span>Next:</span> ${esc(nx.label)}</div>` : `<div class="c-next"><span>Checklist done</span></div>`}
     ${canWrite && suggestion(a) ? `<span class="sugg" data-suggest="${esc(a.id)}" role="button" tabindex="0">Move to ${esc(suggestion(a).name)} ${IC.arrow}</span>` : ""}
     <div class="c-foot"><span>${esc(a.stageName)}</span><span class="${stuck(a) ? "late" : ""}">${d === 0 ? "Today" : d + "d"} in stage</span></div></div>`;
@@ -699,7 +700,7 @@ function miniCard(a) {
   const L = license(a), ld = leaderOf(a), d = days(a.lastStageChangeAt);
   const flag = (a.tags || []).includes("ai-needs-brandon") ? `<span class="mf bad">Needs reply</span>` : !agentNum(a) ? `<span class="mf">No agent #</span>` : "";
   return `<div class="card mini" role="button" tabindex="0" data-open="${esc(a.id)}" style="--sc:${stColor(a.stageName)}"><span class="mn">${esc(a.name)}</span>
-    <span class="ml">${L.kind === "temp" ? "Temp" : "Perm"} license</span>${stBadges(a)}${inTraining(a) ? `<span class="mpw${slPct(a) >= 100 ? " done" : slPct(a) ? "" : " zero"}" title="SaleLabs course progress"><span class="mbar"><i style="width:${slPct(a)}%"></i></span><b>${slPct(a)}%</b></span>` : ""}${zoom >= 1 ? `<span class="ml">${esc(ld ? lname(ld).split(" ")[0] : "No team")} · ${d === 0 ? "today" : d + "d"}</span>` : ""}${zoom >= 1 ? flag : ""}</div>`;
+    <span class="ml">${L.kind === "temp" ? "Temp" : "Perm"} license</span>${stBadges(a)}${inCourse(a) ? (a.salelabs ? `<span class="mpw${slPct(a) >= 100 ? " done" : slPct(a) ? "" : " zero"}" title="SaleLabs course progress"><span class="mbar"><i style="width:${slPct(a)}%"></i></span><b>${slPct(a)}%</b></span>` : `<span class="mpw none" title="No SaleLabs progress found for this contact">No course data</span>`) : ""}${zoom >= 1 ? `<span class="ml">${esc(ld ? lname(ld).split(" ")[0] : "No team")} · ${d === 0 ? "today" : d + "d"}</span>` : ""}${zoom >= 1 ? flag : ""}</div>`;
 }
 
 function urgency(a) { return (a.tags || []).includes("ai-needs-brandon") ? 0 : expSoon(a) ? 1 : 2; }
