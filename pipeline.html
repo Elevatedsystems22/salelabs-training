@@ -98,7 +98,7 @@ header .grow{flex:1 1 220px}
 .bar i{display:block;height:100%;background:var(--green)}
 .empty{color:var(--mut);font-size:14px;padding:8px 4px}
 .jump{display:none}
-@media (max-width:640px){
+@media (max-width:640px),(max-height:500px) and (max-width:1000px){
   header{gap:10px;padding-block:10px;flex-wrap:nowrap}
   header .logo{height:46px;padding:1px 4px}
   header .heart{height:52px}
@@ -234,9 +234,10 @@ textarea{padding:10px;min-height:80px;resize:vertical}
 .ib svg{display:none}.qa2,.mlist,.bnav,.fbtn{display:none}
 .fsel{display:contents}.fbtn em[hidden]{display:none!important}
 .fbtn em{font-style:normal;background:var(--blue);color:#fff;border-radius:20px;min-width:20px;height:20px;display:inline-grid;place-items:center;font-size:12px;margin-left:6px;padding:0 6px}
-@media (max-width:640px){
-  :root{--hh:60px;--nav:64px}
-  body{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 12px)}
+@media (max-width:640px),(max-height:500px) and (max-width:1000px){
+  :root{--hh:60px;--nav:50px}
+  body{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+  #stats{margin-top:var(--nav)}
   header{position:sticky;top:0;z-index:20;height:calc(var(--hh) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);padding-block-end:0;border-bottom-width:3px;flex-wrap:nowrap;gap:8px}
   header .logo{height:34px;padding:1px 3px;border-radius:6px}
   header .heart{height:38px}
@@ -262,7 +263,7 @@ textarea{padding:10px;min-height:80px;resize:vertical}
   .fsel{display:none;width:100%;gap:8px;flex-direction:column}
   .fsel.open{display:flex}
   .fsel select{width:100%;min-height:44px;font-size:16px}
-  .jump{top:calc(var(--hh) + env(safe-area-inset-top));margin-inline:-16px;padding:8px 16px;border-bottom:1px solid var(--line)}
+  .jump{top:calc(var(--hh) + var(--nav) + env(safe-area-inset-top));margin-inline:-16px;padding:8px 16px;border-bottom:1px solid var(--line)}
   .board{gap:10px;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px;padding-top:6px}
   .col{flex:0 0 88%;min-height:40vh;padding:8px}
   .card{padding:12px;gap:7px}
@@ -273,11 +274,12 @@ textarea{padding:10px;min-height:80px;resize:vertical}
   .mlist{display:grid;gap:10px;margin-bottom:16px}
   .mrow{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:7px;cursor:pointer}
   .mtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.mtop b{font-size:17px}
-  .bnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:25;background:light-dark(#fff,#0d1729);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 18px rgba(10,20,35,.08)}
-  .bnav button{min-height:var(--nav);border:0;background:none;display:grid;place-items:center;align-content:center;gap:3px;font-size:12px;font-weight:700;color:var(--mut)}
-  .bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .bnav button[aria-pressed=true]{color:var(--blue)}
-  .toast{bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 12px)}
+  .bnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;top:calc(var(--hh) + env(safe-area-inset-top));z-index:19;height:var(--nav);background:light-dark(#fff,#0d1729);border-bottom:1px solid var(--line);box-shadow:0 4px 12px rgba(10,20,35,.06)}
+  .bnav button{height:var(--nav);border:0;border-bottom:3px solid transparent;background:none;display:flex;align-items:center;justify-content:center;gap:5px;font-size:13.5px;font-weight:700;color:var(--mut);padding:0 2px}
+  .bnav svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .bnav button[aria-pressed=true]{color:var(--blue);border-bottom-color:var(--blue)}
+  .toast{bottom:calc(env(safe-area-inset-bottom) + 20px)}
+  @media (max-width:370px){.bnav svg{display:none}.bnav button{font-size:13px}header h1{font-size:15px}}
   dialog{width:100%;height:100%;margin:0;box-shadow:none}
   .dh{padding:calc(10px + env(safe-area-inset-top)) 14px 0}
   .dh h2{font-size:22px}
