@@ -297,10 +297,15 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
 .pz .col h3 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}
 .pz .col h3 em{font-size:13px;padding:0 7px}
 .pz .col .empty{padding:8px 4px;font-size:12.5px;border:0}
-.pz.z0 .col{flex:0 0 160px}.pz.z1 .col{flex:0 0 196px}.pz.z2 .col{flex:0 0 248px}.pz.z3 .col{flex:0 0 84%}
+.pz.z0 .col{flex:0 0 212px}.pz.z1 .col{flex:0 0 252px}.pz.z2 .col{flex:0 0 300px}.pz.z3 .col{flex:0 0 84%}
 .card.mini{display:flex;flex-direction:column;align-items:stretch;padding:11px 11px 11px 13px;gap:3px;min-height:64px;border-radius:10px;box-shadow:0 1px 2px rgba(16,32,56,.06)}
 .card.mini::before{width:3px}
 .mn,.ml{display:block}.mf{display:inline-block;align-self:flex-start}.mn{font-size:15.5px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.mdet{display:flex;flex-direction:column;gap:3px;margin-top:6px;padding-top:7px;border-top:1px solid #edf0f4;font-size:13px;line-height:1.3}
+.md{display:flex;gap:6px;justify-content:space-between;align-items:baseline}.md em{font-style:normal;color:var(--mut);flex:0 0 auto}.md>:last-child,.md{min-width:0}.md{color:var(--ink,#102038);font-weight:600}
+.md .late{color:var(--red);font-weight:800}.md .warn{color:var(--amber,#b45309);font-weight:700}
+.mnx{margin-top:2px;color:var(--ink,#102038);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mnx em{font-style:normal;color:var(--mut)}
+.pz.z2 .mdet{font-size:14px}
 .mst{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}.mst i{font-style:normal;font-size:11.5px;font-weight:800;letter-spacing:.02em;padding:1px 5px;border-radius:5px;background:#eef1f5;color:#44546a}.mst i.h{background:var(--blue2);color:var(--blue)}
 .lst{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}.lst-h{font-size:13px;color:var(--mut);font-weight:600}.lst-c{display:flex;flex-wrap:wrap;gap:6px}
 .lchip{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 10px;border-radius:999px;background:#eef1f5;font-weight:800;font-size:14px}.lchip.h{background:var(--blue2);color:var(--blue);padding-right:10px}.lchip small{font-weight:600;font-size:11px;opacity:.8}
@@ -698,9 +703,14 @@ function phoneBoardHTML(list) {
 }
 function miniCard(a) {
   const L = license(a), ld = leaderOf(a), d = days(a.lastStageChangeAt);
-  const flag = (a.tags || []).includes("ai-needs-brandon") ? `<span class="mf bad">Needs reply</span>` : !agentNum(a) ? `<span class="mf">No agent #</span>` : "";
   return `<div class="card mini" role="button" tabindex="0" data-open="${esc(a.id)}" style="--sc:${stColor(a.stageName)}"><span class="mn">${esc(a.name)}</span>
-    <span class="ml">${L.kind === "temp" ? "Temp" : "Perm"} license</span>${stBadges(a)}${inCourse(a) ? (a.salelabs ? `<span class="mpw${slPct(a) >= 100 ? " done" : slPct(a) ? "" : " zero"}" title="SaleLabs course progress"><span class="mbar"><i style="width:${slPct(a)}%"></i></span><b>${slPct(a)}%</b></span>` : `<span class="mpw none" title="No SaleLabs progress found for this contact">No course data</span>`) : ""}${zoom >= 1 ? `<span class="ml">${esc(ld ? lname(ld).split(" ")[0] : "No team")} · ${d === 0 ? "today" : d + "d"}</span>` : ""}${zoom >= 1 ? flag : ""}</div>`;
+    <span class="ml">${L.kind === "temp" ? "Temp" : "Perm"}</span>${stBadges(a)}${inCourse(a) ? (a.salelabs ? `<span class="mpw${slPct(a) >= 100 ? " done" : slPct(a) ? "" : " zero"}" title="SaleLabs course progress"><span class="mbar"><i style="width:${slPct(a)}%"></i></span><b>${slPct(a)}%</b></span>` : `<span class="mpw none" title="No SaleLabs progress found for this contact">No course data</span>`) : ""}<span class="mdet">
+      <span class="md"><em>Team</em>${esc(ld ? lname(ld) : "Not assigned")}</span>
+      <span class="md"><em>In stage</em><span class="${stuck(a) ? "late" : ""}">${d === 0 ? "Today" : d === 1 ? "1 day" : d + " days"}</span></span>
+      <span class="md"><em>Agent #</em>${agentNum(a) ? esc(agentNum(a)) : `<span class="warn">None yet</span>`}</span>
+      ${(() => { const e = tempExpiry(a); return e && e.days <= 45 ? `<span class="md"><em>Temp lic.</em><span class="${e.days <= 30 ? "late" : "warn"}">${e.days < 0 ? "Expired" : "Expires in " + e.days + "d"}</span></span>` : ""; })()}
+      ${(() => { const nx = inTraining(a) && checklist(a).find(x => !x.done); return nx ? `<span class="mnx"><em>Next:</em> ${esc(nx.label)}</span>` : ""; })()}
+    </span>${(a.tags || []).includes("ai-needs-brandon") ? `<span class="mf bad">Needs reply</span>` : ""}</div>`;
 }
 
 function urgency(a) { return (a.tags || []).includes("ai-needs-brandon") ? 0 : expSoon(a) ? 1 : 2; }
