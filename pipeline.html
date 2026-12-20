@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hart-Mitchell Pipeline</title>
 <link rel="icon" type="image/png" sizes="64x64" href="/img/pipeline/favicon.png"><link rel="icon" type="image/png" sizes="512x512" href="/img/pipeline/heart.png"><link rel="apple-touch-icon" href="/img/pipeline/apple-touch-icon.png">
 <meta name="description" content="New agents from hire to coded, for Hart-Mitchell Agency managers.">
@@ -47,7 +47,7 @@ header .grow{flex:1 1 220px}
 <header class="pad">
   <img class="logo" src="/img/pipeline/gl-logo.png" alt="Globe Life Liberty National Division, Hart-Mitchell Agency">
   <div class="grow ttl"><img class="heart" src="/img/pipeline/heart-3d.png" alt=""><div><h1>Hart-Mitchell Pipeline</h1><div class="sub">New agents from hire to coded</div></div></div>
-  <div class="syncbox"><span id="syncNote" hidden></span><span id="who" class="note"></span><button class="btn pri" id="syncBtn" hidden>Sync</button><button class="btn" id="outBtn" hidden>Sign out</button></div>
+  <div class="syncbox"><span id="syncNote" hidden></span><span id="who" class="note"></span><button class="btn pri ib" id="syncBtn" hidden aria-label="Sync"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg><span class="lbl">Sync</span></button><button class="btn ib" id="outBtn" hidden aria-label="Sign out"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span class="lbl">Sign out</span></button></div>
 </header>
 
 <style>
@@ -67,10 +67,13 @@ header .grow{flex:1 1 220px}
   <div class="stats" id="stats"></div>
   <div class="tools">
     <div class="tabs" role="group" aria-label="View"><button data-v="board" aria-pressed="true">Board</button><button data-v="table" aria-pressed="false">Table</button><button data-v="teams" aria-pressed="false">Teams</button><button data-v="insights" aria-pressed="false">Insights</button></div>
-    <input id="q" type="search" placeholder="Search name, phone, email, agent #" aria-label="Search">
+    <input id="q" type="search" placeholder="Search agents, phone, #" aria-label="Search">
+    <button class="btn fbtn" id="fBtn" type="button" aria-expanded="false" aria-controls="fSel"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<em id="fCount" hidden></em></button>
+    <div class="fsel" id="fSel">
     <select id="fTeam" aria-label="Team"><option value="">All teams</option></select>
     <select id="fLic" aria-label="License"><option value="">Temp &amp; Perm</option><option value="temp">Temp license</option><option value="perm">Perm license</option></select>
     <select id="fSrc" aria-label="Source"><option value="">All sources</option></select>
+    </div>
   </div>
 </section>
 
@@ -143,6 +146,12 @@ header .grow{flex:1 1 220px}
 .dragon .card{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 </style>
 <main class="pad" id="view"></main>
+<nav class="bnav" aria-label="View">
+  <button data-v="board" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg><span>Board</span></button>
+  <button data-v="table" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/></svg><span>List</span></button>
+  <button data-v="teams" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.3c2.9.3 5 2.7 5 5.7"/></svg><span>Teams</span></button>
+  <button data-v="insights" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Insights</span></button>
+</nav>
 
 <style>
 .tbl{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:24px}
@@ -221,6 +230,77 @@ textarea{padding:10px;min-height:80px;resize:vertical}
 <label class="note">New password (8+ characters)<input id="rsNew" type="password" autocomplete="new-password" minlength="8"></label></div>
 <div class="err" id="rsErr"></div><button class="btn pri" id="rsBtn">Send code</button>
 <p class="note" style="margin:0"><a href="#" id="rsBack" class="lnk">Back to sign in</a></p></form></div>
+<style>
+/* ---------- phone-first ---------- */
+.ib svg{display:none}.qa2,.mlist,.bnav,.fbtn{display:none}
+.fsel{display:contents}.fbtn em[hidden]{display:none!important}
+.fbtn em{font-style:normal;background:var(--blue);color:#fff;border-radius:20px;min-width:20px;height:20px;display:inline-grid;place-items:center;font-size:12px;margin-left:6px;padding:0 6px}
+@media (max-width:640px){
+  :root{--hh:60px;--nav:64px}
+  body{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 12px)}
+  header{position:sticky;top:0;z-index:20;height:calc(var(--hh) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);padding-block-end:0;border-bottom-width:3px;flex-wrap:nowrap;gap:8px}
+  header .logo{height:34px;padding:1px 3px;border-radius:6px}
+  header .heart{height:38px}
+  header .ttl{gap:6px;flex:1 1 auto}
+  header h1{font-size:16px;line-height:1.1}
+  header .syncbox{gap:6px;flex-wrap:nowrap}
+  #who{display:none}
+  .ib{min-height:40px;width:40px;padding:0;display:inline-grid;place-items:center;border-radius:12px}
+  .ib svg{display:block}.ib .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  #syncBtn[aria-busy=true] svg{animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .stats{display:flex;overflow-x:auto;gap:8px;padding-block:10px 8px;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}
+  .stats::-webkit-scrollbar{display:none}
+  .stat{flex:0 0 auto;display:flex;align-items:baseline;gap:6px;padding:7px 12px;border-radius:20px}
+  .stat b{font-size:18px;display:inline}
+  .stat span{font-size:13px;display:inline;white-space:nowrap}
+  .tools{flex-wrap:wrap;gap:8px;padding-bottom:8px}
+  .tools .tabs{display:none}
+  .tools input{flex:1 1 0;min-height:42px}
+  .fbtn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 12px}
+  .fsel{display:none;width:100%;gap:8px;flex-direction:column}
+  .fsel.open{display:flex}
+  .fsel select{width:100%;min-height:44px;font-size:16px}
+  .jump{top:calc(var(--hh) + env(safe-area-inset-top));margin-inline:-16px;padding:8px 16px;border-bottom:1px solid var(--line)}
+  .board{gap:10px;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px;padding-top:6px}
+  .col{flex:0 0 88%;min-height:40vh;padding:8px}
+  .card{padding:12px;gap:7px}
+  .card .ct{display:none}
+  .qa2{display:flex;gap:8px}
+  .qa2 a{flex:1;min-height:40px;display:grid;place-items:center;border-radius:10px;background:var(--blue2);color:var(--blue);font-weight:700;font-size:14px;text-decoration:none}
+  .tbl{display:none}
+  .mlist{display:grid;gap:10px;margin-bottom:16px}
+  .mrow{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:7px;cursor:pointer}
+  .mtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.mtop b{font-size:17px}
+  .bnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:25;background:light-dark(#fff,#0d1729);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 18px rgba(10,20,35,.08)}
+  .bnav button{min-height:var(--nav);border:0;background:none;display:grid;place-items:center;align-content:center;gap:3px;font-size:12px;font-weight:700;color:var(--mut)}
+  .bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .bnav button[aria-pressed=true]{color:var(--blue)}
+  .toast{bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 12px)}
+  dialog{width:100%;height:100%;margin:0;box-shadow:none}
+  .dh{padding:calc(10px + env(safe-area-inset-top)) 14px 0}
+  .dh h2{font-size:22px}
+  .dh .acts{margin-top:10px}
+  .dh .acts a{flex:1;justify-content:center;min-height:44px;background:var(--blue2);border-color:transparent}
+  .dtabs{margin-top:8px}
+  .dtabs button{flex:1;padding:0 6px;font-size:14px;min-height:44px}
+  .db{padding:12px 12px calc(40px + env(safe-area-inset-bottom))}
+  .edit{grid-template-columns:1fr}
+  .kv{grid-template-columns:100px minmax(0,1fr)}
+  .board{align-items:flex-start}
+  .tree{gap:10px}
+  .leader{padding:10px 12px}
+  .leader .hd{gap:6px 8px}.leader .hd .note{flex-basis:100%}
+  .kids{margin:12px 0 0;padding:0;border:0;gap:12px}
+  .kids .leader{background:none;border:0;border-left:3px solid var(--blue2);border-radius:0;padding:2px 0 2px 10px}
+  .alist{display:grid;gap:6px}
+  .leader .alist button{min-height:42px;text-align:left;border-radius:10px;padding:8px 12px}
+  .grid2{gap:12px}
+  #login{padding:16px;padding-top:max(16px,env(safe-area-inset-top))}
+  #login form{padding:20px 18px}
+  #login .brand img{height:76px}
+}
+</style>
 <dialog id="dlg" aria-labelledby="dName"><div id="dlgBody"></div></dialog>
 <div class="toast" id="toast" hidden></div>
 
@@ -379,7 +459,8 @@ function render() {
     [active.length, "Active agents"], [temp + " / " + (active.length - temp), "Temp / Perm"], [coded.length, "Coded & up", "good"],
     [avg == null ? "–" : avg + "%", "Avg SaleLabs progress"], [attn.length, "Need attention", attn.length ? "hot" : ""], [list.length - active.length, "Fallout"]
   ].map(([b, s, c]) => `<div class="stat ${c || ""}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
-  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view));
+  document.querySelectorAll(".tabs button,.bnav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view));
+  { const n = ["fTeam", "fLic", "fSrc"].filter(id => $(id).value).length; $("fCount").hidden = !n; $("fCount").textContent = n || ""; }
   const v = $("view");
   if (!agents.length) { v.innerHTML = `<div class="panel" style="margin-bottom:24px"><h3>No agents loaded yet</h3><p class="note">Loading…</p></div>`; return; }
   if (view === "board") v.innerHTML = boardHTML(list);
@@ -395,7 +476,7 @@ function cardHTML(a) {
   if ((a.tags || []).includes("needs state template")) chips.push(`<span class="chip warn">Needs state template</span>`);
   const ec = expChip(a); if (ec) chips.push(ec);
   const sl = a.salelabs;
-  return `<div class="card" role="button" tabindex="0" data-open="${esc(a.id)}"><span class="n">${esc(a.name)}</span>${a.phone || a.email ? `<span class="ct">${telLink(a.phone)}${mailLink(a.email)}</span>` : ""}<span class="chips">${chips.join("")}</span>
+  return `<div class="card" role="button" tabindex="0" data-open="${esc(a.id)}"><span class="n">${esc(a.name)}</span>${a.phone || a.email ? `<span class="ct">${telLink(a.phone)}${mailLink(a.email)}</span>` : ""}${(() => { const ph = String(a.phone || "").replace(/[^\d+]/g, ""); return ph || a.email ? `<span class="qa2">${ph ? `<a href="tel:${esc(ph)}">Call</a><a href="sms:${esc(ph)}">Text</a>` : ""}${a.email ? `<a href="mailto:${esc(a.email)}">Email</a>` : ""}</span>` : ""; })()}<span class="chips">${chips.join("")}</span>
     ${sl ? `<span class="meta"><span>SaleLabs ${esc(sl.pct)}%${sl.certified ? " · Certified" : ""}</span><span>${esc(sl.lessons || 0)}/${esc(sl.lessonsTotal || 0)}</span></span><span class="bar"><i style="width:${Math.min(100, sl.pct || 0)}%"></i></span>` : ""}
     ${(() => { const c = checklist(a), d = c.filter(x => x.done).length, nx = c.find(x => !x.done); return `<span class="meta"><span>Checklist ${d}/${c.length}</span><span>${nx ? "Next: " + esc(nx.label) : "All done"}</span></span>`; })()}
     ${canWrite && suggestion(a) ? `<span class="sugg" data-suggest="${esc(a.id)}" role="button" tabindex="0">Move to ${esc(suggestion(a).name)}?</span>` : ""}
@@ -406,7 +487,12 @@ function boardHTML(list) {
 }
 function tableHTML(list) {
   const rows = [...list].sort((a, b) => stageIdx(a.stageId) - stageIdx(b.stageId) || a.name.localeCompare(b.name));
-  return `<div class="tbl"><table class="stack"><thead><tr><th>Agent</th><th>Agent #</th><th>Stage</th><th>License</th><th>Team</th><th>Source</th><th>SaleLabs</th><th>Phone</th><th>Email</th><th>In stage</th></tr></thead><tbody>${rows.map(a => { const L = license(a); return `<tr class="click" data-open="${esc(a.id)}"><td><b>${esc(a.name)}</b></td><td>${esc(agentNum(a) || "–")}</td><td>${esc(a.stageName)}</td><td><span class="chip ${L.kind}">${esc(L.label)}</span>${tempExpiry(a) ? `<div class="note" style="margin-top:4px">Exp. ${esc(fmtDay(tempExpiry(a).date))}</div>` : ""}</td><td>${esc(lname(leaderOf(a)) || "–")}</td><td>${esc(a.source || "–")}</td><td>${a.salelabs ? esc(a.salelabs.pct + "%") : "–"}</td><td>${telLink(a.phone) || "–"}</td><td>${mailLink(a.email) || "–"}</td><td>${days(a.lastStageChangeAt)}d</td></tr>`; }).join("")}</tbody></table></div>`;
+  const mlist = `<div class="mlist">${rows.map(a => { const L = license(a), num = agentNum(a), sl = a.salelabs, ph = String(a.phone || "").replace(/[^\d+]/g, "");
+    return `<div class="mrow" data-open="${esc(a.id)}" role="button" tabindex="0"><div class="mtop"><b>${esc(a.name)}</b><span class="note">${days(a.lastStageChangeAt)}d</span></div>
+      <div class="note">${esc(a.stageName)} · ${esc(lname(leaderOf(a)) || "No team")}${sl ? " · SaleLabs " + esc(sl.pct) + "%" : ""}</div>
+      <div class="chips"><span class="chip ${L.kind}">${esc(L.label)}</span>${num ? `<span class="chip gray"># ${esc(num)}</span>` : `<span class="chip warn">No agent #</span>`}${(a.tags || []).includes("ai-needs-brandon") ? `<span class="chip bad">Needs reply</span>` : ""}</div>
+      ${ph || a.email ? `<div class="qa2">${ph ? `<a href="tel:${esc(ph)}">Call</a><a href="sms:${esc(ph)}">Text</a>` : ""}${a.email ? `<a href="mailto:${esc(a.email)}">Email</a>` : ""}</div>` : ""}</div>`; }).join("") || `<div class="empty">No agents match.</div>`}</div>`;
+  return mlist + `<div class="tbl"><table class="stack"><thead><tr><th>Agent</th><th>Agent #</th><th>Stage</th><th>License</th><th>Team</th><th>Source</th><th>SaleLabs</th><th>Phone</th><th>Email</th><th>In stage</th></tr></thead><tbody>${rows.map(a => { const L = license(a); return `<tr class="click" data-open="${esc(a.id)}"><td><b>${esc(a.name)}</b></td><td>${esc(agentNum(a) || "–")}</td><td>${esc(a.stageName)}</td><td><span class="chip ${L.kind}">${esc(L.label)}</span>${tempExpiry(a) ? `<div class="note" style="margin-top:4px">Exp. ${esc(fmtDay(tempExpiry(a).date))}</div>` : ""}</td><td>${esc(lname(leaderOf(a)) || "–")}</td><td>${esc(a.source || "–")}</td><td>${a.salelabs ? esc(a.salelabs.pct + "%") : "–"}</td><td>${telLink(a.phone) || "–"}</td><td>${mailLink(a.email) || "–"}</td><td>${days(a.lastStageChangeAt)}d</td></tr>`; }).join("")}</tbody></table></div>`;
 }
 function teamsHTML(list) {
   const node = l => { const down = downline(l.id), mine = list.filter(a => leaderOf(a) === l.id), all = list.filter(a => down.has(leaderOf(a)));
@@ -587,10 +673,10 @@ async function saveHire(a, val) { if (val && !parseDay(val)) return; const r = a
 async function saveNum(a, val) { val = val.trim(); if (val === agentNum(a)) return; const r = await saveMeta(a.id, { num: val }); if (r && !r.warning) toast("Agent number saved"); }
 const clip = (s, n) => { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 async function sync() {
-  if (syncing) return; syncing = true; $("syncBtn").disabled = true; $("syncBtn").textContent = "Syncing…";
+  if (syncing) return; syncing = true; $("syncBtn").disabled = true; $("syncBtn").setAttribute("aria-busy", "true"); $("syncBtn").querySelector(".lbl").textContent = "Syncing…";
   try { const r = await api("/api/pipeline/sync", {}); await load(); toast(r.syncError ? "Sync failed: " + r.syncError : "Pipeline updated" + (r.moved ? ` · ${r.moved} moved to their next stage` : "")); }
   catch (e) { toast("Sync failed: " + (e.message || "error")); }
-  finally { syncing = false; $("syncBtn").disabled = false; $("syncBtn").textContent = "Sync"; }
+  finally { syncing = false; $("syncBtn").disabled = false; $("syncBtn").removeAttribute("aria-busy"); $("syncBtn").querySelector(".lbl").textContent = "Sync"; }
 }
 
 /* ---------- drag cards between columns (mouse: drag; touch: press and hold, then drag) ---------- */
@@ -644,13 +730,14 @@ document.addEventListener("click", e => {
   if (justDragged) { e.preventDefault(); return; }
   if (e.target.closest("a")) return;
   const t = e.target.closest("button,tr,[data-suggest],[data-open]"); if (!t) return;
-  if (t.dataset.v) { view = t.dataset.v; render(); try { localStorage.setItem("hmp-view", view); } catch (x) {} return; }
+  if (t.dataset.v) { const was = view; view = t.dataset.v; render(); if (was !== view) scrollTo(0, 0); try { localStorage.setItem("hmp-view", view); } catch (x) {} return; }
   if (t.dataset.suggest) { const a = agents.find(x => x.id === t.dataset.suggest), sg = a && suggestion(a); if (sg) moveStage(a, sg.id); return; }
   if (t.dataset.jump) { const c = document.querySelector(`.col[data-stage="${CSS.escape(t.dataset.jump)}"]`); if (c) c.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" }); document.querySelectorAll(".jump button").forEach(b => b.setAttribute("aria-selected", b === t)); return; }
   if (t.dataset.open) { openAgent(t.dataset.open); return; }
   if (t.dataset.dt) { dTab = t.dataset.dt; drawDrawer(); return; }
   if (t.id === "dClose") { $("dlg").close(); return; }
   if (t.id === "syncBtn") { sync(); return; }
+  if (t.id === "fBtn") { const open = $("fSel").classList.toggle("open"); t.setAttribute("aria-expanded", open); return; }
   if (t.id === "outBtn") { setTok(""); location.reload(); return; }
 });
 $("dlg").addEventListener("close", () => { openId = ""; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} });
@@ -667,7 +754,7 @@ document.addEventListener("change", e => {
 });
 $("q").addEventListener("input", () => render());
 document.addEventListener("scroll", e => { const b = e.target; if (!b.classList || !b.classList.contains("board")) return; clearTimeout(b._t); b._t = setTimeout(() => { const cols = [...b.querySelectorAll(".col")], x = b.getBoundingClientRect().left + 20; const cur = cols.find(c => c.getBoundingClientRect().right > x); if (!cur) return; document.querySelectorAll(".jump button").forEach(btn => { const on = btn.dataset.jump === cur.dataset.stage; btn.setAttribute("aria-selected", on); if (on) btn.scrollIntoView({ inline: "nearest", block: "nearest" }); }); }, 120); }, true);
-document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset && (e.target.dataset.suggest || e.target.classList.contains("card")) && e.target.tagName !== "BUTTON") { e.preventDefault(); e.target.click(); } });
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset && (e.target.dataset.suggest || e.target.classList.contains("card") || e.target.classList.contains("mrow")) && e.target.tagName !== "BUTTON") { e.preventDefault(); e.target.click(); } });
 function showReset(on) { $("loginForm").hidden = on; $("resetForm").hidden = !on; $("rsErr").textContent = ""; if (on) { $("rsEmail").value = $("lgEmail").value; $("rsStep2").hidden = true; $("rsBtn").textContent = "Send code"; setTimeout(() => $("rsEmail").focus(), 50); } }
 document.addEventListener("click", e => { if (e.target.id === "fpLink") { e.preventDefault(); showReset(true); } if (e.target.id === "rsBack") { e.preventDefault(); showReset(false); } });
 document.addEventListener("submit", async e => {
