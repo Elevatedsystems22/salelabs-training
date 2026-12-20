@@ -292,21 +292,25 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
 .zb button{width:40px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--ink)}
 .zb button:disabled{opacity:.35}
 .board.pz{gap:8px;margin:0 -16px;padding:4px 16px 24px;scroll-padding-inline:16px;scroll-snap-type:x proximity}
-.pz .col{border-radius:14px;padding:7px;gap:7px;min-height:120px}
+.pz .col{border-radius:14px;padding:8px;gap:8px;min-height:120px}
 .pz .col h3{margin:4px 4px 2px;font-size:14px;gap:6px;line-height:1.2}
 .pz .col h3 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}
 .pz .col h3 em{font-size:13px;padding:0 7px}
 .pz .col .empty{padding:8px 4px;font-size:12.5px;border:0}
-.pz.z0 .col{flex:0 0 136px}.pz.z1 .col{flex:0 0 172px}.pz.z2 .col{flex:0 0 220px}.pz.z3 .col{flex:0 0 84%}
-.card.mini{display:flex;flex-direction:column;align-items:stretch;padding:9px 10px 9px 12px;gap:2px;border-radius:10px;box-shadow:0 1px 2px rgba(16,32,56,.06)}
+.pz.z0 .col{flex:0 0 160px}.pz.z1 .col{flex:0 0 196px}.pz.z2 .col{flex:0 0 248px}.pz.z3 .col{flex:0 0 84%}
+.card.mini{display:flex;flex-direction:column;align-items:stretch;padding:11px 11px 11px 13px;gap:3px;min-height:64px;border-radius:10px;box-shadow:0 1px 2px rgba(16,32,56,.06)}
 .card.mini::before{width:3px}
 .mn,.ml{display:block}.mf{display:inline-block;align-self:flex-start}.mn{font-size:15.5px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.mst{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}.mst i{font-style:normal;font-size:11.5px;font-weight:800;letter-spacing:.02em;padding:1px 5px;border-radius:5px;background:#eef1f5;color:#44546a}.mst i.h{background:var(--blue2);color:var(--blue)}
+.lst{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}.lst-h{font-size:13px;color:var(--mut);font-weight:600}.lst-c{display:flex;flex-wrap:wrap;gap:6px}
+.lchip{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 10px;border-radius:999px;background:#eef1f5;font-weight:800;font-size:14px}.lchip.h{background:var(--blue2);color:var(--blue);padding-right:10px}.lchip small{font-weight:600;font-size:11px;opacity:.8}
+.lchip button{border:0;background:transparent;font-size:18px;line-height:1;width:28px;height:28px;border-radius:50%;cursor:pointer;color:var(--mut)}.lchip button:hover{background:#dde3ea}
 .mpw{display:flex;align-items:center;gap:6px;margin-top:3px}.mbar{flex:1;height:5px;border-radius:9px;background:#e6eaf0;overflow:hidden}.mbar i{display:block;height:100%;background:#2e9b55;border-radius:9px}.mpw b{font-size:13px;font-weight:800;color:#1e7a3a;min-width:30px;text-align:right}.mpw.zero b{color:var(--mut)}.mpw.done .mbar i{background:#1e7a3a}
 .ml{font-size:13.5px;color:var(--mut);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mf{justify-self:start;margin-top:4px;font-size:12px;font-weight:800;padding:2px 6px;border-radius:8px;background:var(--amber2);color:var(--amber)}
 .mf.bad{background:var(--red2);color:var(--red)}
-.pz.z0 .mn{font-size:14.5px}.pz.z0 .ml{font-size:13px}.pz.z0 .card.mini{padding:8px 8px 8px 11px}
-.pz.z2 .mn{font-size:17px}.pz.z2 .ml{font-size:14.5px}
+.pz.z0 .mn{font-size:15.5px}.pz.z0 .ml{font-size:13.5px}.pz.z0 .card.mini{padding:10px 10px 10px 12px}
+.pz.z2 .mn{font-size:18px}.pz.z2 .ml{font-size:15px}
 
 /* ---------- stage tiles (phone) ---------- */
 .plist.tiles{gap:8px}
@@ -416,6 +420,7 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
       <select id="fTeam" aria-label="Team"><option value="">All teams</option></select>
       <select id="fLic" aria-label="License"><option value="">Temp &amp; Perm</option><option value="temp">Temp license</option><option value="perm">Perm license</option></select>
       <select id="fSrc" aria-label="Source"><option value="">All sources</option></select>
+      <select id="fSt" aria-label="Licensed in"><option value="">Licensed in any state</option></select>
       <label class="tg"><input type="checkbox" id="fHid"> Show hidden <span id="hidCount" class="note"></span></label>
     </div>
   </div>
@@ -465,6 +470,7 @@ const CF = { agentNum: "idaJX5RcRenLgSgen1nT", needsPerm: "51MY1DotICSUqv9QX4o3"
   hire: "S2yYBscB6aStYhNdSUAV", tempExp: "ePxbwaf2EGxfvDcbom4l", slPct: "3sHtVm1fVSnSV6CtLuY2", slSummary: "3mzE0Zu7UN23W1nJ28dR", slStatus: "VhNqw4uR3WEu8BWI9B5i", slLast: "5y3qnKuimk9gpBU3azv2" };
 const HIDE_CF = new Set(Object.values(CF));
 const ROLES = ["AO", "AD", "GA", "SA"];
+const STN = {};
 const ST = { Alabama:"AL",Alaska:"AK",Arizona:"AZ",Arkansas:"AR",California:"CA",Colorado:"CO",Connecticut:"CT",Delaware:"DE",Florida:"FL",Georgia:"GA",Hawaii:"HI",Idaho:"ID",Illinois:"IL",Indiana:"IN",Iowa:"IA",Kansas:"KS",Kentucky:"KY",Louisiana:"LA",Maine:"ME",Maryland:"MD",Massachusetts:"MA",Michigan:"MI",Minnesota:"MN",Mississippi:"MS",Missouri:"MO",Montana:"MT",Nebraska:"NE",Nevada:"NV","New Hampshire":"NH","New Jersey":"NJ","New Mexico":"NM","New York":"NY","North Carolina":"NC","North Dakota":"ND",Ohio:"OH",Oklahoma:"OK",Oregon:"OR",Pennsylvania:"PA","Rhode Island":"RI","South Carolina":"SC","South Dakota":"SD",Tennessee:"TN",Texas:"TX",Utah:"UT",Vermont:"VT",Virginia:"VA",Washington:"WA","West Virginia":"WV",Wisconsin:"WI",Wyoming:"WY","District of Columbia":"DC" };
 const SKIP_FORM = new Set(["fieldsOriSequance","formId","location_id","sessionId","eventData","funneEventData","sessionFingerprint","signatureHash","submissionCurrency","submissionId","ip","Timezone","disqualified","terms_and_conditions","contactSessionIds"]);
 const STD_LABEL = { first_name:"First name", last_name:"Last name", email:"Email", phone:"Phone", full_name:"Name", address1:"Address", city:"City", state:"State", postal_code:"ZIP", date_of_birth:"Date of birth" };
@@ -511,7 +517,7 @@ const stages = () => (meta.stages && meta.stages.length ? meta.stages : [{ id: "
 const stageIdx = id => stages().findIndex(s => s.id === id);
 const codedIdx = () => { const i = stages().findIndex(s => /^coded$/i.test(s.name)); return i < 0 ? 1e9 : i; };
 const isCoded = a => !isFall(a) && stageIdx(a.stageId) >= codedIdx();
-const inTraining = a => !isFall(a) && !isCoded(a);
+const inTraining = a => !isFall(a) && stageIdx(a.stageId) <= codedIdx();
 const slPct = a => Math.max(0, Math.min(100, Math.round(Number((a.salelabs || {}).pct) || 0)));
 const PROMO = { SA: "SA", GA: "GA", AD: "AD" };
 const isFall = a => /fallout/i.test(a.stageName || "");
@@ -521,6 +527,10 @@ function license(a) {
   let kind = m.license && m.license !== "auto" ? m.license : (a.needsPerm ? "perm" : (settings.tempStates || []).includes(st) ? "temp" : "perm");
   return { kind, st, label: (kind === "temp" ? "Temp" : "Perm") + (st ? " · " + st : "") };
 }
+Object.entries(ST).forEach(([n, ab]) => { STN[ab] = n; });
+/* Every state the agent is licensed in: home state first, then any others set in the app. */
+const licStates = a => [...new Set([license(a).st, ...(((amap[a.id] || {}).states) || [])].filter(Boolean))];
+const stBadges = a => { const xs = licStates(a); return xs.length ? `<span class="mst">${xs.map((x, i) => `<i class="${i === 0 && x === license(a).st ? "h" : ""}" title="${esc(STN[x] || x)}">${esc(x)}</i>`).join("")}</span>` : ""; };
 const agentNum = a => (amap[a.id] && amap[a.id].num) || a.agentNumber || "";
 const explicitLeader = () => true;
 const autoLeader = () => "";
@@ -609,16 +619,17 @@ const isHidden = a => !!(amap[a.id] && amap[a.id].hidden);
 const needsAttn = a => !isFall(a) && ((a.tags || []).includes("ai-needs-brandon") || stuck(a) || expSoon(a));
 
 function filtered() {
-  const q = $("q").value.trim().toLowerCase(), team = $("fTeam").value, lic = $("fLic").value, src = $("fSrc").value;
+  const q = $("q").value.trim().toLowerCase(), team = $("fTeam").value, lic = $("fLic").value, src = $("fSrc").value, fst = $("fSt").value;
   const down = team ? downline(team) : null;
   const showHid = $("fHid").checked;
   return agents.filter(a => {
     if (isHidden(a) && !showHid) return false;
     if (attnOnly && !needsAttn(a)) return false;
-    if (q && ![a.name, a.email, a.phone, phoneFmt(a.phone), agentNum(a), a.city, a.state].join(" ").toLowerCase().includes(q)) return false;
+    if (q && ![a.name, a.email, a.phone, phoneFmt(a.phone), agentNum(a), a.city, a.state, ...licStates(a)].join(" ").toLowerCase().includes(q)) return false;
     if (down && !(down.has(leaderOf(a)))) return false;
     if (lic && license(a).kind !== lic) return false;
     if (src && (a.source || "Unknown") !== src) return false;
+    if (fst && !licStates(a).includes(fst)) return false;
     return true;
   });
 }
@@ -627,8 +638,8 @@ function filtered() {
 function render() {
   renderFilters();
   const list = filtered();
-  const active = list.filter(a => !isFall(a));
-  const coded = list.filter(isCoded);
+  const active = list.filter(inTraining);
+  const coded = list.filter(a => !isFall(a) && !inTraining(a));
   const sl = active.filter(a => a.salelabs);
   const avg = sl.length ? Math.round(sl.reduce((s, a) => s + (a.salelabs.pct || 0), 0) / sl.length) : null;
   const attn = agents.filter(a => !isHidden(a) && needsAttn(a));
@@ -636,16 +647,16 @@ function render() {
   const seg = stages().map(s => [s, list.filter(a => a.stageId === s.id).length]).filter(x => x[1]);
   const tot = Math.max(1, list.length);
   if (isPhone()) {
-    $("stats").innerHTML = view === "board" || view === "table" ? "" : `<div class="sum"><p class="s1"><b>${active.length}</b> agent${active.length === 1 ? "" : "s"} in training</p><p class="s3">${temp} temp license · ${active.length - temp} permanent · ${coded.length} coded</p></div>`;
+    $("stats").innerHTML = view === "board" || view === "table" ? "" : `<div class="sum"><p class="s1"><b>${active.length}</b> agent${active.length === 1 ? "" : "s"} in training</p><p class="s3">${temp} temp license · ${active.length - temp} permanent · ${coded.length} agent &amp; up</p></div>`;
   } else
   $("stats").innerHTML = `<div class="hero">
-    <div class="h-row"><div class="h-main"><b>${active.length}</b><span>Active agent${active.length === 1 ? "" : "s"}</span></div>
-      <div class="h-side"><div><b>${temp}</b><span>Temp</span></div><div><b>${active.length - temp}</b><span>Perm</span></div><div><b>${coded.length}</b><span>Coded+</span></div></div></div>
+    <div class="h-row"><div class="h-main"><b>${active.length}</b><span>In training</span></div>
+      <div class="h-side"><div><b>${temp}</b><span>Temp</span></div><div><b>${active.length - temp}</b><span>Perm</span></div><div><b>${coded.length}</b><span>Agent &amp; up</span></div></div></div>
     <div class="h-bar" role="img" aria-label="Agents by stage">${seg.map(([s, n]) => `<i style="flex:${n / tot};background:${stColor(s.name)}" title="${esc(s.name)}: ${n}"></i>`).join("")}</div>
     <div class="h-pills"><button class="h-pill ${attn.length ? "hot" : ""} ${attnOnly ? "on" : ""}" data-attn="1" aria-pressed="${attnOnly}"><span class="dot"></span>${attn.length} need${attn.length === 1 ? "s" : ""} attention</button>
       <span class="h-pill">SaleLabs ${avg == null ? "–" : avg + "%"}</span><span class="h-pill">${list.length - active.length} fallout</span></div></div>`;
   const nh = agents.filter(isHidden).length; $("hidCount").textContent = nh ? `(${nh})` : "";
-  { const n = ["fTeam", "fLic", "fSrc"].filter(id => $(id).value).length + ($("fHid").checked ? 1 : 0); $("fCount").hidden = !n; $("fCount").textContent = n || ""; }
+  { const n = ["fTeam", "fLic", "fSrc", "fSt"].filter(id => $(id).value).length + ($("fHid").checked ? 1 : 0); $("fCount").hidden = !n; $("fCount").textContent = n || ""; }
   document.querySelectorAll(".segin button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view || (view === "table" && isPhone() && b.dataset.v === "board")));
   const v = $("view");
   if (!agents.length) { v.innerHTML = `<div class="empty" style="margin-top:14px">Loading your pipeline…</div>`; return; }
@@ -664,6 +675,7 @@ function cardHTML(a) {
   if ((a.tags || []).includes("ai-needs-brandon")) chips.push(`<span class="chip bad">Needs reply</span>`);
   if (!num) chips.push(`<span class="chip warn">No agent #</span>`); else chips.push(`<span class="chip gray"># ${esc(num)}</span>`);
   if ((a.tags || []).includes("needs state template")) chips.push(`<span class="chip warn">Needs state template</span>`);
+  if (licStates(a).length > 1) chips.push(`<span class="chip ${L.kind}">Licensed: ${esc(licStates(a).join(" · "))}</span>`);
   const ec = expChip(a); if (ec) chips.push(ec);
   const c = checklist(a), done = c.filter(x => x.done).length, nx = c.find(x => !x.done), sl = a.salelabs;
   const sub = [L.label, ld ? lname(ld) : "No team"].filter(Boolean).join(" · ");
@@ -679,15 +691,15 @@ function cardHTML(a) {
 }
 function phoneBoardHTML(list) {
   const ss = stages().filter(s => !/fallout/i.test(s.name) || list.some(a => a.stageId === s.id));
-  const act = list.filter(inTraining), up = list.filter(isCoded).length, tp = act.filter(a => license(a).kind === "temp").length;
-  const ctl = `<div class="zbar"><span><b>${act.length}</b> in training · ${tp} temp · ${act.length - tp} perm${up ? ` · ${up} coded & up` : ""}</span><span class="zb"><button data-zoom="-1" aria-label="Zoom out" ${zoom === 0 ? "disabled" : ""}><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button data-zoom="1" aria-label="Zoom in" ${zoom === 3 ? "disabled" : ""}><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></span></div>`;
+  const act = list.filter(inTraining), up = list.filter(a => !isFall(a) && !inTraining(a)).length, tp = act.filter(a => license(a).kind === "temp").length;
+  const ctl = `<div class="zbar"><span><b>${act.length}</b> in training · ${tp} temp · ${act.length - tp} perm${up ? ` · ${up} agent & up` : ""}</span><span class="zb"><button data-zoom="-1" aria-label="Zoom out" ${zoom === 0 ? "disabled" : ""}><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button data-zoom="1" aria-label="Zoom in" ${zoom === 3 ? "disabled" : ""}><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></span></div>`;
   return ctl + `<div class="board pz z${zoom} ${canWrite ? "dragon" : ""}">${ss.map(s => { const xs = list.filter(a => a.stageId === s.id); return `<section class="col" data-stage="${esc(s.id)}" style="--sc:${stColor(s.name)}"><h3><i></i><span>${esc(s.name)}</span> <em>${xs.length}</em></h3>${xs.map(a => zoom === 3 ? cardHTML(a) : miniCard(a)).join("") || `<div class="empty">No one</div>`}</section>`; }).join("")}</div>`;
 }
 function miniCard(a) {
   const L = license(a), ld = leaderOf(a), d = days(a.lastStageChangeAt);
   const flag = (a.tags || []).includes("ai-needs-brandon") ? `<span class="mf bad">Needs reply</span>` : !agentNum(a) ? `<span class="mf">No agent #</span>` : "";
   return `<div class="card mini" role="button" tabindex="0" data-open="${esc(a.id)}" style="--sc:${stColor(a.stageName)}"><span class="mn">${esc(a.name)}</span>
-    <span class="ml">${esc((L.kind === "temp" ? "Temp" : "Perm") + (L.st ? " · " + L.st : ""))}</span>${inTraining(a) ? `<span class="mpw${slPct(a) >= 100 ? " done" : slPct(a) ? "" : " zero"}" title="SaleLabs course progress"><span class="mbar"><i style="width:${slPct(a)}%"></i></span><b>${slPct(a)}%</b></span>` : ""}${zoom >= 1 ? `<span class="ml">${esc(ld ? lname(ld).split(" ")[0] : "No team")} · ${d === 0 ? "today" : d + "d"}</span>` : ""}${zoom >= 1 ? flag : ""}</div>`;
+    <span class="ml">${L.kind === "temp" ? "Temp" : "Perm"} license</span>${stBadges(a)}${inTraining(a) ? `<span class="mpw${slPct(a) >= 100 ? " done" : slPct(a) ? "" : " zero"}" title="SaleLabs course progress"><span class="mbar"><i style="width:${slPct(a)}%"></i></span><b>${slPct(a)}%</b></span>` : ""}${zoom >= 1 ? `<span class="ml">${esc(ld ? lname(ld).split(" ")[0] : "No team")} · ${d === 0 ? "today" : d + "d"}</span>` : ""}${zoom >= 1 ? flag : ""}</div>`;
 }
 
 function urgency(a) { return (a.tags || []).includes("ai-needs-brandon") ? 0 : expSoon(a) ? 1 : 2; }
@@ -725,7 +737,7 @@ function boardHTML(list) {
 
 function tableHTML(list) {
   const rows = [...list].sort((a, b) => stageIdx(a.stageId) - stageIdx(b.stageId) || a.name.localeCompare(b.name));
-  return `<div class="tbl"><table><thead><tr><th>Agent</th><th>Stage</th><th>License</th><th>Agent #</th><th>Team</th><th>Source</th><th>SaleLabs</th><th>Phone</th><th>Email</th><th>In stage</th></tr></thead><tbody>${rows.map(a => { const L = license(a); return `<tr class="click" data-open="${esc(a.id)}"><td><span class="nm">${avHTML(a)}<b>${esc(a.name)}</b></span></td><td><span class="chip st" style="--sc:${stColor(a.stageName)}">${esc(a.stageName)}</span></td><td><span class="chip ${L.kind}">${esc(L.label)}</span>${tempExpiry(a) ? `<div class="note" style="margin-top:4px">Exp. ${esc(fmtDay(tempExpiry(a).date))}</div>` : ""}</td><td>${esc(agentNum(a) || "–")}</td><td>${esc(lname(leaderOf(a)) || "–")}</td><td>${esc(a.source || "–")}</td><td>${a.salelabs ? esc(a.salelabs.pct + "%") : "–"}</td><td>${telLink(a.phone) || "–"}</td><td>${mailLink(a.email) || "–"}</td><td>${days(a.lastStageChangeAt)}d</td></tr>`; }).join("") || `<tr><td colspan="10" class="note">No agents match.</td></tr>`}</tbody></table></div>`;
+  return `<div class="tbl"><table><thead><tr><th>Agent</th><th>Stage</th><th>License</th><th>Agent #</th><th>Team</th><th>Source</th><th>SaleLabs</th><th>Phone</th><th>Email</th><th>In stage</th></tr></thead><tbody>${rows.map(a => { const L = license(a); return `<tr class="click" data-open="${esc(a.id)}"><td><span class="nm">${avHTML(a)}<b>${esc(a.name)}</b></span></td><td><span class="chip st" style="--sc:${stColor(a.stageName)}">${esc(a.stageName)}</span></td><td><span class="chip ${L.kind}">${esc(L.label)}</span>${licStates(a).length > 1 ? `<div class="note" style="margin-top:4px">Also: ${esc(licStates(a).slice(1).join(", "))}</div>` : ""}${tempExpiry(a) ? `<div class="note" style="margin-top:4px">Exp. ${esc(fmtDay(tempExpiry(a).date))}</div>` : ""}</td><td>${esc(agentNum(a) || "–")}</td><td>${esc(lname(leaderOf(a)) || "–")}</td><td>${esc(a.source || "–")}</td><td>${a.salelabs ? esc(a.salelabs.pct + "%") : "–"}</td><td>${telLink(a.phone) || "–"}</td><td>${mailLink(a.email) || "–"}</td><td>${days(a.lastStageChangeAt)}d</td></tr>`; }).join("") || `<tr><td colspan="10" class="note">No agents match.</td></tr>`}</tbody></table></div>`;
 }
 
 function teamsHTML(list) {
@@ -786,6 +798,9 @@ function renderFilters() {
   const s = $("fSrc"), sv = s.value, srcs = [...new Set(agents.map(a => a.source || "Unknown"))].sort();
   s.innerHTML = `<option value="">All sources</option>` + srcs.map(x => `<option>${esc(x)}</option>`).join("");
   s.value = srcs.includes(sv) ? sv : "";
+  const f = $("fSt"), fv = f.value, sts = [...new Set(agents.flatMap(licStates))].sort();
+  f.innerHTML = `<option value="">Licensed in any state</option>` + sts.map(x => `<option value="${esc(x)}">Licensed in ${esc(STN[x] || x)}</option>`).join("");
+  f.value = sts.includes(fv) ? fv : "";
 }
 
 /* ---------- agent drawer ---------- */
@@ -808,6 +823,8 @@ function drawDrawer() {
         <label>Agent number<input id="eNum" value="${esc(agentNum(a))}" placeholder="e.g. 1037291 - LNL"></label>
         <label>Team (assigned to)<select id="eLead"><option value="">Not assigned</option>${leaders.map(l => `<option value="${esc(l.id)}" ${l.id === leaderOf(a) ? "selected" : ""}>${!explicitLeader(a) && l.id === autoLeader(a) ? "Auto: " : ""}${esc(l.name)} (${esc(l.role)})</option>`).join("")}</select></label>
         <label>License<select id="eLic"><option value="auto" ${!m.license || m.license === "auto" ? "selected" : ""}>Auto (${esc((a.needsPerm ? "perm" : (settings.tempStates || []).includes(a.stateAbbr) ? "temp" : "perm"))} from state)</option><option value="temp" ${m.license === "temp" ? "selected" : ""}>Temp</option><option value="perm" ${m.license === "perm" ? "selected" : ""}>Perm</option></select></label>
+        <div class="lst"><span class="lst-h">Licensed states</span><div class="lst-c">${licStates(a).map(x => x === L.st ? `<span class="lchip h" title="Home state">${esc(x)} <small>home</small></span>` : `<span class="lchip">${esc(x)}<button type="button" data-unst="${esc(x)}" aria-label="Remove ${esc(STN[x] || x)}">×</button></span>`).join("") || `<span class="note">None yet</span>`}</div>
+          <select id="eAddSt" aria-label="Add a licensed state"><option value="">+ Add a state</option>${Object.entries(ST).filter(([, ab]) => !licStates(a).includes(ab)).map(([n, ab]) => `<option value="${ab}">${esc(n)}</option>`).join("")}</select></div>
       </div></div>` : ""}
       ${canWrite && suggestion(a) ? `<div class="panel" style="border-color:var(--blue)"><h3>Suggested move</h3><p style="margin:0 0 10px">${esc(a.name.split(" ")[0])} is ready for <b>${esc(suggestion(a).name)}</b>.</p><button class="btn pri" data-suggest="${esc(a.id)}">Move to ${esc(suggestion(a).name)}</button></div>` : ""}
       <div class="panel"><h3>Onboarding checklist</h3><div class="ck">${checklist(a).map(c => `<label><input type="checkbox" data-ck="${esc(c.k)}" ${c.done ? "checked" : ""} ${canWrite ? "" : "disabled"}> <span>${esc(c.label)} ${c.manual ? "<em>(set by hand)</em>" : c.auto ? "<em>(auto)</em>" : ""}</span></label>`).join("")}</div><p class="note" style="margin:8px 0 0">${L.kind === "temp" ? "Temp license: state exam and Sircon steps don't apply." : "Perm license: includes the state exam and Sircon steps."}</p></div>
@@ -999,6 +1016,8 @@ addEventListener("keydown", e => { if (e.key === "Escape" && drag) dragEnd(false
 document.addEventListener("click", e => {
   if (justDragged) { e.preventDefault(); return; }
   if (e.target.closest("a")) return;
+  const un = e.target.closest("[data-unst]");
+  if (un) { const a = agents.find(x => x.id === openId), v = un.dataset.unst; if (a) saveMeta(a.id, { states: (((amap[a.id] || {}).states) || []).filter(x => x !== v) }).then(r => r && toast(`${STN[v] || v} removed`)); return; }
   const t = e.target.closest("button,tr,[data-suggest],[data-open]"); if (!t) return;
   if (t.dataset.sc !== undefined) { stageSel = t.dataset.sc; render(); const sb = document.querySelector(".stagebar"); if (sb && sb.getBoundingClientRect().top < 0) sb.scrollIntoView({ block: "start" }); const b = document.querySelector(`.sc[data-sc="${CSS.escape(stageSel)}"]`); if (b) b.scrollIntoView({ inline: "center", block: "nearest" }); return; }
   if (t.dataset.zoom) { zoom = Math.max(0, Math.min(3, zoom + (+t.dataset.zoom))); try { localStorage.setItem("hmp-zoom", zoom); } catch (x) {} render(); return; }
@@ -1029,9 +1048,10 @@ document.addEventListener("change", e => {
   else if (e.target.id === "eLead" && a) saveMeta(a.id, { leader: e.target.value });
   else if (e.target.dataset.ck && a) { const ck = Object.assign({}, (amap[a.id] && amap[a.id].checks) || {}), c = CHECKS.find(x => x.k === e.target.dataset.ck); if (c && !!c.auto(a) === e.target.checked) delete ck[c.k]; else ck[e.target.dataset.ck] = e.target.checked; saveMeta(a.id, { checks: ck }); }
   else if (e.target.id === "eLic" && a) saveMeta(a.id, { license: e.target.value });
+  else if (e.target.id === "eAddSt" && a && e.target.value) { const v = e.target.value; saveMeta(a.id, { states: [...new Set([...(((amap[a.id] || {}).states) || []), v])] }).then(r => r && toast(`${STN[v] || v} added`)); }
   else if (e.target.id === "eNum" && a) saveNum(a, e.target.value);
   else if (e.target.id === "eHire" && a) saveHire(a, e.target.value);
-  else if (["fTeam", "fLic", "fSrc", "fHid"].includes(e.target.id)) render();
+  else if (["fTeam", "fLic", "fSrc", "fSt", "fHid"].includes(e.target.id)) render();
 });
 $("q").addEventListener("input", () => render());
 document.addEventListener("scroll", e => { const b = e.target; if (!b.classList || !b.classList.contains("board")) return; clearTimeout(b._t); b._t = setTimeout(() => { const cols = [...b.querySelectorAll(".col")], x = b.getBoundingClientRect().left + 20; const cur = cols.find(c => c.getBoundingClientRect().right > x); if (!cur) return; document.querySelectorAll(".jump button").forEach(btn => { const on = btn.dataset.jump === cur.dataset.stage; btn.setAttribute("aria-selected", on); if (on) btn.scrollIntoView({ inline: "nearest", block: "nearest" }); }); }, 120); }, true);
