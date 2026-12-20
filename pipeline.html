@@ -531,12 +531,18 @@ function drawDrawer() {
 }
 
 /* ---------- server (SaleLabs, talks to GHL; no n8n) ---------- */
-const tok = () => { try { return localStorage.getItem("vpa_mgr_tok") || ""; } catch (e) { return ""; } };
-const setTok = t => { try { t ? localStorage.setItem("vpa_mgr_tok", t) : localStorage.removeItem("vpa_mgr_tok"); } catch (e) {} };
+// Keep the sign-in in memory too: some in-app browsers block or drop localStorage.
+let memTok = "", justSignedIn = false;
+const tok = () => { let t = ""; try { t = localStorage.getItem("vpa_mgr_tok") || ""; } catch (e) {} return t || memTok; };
+const setTok = t => { memTok = t || ""; try { t ? localStorage.setItem("vpa_mgr_tok", t) : localStorage.removeItem("vpa_mgr_tok"); } catch (e) {} };
 async function api(path, body) {
   const r = await fetch(path, { method: body ? "POST" : "GET", headers: { Authorization: "Bearer " + tok(), ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401) { showLogin(); throw { code: "signed_out", message: "Please sign in again." }; }
+  if (r.status === 401) {
+    showLogin();
+    if (justSignedIn) $("lgErr").textContent = "You signed in, but the pipeline didn't accept it (" + (j.error || "401") + "). Send Brandon's Claude a screenshot of this.";
+    throw { code: "signed_out", message: "Please sign in again." };
+  }
   if (!r.ok) throw { code: j.error || r.status, message: j.message || "Something went wrong" };
   return j;
 }
@@ -703,7 +709,7 @@ document.addEventListener("submit", async e => {
         if (!r2.ok || !j2.token) { $("lgErr").textContent = j2.message || "Couldn't save your password."; return; }
         setTok(j2.token); $("lgNew").value = ""; $("lgNewWrap").hidden = true; $("lgBtn").textContent = "Sign in";
       }
-      $("login").hidden = true; $("lgPw").value = ""; await start();
+      $("login").hidden = true; $("lgPw").value = ""; justSignedIn = true; await start(); justSignedIn = false;
     } catch (x) { $("lgErr").textContent = "Couldn't reach the server. Try again."; }
     finally { $("lgBtn").disabled = false; }
   }
