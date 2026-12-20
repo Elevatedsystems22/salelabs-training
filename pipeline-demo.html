@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hart-Mitchell Pipeline (demo)</title>
+<meta name="description" content="Demo of the Hart-Mitchell Pipeline, an app managers use to track new insurance agents from hire to coded. Shown with made-up sample agents.">
+<link rel="icon" type="image/png" href="/img/pipeline/favicon.png">
+<style>
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:#14202e;background:#f2f5f9}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+h1{margin:0 0 4px;font-size:28px;color:#00539b}
+.sub{margin:0 0 18px;color:#5d6b7c}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;align-items:start}
+section.about{background:#fff;border:1px solid #e3e8ef;border-radius:16px;padding:18px 20px}
+section.about h2{font-size:18px;margin:18px 0 6px}section.about h2:first-child{margin-top:0}
+section.about ul{margin:0;padding-left:20px}section.about li{margin:3px 0}
+.frame{position:sticky;top:12px}
+.phone{border:10px solid #14202e;border-radius:36px;overflow:hidden;height:min(800px,86vh);background:#fff;box-shadow:0 14px 40px rgba(16,32,56,.18)}
+.phone iframe{width:100%;height:100%;border:0;display:block}
+.note{font-size:13px;color:#5d6b7c;margin-top:8px;text-align:center}
+a{color:#00539b}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Hart-Mitchell Pipeline</h1>
+<p class="sub">A demo of the app, filled with made-up sample agents. The real app requires a manager sign-in and is private.</p>
+<div class="grid">
+<section class="about">
+<h2>What it is</h2>
+<p>An app for Hart-Mitchell Agency (Globe Life Liberty National Division). Managers use it to track new insurance agents from the day they're hired until they're "coded" (licensed and producing), and through their promotions after that.</p>
+<h2>Stages</h2>
+<p>Hired → Pending Enrollment → Enrolled In Xcel → Virtual Training Course → Field Training → Coded → Agent → SA → GA → AD, plus Fallout.</p>
+<h2>What managers can do</h2>
+<ul>
+<li>See every agent on a column board. It's drag-and-drop on a computer, and on a phone it's a zoomable board with − / + buttons.</li>
+<li>Open an agent to call, text or email them, change their stage, set their agent number, team, license type and hire date, and tick off an onboarding checklist.</li>
+<li>See activity (texts, emails, calls), form answers, team notes and SaleLabs training-course progress.</li>
+<li>Get reminded before a 6-month temporary license expires.</li>
+<li>Add an agent to the CRM (the "system") or to the board only. Remove an agent from the view (hidden, and can be brought back) or from the system.</li>
+<li>Teams tab: the manager hierarchy (AO → AD → GA → SA). Each manager sees only their own downline.</li>
+<li>Insights tab: where Temp and Perm agents are, temp license deadlines, hires by source, agents by state, days in each stage, and fallout rate.</li>
+</ul>
+<h2>How it's built</h2>
+<ul>
+<li>One HTML page with plain JavaScript (no framework), hosted on Netlify.</li>
+<li>A Netlify Function is the server side. It talks to the CRM (GoHighLevel) directly through its API, with no automation tool in between, and caches a snapshot that refreshes every 10 minutes or on Sync.</li>
+<li>Manager sign-in uses the SaleLabs manager logins, with hashed passwords, signed sessions and a texted or emailed reset code.</li>
+<li>App data such as notes, team assignments, checklist ticks and board-only agents is stored in Netlify Blobs.</li>
+</ul>
+</section>
+<div class="frame">
+<div class="phone"><iframe src="/pipeline?demo=1" title="Hart-Mitchell Pipeline demo"></iframe></div>
+<p class="note">Live demo. Try tapping an agent, the − / + zoom, Teams and Insights. Nothing here is saved. <a href="/pipeline?demo=1" target="_blank" rel="noopener">Open full screen</a></p>
+</div>
+</div>
+</div>
+</body>
+</html>
