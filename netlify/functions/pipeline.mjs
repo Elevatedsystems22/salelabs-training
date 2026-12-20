@@ -72,8 +72,13 @@ async function pool(items, n, fn) { const out = []; let i = 0; await Promise.all
 async function homeManagers() {
   const s = managersStore(), { blobs } = await s.list();
   const rows = (await Promise.all(blobs.map(b => s.get(b.key, { type: "json" }).catch(() => null)))).filter(r => r && !r.org);
-  return rows.map(m => ({ id: m.id, name: m.name, role: roleOf(m.position), position: m.position || "", reportsTo: m.reportsTo || "", admin: !!m.admin }));
+  const all = rows.map(m => ({ id: m.id, name: m.name, role: roleOf(m.position), position: m.position || "", reportsTo: m.reportsTo || "", admin: !!m.admin }));
+  // Managers left off the pipeline (their SaleLabs logins are unchanged). Anyone who reported to them moves up to their upline.
+  const hide = new Set(all.filter(m => HIDDEN_MANAGERS.has(String(m.name || "").trim().toLowerCase())).map(m => m.id));
+  const up = id => { let m = all.find(x => x.id === id), n = 0; while (m && hide.has(m.id) && n++ < 20) m = all.find(x => x.id === m.reportsTo); return m ? m.id : ""; };
+  return all.filter(m => !hide.has(m.id)).map(m => hide.has(m.reportsTo) ? { ...m, reportsTo: up(m.reportsTo) } : m);
 }
+const HIDDEN_MANAGERS = new Set((process.env.PIPELINE_HIDDEN_MANAGERS || "Greg Graham,Damon Valdivia").split(",").map(x => x.trim().toLowerCase()).filter(Boolean));
 const downline = (mgrs, id) => { const out = new Set([id]); let grew = true; while (grew) { grew = false; for (const m of mgrs) if (m.reportsTo && out.has(m.reportsTo) && !out.has(m.id)) { out.add(m.id); grew = true; } } return out; };
 const upline = (mgrs, id) => { const out = [], seen = new Set(); let m = mgrs.find(x => x.id === id); while (m && !seen.has(m.id)) { seen.add(m.id); out.push(m.id); m = mgrs.find(x => x.id === m.reportsTo); } return out; };
 const slug = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
