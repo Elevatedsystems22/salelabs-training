@@ -59,10 +59,10 @@ const roleOf = p => { const m = /^\s*([A-Z]{2,4})\b/.exec(p || ""); return m ? m
 /* ---------- GHL ---------- */
 async function ghl(method, path, body) {
   const tok = process.env.GHL_API_TOKEN || "";
-  if (!tok) throw Object.assign(new Error("GHL_API_TOKEN is not set in Netlify."), { code: "not_set" });
+  if (!tok) throw Object.assign(new Error("The pipeline isn't connected yet. Ask Brandon to finish setup."), { code: "not_set" });
   const r = await fetch(API + path, { method, headers: { Authorization: "Bearer " + tok, Version: "2021-07-28", accept: "application/json", ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error((j && (j.message || j.error)) || ("GHL " + r.status)), { code: "ghl_" + r.status });
+  if (!r.ok) throw Object.assign(new Error((j && (j.message || j.error)) || ("The system returned an error (" + r.status + ")")), { code: "ghl_" + r.status });
   return j;
 }
 const q = o => Object.entries(o).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => encodeURIComponent(k) + "=" + encodeURIComponent(v)).join("&");
@@ -72,8 +72,13 @@ async function pool(items, n, fn) { const out = []; let i = 0; await Promise.all
 async function homeManagers() {
   const s = managersStore(), { blobs } = await s.list();
   const rows = (await Promise.all(blobs.map(b => s.get(b.key, { type: "json" }).catch(() => null)))).filter(r => r && !r.org);
-  return rows.map(m => ({ id: m.id, name: m.name, role: roleOf(m.position), position: m.position || "", reportsTo: m.reportsTo || "", admin: !!m.admin }));
+  const all = rows.map(m => ({ id: m.id, name: m.name, role: roleOf(m.position), position: m.position || "", reportsTo: m.reportsTo || "", admin: !!m.admin }));
+  // Managers left off the pipeline (their SaleLabs logins are unchanged). Anyone who reported to them moves up to their upline.
+  const hide = new Set(all.filter(m => HIDDEN_MANAGERS.has(String(m.name || "").trim().toLowerCase())).map(m => m.id));
+  const up = id => { let m = all.find(x => x.id === id), n = 0; while (m && hide.has(m.id) && n++ < 20) m = all.find(x => x.id === m.reportsTo); return m ? m.id : ""; };
+  return all.filter(m => !hide.has(m.id)).map(m => hide.has(m.reportsTo) ? { ...m, reportsTo: up(m.reportsTo) } : m);
 }
+const HIDDEN_MANAGERS = new Set((process.env.PIPELINE_HIDDEN_MANAGERS || "Greg Graham,Damon Valdivia").split(",").map(x => x.trim().toLowerCase()).filter(Boolean));
 const downline = (mgrs, id) => { const out = new Set([id]); let grew = true; while (grew) { grew = false; for (const m of mgrs) if (m.reportsTo && out.has(m.reportsTo) && !out.has(m.id)) { out.add(m.id); grew = true; } } return out; };
 const upline = (mgrs, id) => { const out = [], seen = new Set(); let m = mgrs.find(x => x.id === id); while (m && !seen.has(m.id)) { seen.add(m.id); out.push(m.id); m = mgrs.find(x => x.id === m.reportsTo); } return out; };
 const slug = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -121,7 +126,7 @@ async function sync() {
   const prev = await s.get("snapshot", { type: "json" }).catch(() => null);
   const pls = await ghl("GET", "/opportunities/pipelines?" + q({ locationId: LOC() }));
   const pipes = pls.pipelines || [], pl = pipes.find(p => p.id === PIPE);
-  if (!pl) throw new Error("PM pipeline not found in GHL.");
+  if (!pl) throw new Error("The pipeline wasn't found in the system.");
   const stages = [...pl.stages].sort((a, b) => a.position - b.position).map(x => ({ id: x.id, name: String(x.name).trim() }));
   const pipeNames = Object.fromEntries(pipes.map(p => [p.id, p.name])), stageNames = Object.fromEntries(pipes.flatMap(p => p.stages.map(x => [x.id, String(x.name).trim()])));
   const cfs = await ghl("GET", `/locations/${LOC()}/customFields`);
@@ -246,7 +251,7 @@ export default async (req) => {
   const me = await authManager(req);
   if (!me) return json({ error: "signed_out" }, 401);
   if (me.org) return json({ error: "forbidden", message: "The Hart-Mitchell Pipeline is only for Brandon's team." }, 403);
-  if (!process.env.GHL_API_TOKEN) return json({ error: "not_set", message: "GHL_API_TOKEN is not set in Netlify yet." }, 500);
+  if (!process.env.GHL_API_TOKEN) return json({ error: "not_set", message: "The pipeline isn't connected yet. Ask Brandon to finish setup." }, 500);
 
   const mgrs = await homeManagers(), V = viewer(me, mgrs);
   const ms = metaStore();
@@ -294,7 +299,7 @@ export default async (req) => {
         return json({ ok: true, agent: { ...agent, meta: { ...m1, leader: leaderOf(m1, mgrs) } } });
       }
       const up = await ghl("POST", "/contacts/upsert", { locationId: LOC(), firstName: first, lastName: last || undefined, ...(email ? { email } : {}), ...(digits ? { phone } : {}), ...(st ? { state: st } : {}), ...(source ? { source } : {}), tags: ["pm-added"] });
-      const c = up.contact || {}; if (!ID.test(c.id || "")) throw new Error("GHL didn't return the contact.");
+      const c = up.contact || {}; if (!ID.test(c.id || "")) throw new Error("The system didn't return the contact. Try again.");
       const have = await ghl("POST", "/opportunities/search", { locationId: LOC(), limit: 20, filters: [{ field: "contact_id", operator: "eq", value: c.id }] }).catch(() => ({}));
       if ((have.opportunities || []).some(o => o.pipelineId === PIPE)) return json({ error: "exists", message: `${first} is already in the pipeline. Search for them, or run Sync if you don't see them.` }, 409);
       const name = [first, last].filter(Boolean).join(" ");
