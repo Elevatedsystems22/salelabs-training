@@ -15,9 +15,9 @@ const F = { pct: "3sHtVm1fVSnSV6CtLuY2", summary: "3mzE0Zu7UN23W1nJ28dR", status
 const CONTACT = /^[A-Za-z0-9]{10,40}$/;
 
 const headers = tok => ({ Authorization: "Bearer " + tok, Version: "2021-07-28", "content-type": "application/json", accept: "application/json" });
-const fmtDate = iso => { const d = new Date(iso || 0); return isNaN(d) || !iso ? "" : d.toLocaleString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }); };
+export const fmtDate = iso => { const d = new Date(iso || 0); return isNaN(d) || !iso ? "" : d.toLocaleString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }); };
 
-function summarize(rec) {
+export function summarize(rec) {
   const total = Math.max(1, rec.lessonsTotal || 1), pct = Math.min(100, Math.round(100 * (rec.lessons || 0) / total));
   const exams = rec.examTele && rec.examZoom ? "both exams passed" : rec.examTele ? "phone exam passed" : rec.examZoom ? "Zoom exam passed" : "";
   const status = rec.certified ? "Certified" : (rec.lessons || 0) === 0 && !(rec.calls || 0) ? "Not started" : "In training";
