@@ -15,207 +15,325 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#0a1220);--card:light-dark(#fff,#111c2e);--ink:light-dark(#18202b,#e8eef7);--mut:light-dark(#5b6574,#9aa7b8);--line:light-dark(#dfe5ee,#22314a);--blue:light-dark(#00539b,#5aa2e8);--blue2:light-dark(#e6f0fa,#13294a);--green:light-dark(#2f8f3e,#5cc46c);--green2:light-dark(#e7f5e9,#123320);--red:light-dark(#c62828,#ff7b72);--red2:light-dark(#fdecea,#3a1616);--amber:light-dark(#9a5b00,#f0b45a);--amber2:light-dark(#fff3dc,#3a2a10)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;
+  --bg:#f2f5f9;--card:#fff;--ink:#14202e;--mut:#5d6b7c;--soft:#8a96a6;--line:#e3e8ef;--line2:#eef2f6;
+  --blue:#00539b;--blue-d:#063a6b;--blue2:#e8f1fa;--green:#2f8f3e;--green-b:#3fa34d;--green2:#e8f6ea;
+  --red:#c62828;--red2:#fdecea;--amber:#9a5b00;--amber2:#fff4de;
+  --r:16px;--sh:0 1px 2px rgba(16,32,56,.05),0 4px 14px rgba(16,32,56,.06);--sh2:0 10px 30px rgba(16,32,56,.14)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
+a{color:var(--blue)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-body>section,body>main{position:relative;z-index:1}
-.pad{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.pad{padding-left:max(3.5vw,16px);padding-right:max(3.5vw,16px)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
 
-<style>
-header{position:relative;z-index:1;background:light-dark(#fff,#0d1729);border-bottom:4px solid #3fa34d;display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-block:14px}
-header .logo{height:clamp(64px,8vw,92px);width:auto;max-width:100%;background:#fff;border-radius:8px;padding:2px 6px}
-header h1{margin:0;font-size:clamp(26px,3.2vw,38px);line-height:1.05;font-weight:800;color:var(--blue)}
-header .sub{color:var(--mut);font-size:14px}
-header .heart{height:clamp(64px,8vw,96px);width:auto;flex:none}
-header .ttl{display:flex;align-items:center;gap:14px}
-header .grow{flex:1 1 220px}
-.syncbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.syncbox span{font-size:14px;color:var(--mut)}
-.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+/* ---------- top bar ---------- */
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);-webkit-backdrop-filter:saturate(1.4) blur(10px);backdrop-filter:saturate(1.4) blur(10px);box-shadow:0 1px 0 var(--line)}
+.hdr{display:flex;align-items:center;gap:12px;padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:8px}
+.hdr .heart{height:46px;width:auto;flex:none}
+.hdr .ttl{flex:1 1 auto;display:grid;line-height:1.1}
+.hdr h1{margin:0;font-size:22px;font-weight:800;color:var(--blue);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr .sub{font-size:13px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hacts{display:flex;gap:8px;align-items:center;flex:none}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:inherit}
 .btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri:hover{background:var(--blue-d)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--blue)}
+.btn.danger{color:var(--red);border-color:#f3c7c4;background:#fff}
 .btn:disabled{opacity:.55;cursor:default}
-</style>
-<header class="pad">
-  <div class="grow ttl"><img class="heart" src="/img/pipeline/heart-3d.png" alt=""><div><h1>Hart-Mitchell Pipeline</h1><div class="sub">New agents from hire to coded</div></div></div>
-  <div class="syncbox"><span id="syncNote" hidden></span><span id="who" class="note"></span><button class="btn pri ib" id="syncBtn" hidden aria-label="Sync"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg><span class="lbl">Sync</span></button><button class="btn ib" id="outBtn" hidden aria-label="Sign out"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span class="lbl">Sign out</span></button></div>
-</header>
+.ib{width:44px;min-height:44px;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--card);display:inline-grid;place-items:center;color:var(--ink)}
+.ib .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#syncBtn[aria-busy=true] svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.seg{padding-bottom:10px}
+.segin{display:flex;gap:4px;background:var(--line2);border-radius:12px;padding:4px;max-width:560px}
+.segin button{flex:1;min-height:38px;border:0;background:none;border-radius:9px;font-weight:700;font-size:14.5px;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:6px}
+.segin button[aria-pressed=true]{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(16,32,56,.12)}
 
-<style>
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding-block:18px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.stat b{display:block;font-size:34px;line-height:1.05;font-weight:800}
-.stat span{font-size:14px;color:var(--mut)}
-.stat.hot b{color:var(--red)}.stat.good b{color:var(--green)}
-.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:12px}
-.tools input,.tools select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:16px}
-.tools input{flex:1 1 200px}
-.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
-.tabs button{min-height:38px;border:0;background:none;border-radius:8px;padding:0 14px;font-weight:600;color:var(--mut)}
-.tabs button[aria-pressed=true]{background:var(--blue);color:#fff}
-</style>
-<section class="pad">
-  <div class="stats" id="stats"></div>
-  <div class="tools">
-    <div class="tabs" role="group" aria-label="View"><button data-v="board" aria-pressed="true">Board</button><button data-v="table" aria-pressed="false">Table</button><button data-v="teams" aria-pressed="false">Teams</button><button data-v="insights" aria-pressed="false">Insights</button></div>
-    <input id="q" type="search" placeholder="Search agents, phone, #" aria-label="Search">
-    <button class="btn fbtn" id="fBtn" type="button" aria-expanded="false" aria-controls="fSel"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<em id="fCount" hidden></em></button>
-    <div class="fsel" id="fSel">
-    <select id="fTeam" aria-label="Team"><option value="">All teams</option></select>
-    <select id="fLic" aria-label="License"><option value="">Temp &amp; Perm</option><option value="temp">Temp license</option><option value="perm">Perm license</option></select>
-    <select id="fSrc" aria-label="Source"><option value="">All sources</option></select>
-    </div>
-  </div>
-</section>
+/* ---------- summary ---------- */
+.hero{margin-top:12px;border-radius:20px;padding:18px 18px 16px;color:#fff;background:linear-gradient(135deg,#063a6b 0%,#00539b 55%,#1a6fb8 100%);box-shadow:var(--sh2);display:grid;gap:14px}
+.h-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.h-main b{display:block;font-size:44px;line-height:1;font-weight:800;letter-spacing:-.02em}
+.h-main span{font-size:14px;opacity:.85;font-weight:600}
+.h-side{display:flex;gap:18px}
+.h-side div{text-align:center}
+.h-side b{display:block;font-size:22px;line-height:1.1;font-weight:800}
+.h-side span{font-size:12px;opacity:.8;font-weight:600}
+.h-bar{display:flex;height:10px;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.18);gap:2px}
+.h-bar i{display:block;height:100%}
+.h-pills{display:flex;gap:8px;flex-wrap:wrap}
+.h-pill{border:0;border-radius:20px;padding:7px 11px;font-size:13px;font-weight:700;background:rgba(255,255,255,.14);color:#fff;display:inline-flex;align-items:center;gap:6px}
+.h-pill.hot{background:#fff;color:var(--red)}
+.h-pill.on{background:#fff;color:var(--blue)}
+.h-pill .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
 
-<style>
-.board{display:flex;gap:12px;overflow-x:auto;padding-bottom:20px;scroll-snap-type:x proximity}
-.col{flex:0 0 260px;background:light-dark(#e9eef5,#0e192b);border-radius:14px;padding:10px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;min-height:240px}
-.col h3{margin:2px 4px 4px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
-.col h3 em{font-style:normal;background:var(--card);border-radius:20px;padding:0 9px;font-size:13px;color:var(--mut)}
-.col.fall{background:light-dark(#f6eaea,#1d1214)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;width:100%;display:grid;gap:6px}
-.card:hover{border-color:var(--blue)}
-.card{cursor:pointer}.ct{display:grid;gap:2px;font-size:14px}.lnk{color:var(--blue);text-decoration:none;font-weight:600;overflow-wrap:anywhere}.lnk:hover{text-decoration:underline}
-.card .n{font-weight:700;font-size:16px}
-.chips{display:flex;flex-wrap:wrap;gap:5px}
-.chip{font-size:13px;line-height:1;padding:5px 8px;border-radius:20px;background:var(--blue2);color:var(--blue);font-weight:600;white-space:nowrap}
+/* ---------- search & filters ---------- */
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 0 6px}
+.search{flex:1 1 220px;position:relative}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--soft)}
+.search input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:0 12px 0 40px;font-size:16px}
+.fbtn{min-height:46px;border-radius:14px}
+.fbtn em{font-style:normal;background:var(--blue);color:#fff;border-radius:20px;min-width:20px;height:20px;display:inline-grid;place-items:center;font-size:12px;padding:0 6px}
+.fbtn em[hidden]{display:none}
+.fsel{display:none;width:100%;gap:8px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));padding:4px 0}
+.fsel.open{display:grid}
+.fsel select{min-height:46px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 10px;font-size:16px;width:100%}
+.fsel label.tg{display:flex;align-items:center;gap:8px;min-height:46px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 12px;font-size:15px;font-weight:600}
+.fsel label.tg input{width:20px;height:20px;accent-color:var(--blue)}
+
+/* ---------- stage strip (phone board) ---------- */
+.stagebar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:8px 16px 10px;margin:0 -16px;position:sticky;top:var(--toph,112px);z-index:10;background:linear-gradient(var(--bg) 80%,rgba(242,245,249,0))}
+.stagebar::-webkit-scrollbar{display:none}
+.sc{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 13px;border-radius:20px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap}
+.sc i{width:9px;height:9px;border-radius:50%;background:var(--sc,#94a3b8)}
+.sc em{font-style:normal;color:var(--mut);font-weight:700}
+.sc.zero{color:var(--soft)}
+.sc[aria-pressed=true]{background:var(--sc,var(--blue));border-color:var(--sc,var(--blue));color:#fff}
+.sc[aria-pressed=true] i{background:#fff}.sc[aria-pressed=true] em{color:rgba(255,255,255,.85)}
+.plist{display:grid;gap:10px;padding-bottom:28px}
+.sec{display:flex;align-items:center;gap:8px;margin:14px 2px 2px;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.sec i{width:10px;height:10px;border-radius:50%;background:var(--sc)}
+.sec em{font-style:normal;background:#fff;border:1px solid var(--line);border-radius:20px;padding:0 8px;font-size:12px;color:var(--mut);letter-spacing:0}
+
+/* ---------- agent card ---------- */
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:10px;box-shadow:var(--sh);cursor:pointer;text-align:left;width:100%;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--sc,#94a3b8)}
+.card:hover{border-color:#c9d6e6}
+.c-top{display:flex;align-items:center;gap:12px}
+.av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;background:var(--sc,#64748b);letter-spacing:.02em}
+.av.lg{width:64px;height:64px;font-size:22px;box-shadow:0 0 0 4px rgba(255,255,255,.35)}
+.c-id{flex:1 1 auto;display:grid;line-height:1.2}
+.c-id .n{font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-sub{font-size:13.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.c-act{display:flex;gap:6px;flex:none}
+.ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--blue2);color:var(--blue)}
+.ic:hover{background:#d6e6f6}
+.ic svg{width:18px;height:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;line-height:1;padding:6px 9px;border-radius:20px;background:var(--blue2);color:var(--blue);font-weight:700;white-space:nowrap}
 .chip.temp{background:var(--green2);color:var(--green)}
 .chip.perm{background:var(--blue2);color:var(--blue)}
 .chip.warn{background:var(--amber2);color:var(--amber)}
 .chip.bad{background:var(--red2);color:var(--red)}
-.chip.gray{background:light-dark(#eef1f5,#1b2840);color:var(--mut)}
-.meta{font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.bar{height:6px;border-radius:6px;background:light-dark(#e3e8ef,#22314a);overflow:hidden}
-.bar i{display:block;height:100%;background:var(--green)}
-.empty{color:var(--mut);font-size:14px;padding:8px 4px}
-.jump{display:none}
-@media (max-width:640px),(max-height:500px) and (max-width:1000px){
-  header{gap:10px;padding-block:10px;flex-wrap:nowrap}
-  header .logo{height:46px;padding:1px 4px}
-  header .heart{height:52px}
-  header .ttl{gap:8px}
-  header h1{font-size:19px}
-  header .sub{display:none}
-  .syncbox .btn{min-height:40px;padding:0 12px}
-  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-block:12px}
-  .stat{padding:8px 10px}
-  .stat b{font-size:24px}
-  .stat span{font-size:12px;line-height:1.25;display:block}
-  .tools{gap:8px}
-  .tabs{width:100%}
-  .tabs button{flex:1;padding:0 4px}
-  .tools input{flex:1 1 100%}
-  .tools select{flex:1 1 30%;font-size:15px;padding:0 6px}
-  .jump{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;position:sticky;top:0;z-index:3;background:var(--bg)}
-  .jump::-webkit-scrollbar{display:none}
-  .jump button{flex:none;min-height:38px;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:0 12px;font-size:14px;font-weight:600;white-space:nowrap}
-  .jump button em{font-style:normal;color:var(--mut);margin-left:4px}
-  .jump button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff}.jump button[aria-selected=true] em{color:#fff}
-  .board{scroll-snap-type:x mandatory;gap:10px;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}
-  .col{flex:0 0 86%;min-height:50vh}
-  .kids{margin-left:6px;padding-left:10px}
-  .leader{padding:10px 12px}
-  .leader .hd b{font-size:16px}
-  .dh{padding:10px 14px}.dh h2{font-size:22px}
-  dialog{width:100%}
-  .dtabs button{padding:0 9px;font-size:14px;flex:1}
-  .db{padding:12px 12px 40px}
-  .panel{padding:12px}
-  .kv{grid-template-columns:96px minmax(0,1fr);font-size:14px}
-  .acts a{flex:1;justify-content:center}
-  .row{grid-template-columns:minmax(80px,40%) 1fr auto}
-  .grid2{gap:10px}
-}
-.sugg{display:block;text-align:center;border:1px dashed var(--blue);color:var(--blue);background:var(--blue2);border-radius:8px;padding:7px 8px;font-size:14px;font-weight:700;cursor:pointer}
-.sugg:hover{background:var(--blue);color:#fff}
-.ck{display:grid;gap:6px}.ck label{display:flex;gap:10px;align-items:center;min-height:36px;font-size:15px}.ck input{width:22px;height:22px;accent-color:var(--green)}.ck em{font-style:normal;font-size:12px;color:var(--mut)}
-.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.acts a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;text-decoration:none;color:var(--blue)}
+.chip.gray{background:#eef1f5;color:var(--mut)}
+.chip.st{background:var(--sc);color:#fff}
+.c-prog{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;font-size:13px;color:var(--mut);font-weight:600}
+.bar{height:6px;border-radius:6px;background:#e9eef4;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green-b);border-radius:6px}
+.bar.sl i{background:#0ea5e9}
+.c-next{font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-next span{color:var(--mut)}
+.c-foot{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--soft);font-weight:600}
+.c-foot .late{color:var(--red)}
+.sugg{display:flex;align-items:center;justify-content:center;gap:6px;border:1px dashed var(--blue);color:var(--blue);background:var(--blue2);border-radius:10px;padding:8px;font-size:14px;font-weight:700;cursor:pointer}
+.empty{color:var(--mut);font-size:15px;padding:24px 12px;text-align:center;background:#fff;border:1px dashed var(--line);border-radius:var(--r)}
+.lnk{color:var(--blue);text-decoration:none;font-weight:600;overflow-wrap:anywhere}
+
+/* ---------- desktop board ---------- */
+.board{display:flex;gap:14px;overflow-x:auto;padding:10px 0 24px;scroll-snap-type:x proximity;align-items:flex-start}
+.col{flex:0 0 300px;background:#e9eef5;border-radius:18px;padding:10px;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px;min-height:200px}
+.col h3{margin:4px 6px 2px;font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px}
+.col h3 i{width:10px;height:10px;border-radius:50%;background:var(--sc)}
+.col h3 em{margin-left:auto;font-style:normal;background:#fff;border-radius:20px;padding:0 9px;font-size:12.5px;color:var(--mut)}
+.col .c-id .n{white-space:normal;overflow:visible;line-height:1.15}.col .c-sub{white-space:normal}.col .ic{width:34px;height:34px}.col .c-top{align-items:flex-start}
 .col.over{outline:3px dashed var(--blue);outline-offset:-3px;background:var(--blue2)}
+.col .empty{padding:14px;background:transparent}
 .card.dragging{opacity:.35}
-.ghost{position:fixed;z-index:30;pointer-events:none;width:240px;transform:rotate(2deg);box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.ghost{position:fixed;z-index:30;pointer-events:none;width:270px;transform:rotate(2deg);box-shadow:0 14px 34px rgba(0,0,0,.25)}
 .dragon .card{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
-</style>
-<main class="pad" id="view"></main>
-<nav class="bnav" aria-label="View">
-  <button data-v="board" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg><span>Board</span></button>
-  <button data-v="table" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/></svg><span>List</span></button>
-  <button data-v="teams" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.3c2.9.3 5 2.7 5 5.7"/></svg><span>Teams</span></button>
-  <button data-v="insights" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Insights</span></button>
-</nav>
 
-<style>
-.tbl{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:24px}
+/* ---------- table, teams, insights ---------- */
+.tbl{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin:10px 0 28px;box-shadow:var(--sh)}
 table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{font-size:13px;color:var(--mut);font-weight:600}
-tr.click{cursor:pointer}tr.click:hover td{background:var(--blue2)}
-.tree{display:grid;gap:12px;margin-bottom:24px}
-.leader{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+th,td{padding:12px 14px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:middle}
+th{font-size:12.5px;color:var(--mut);font-weight:800;text-transform:uppercase;letter-spacing:.04em;background:#fafbfd}
+td:nth-child(8){white-space:nowrap}tr.click{cursor:pointer}tr.click:hover td{background:#f6f9fd}
+.nm{display:flex;align-items:center;gap:10px}.nm .av{width:34px;height:34px;font-size:13px}
+.tree{display:grid;gap:12px;padding:10px 0 28px}
+.leader{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--sh)}
 .leader .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.leader .hd b{font-size:18px}
-.role{background:var(--blue);color:#fff;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}
-.kids{margin-left:22px;border-left:3px solid var(--blue2);padding-left:14px;display:grid;gap:12px;margin-top:12px}
-.alist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.alist button{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:6px 12px;font-size:14px}
-.addl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:12px;margin-bottom:24px}
-.addl input,.addl select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-bottom:24px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.panel h3{margin:0 0 10px;font-size:17px}
-.row{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:10px;align-items:center;font-size:14px;margin:6px 0}
-.row .track{height:14px;background:light-dark(#eef1f5,#1b2840);border-radius:4px;overflow:hidden}
-.row .track i{display:block;height:100%;background:var(--blue)}
-.row.g .track i{background:var(--green)}.row.r .track i{background:var(--red)}
-.row span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leader .hd b{font-size:17px}
+.role{background:var(--blue);color:#fff;border-radius:8px;padding:3px 8px;font-size:12.5px;font-weight:800}
+.leader .note{font-size:13px;color:var(--mut)}
+.kids{margin:12px 0 0 6px;border-left:3px solid var(--blue2);padding-left:12px;display:grid;gap:12px}
+.kids .leader{box-shadow:none;background:#fbfcfe}
+.alist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin-top:10px}
+.alist button{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;text-align:left;font-size:14.5px}
+.alist .av{width:30px;height:30px;font-size:12px}
+.alist small{display:block;color:var(--mut);font-size:12.5px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;padding:10px 0 28px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--sh)}
+.panel h3{margin:0 0 12px;font-size:16px;font-weight:800}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:14px;margin:10px 0}
+.row span:first-child{grid-column:1/-1;font-weight:600}
+.row .track{height:10px;background:#eef1f5;border-radius:6px;overflow:hidden}
+.row .track i{display:block;height:100%;background:var(--blue);border-radius:6px}
+.row.g .track i{background:var(--green-b)}.row.r .track i{background:var(--red)}
 .big{font-size:44px;font-weight:800;line-height:1;color:var(--blue)}
-</style>
+.note{font-size:13px;color:var(--mut)}
 
-<style>
-dialog{border:0;padding:0;margin:0 0 0 auto;height:100%;max-height:100%;max-width:100%;width:min(640px,100%);background:var(--bg);color:var(--ink);box-shadow:-10px 0 40px rgba(0,0,0,.25)}
-dialog::backdrop{background:rgba(10,20,35,.45)}
-.dh{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);padding:14px 18px;z-index:2}
-.dh .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.dh h2{margin:0;font-size:26px;line-height:1.1}
-.x{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:22px;line-height:1}
-.dtabs{display:flex;gap:4px;overflow-x:auto;margin-top:10px;scrollbar-width:none}.dtabs::-webkit-scrollbar{display:none}
-.dtabs button{min-height:40px;border:0;background:none;border-bottom:3px solid transparent;padding:0 12px;font-weight:600;color:var(--mut);white-space:nowrap}
-.dtabs button[aria-pressed=true]{color:var(--blue);border-color:var(--blue)}
-.db{padding:16px 18px 40px;display:grid;gap:14px}
-.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:15px}
+/* ---------- agent sheet ---------- */
+dialog{border:0;padding:0;margin:0 0 0 auto;height:100%;max-height:100%;max-width:100%;width:min(600px,100%);background:var(--bg);color:var(--ink);box-shadow:-10px 0 40px rgba(0,0,0,.2)}
+dialog::backdrop{background:rgba(8,20,36,.5)}
+.dh{position:sticky;top:0;z-index:2;color:#fff;background:linear-gradient(160deg,var(--sc,#00539b),color-mix(in srgb,var(--sc,#00539b) 70%,#0b1b30));padding:calc(12px + env(safe-area-inset-top)) 16px 0}
+.dh-bar{display:flex;justify-content:flex-end}
+.x{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;display:grid;place-items:center}
+.dh-id{display:flex;align-items:center;gap:14px;margin-top:-6px}
+.dh h2{margin:0;font-size:24px;line-height:1.15;font-weight:800}
+.dh .chips{margin-top:8px}
+.dh .chip{background:rgba(255,255,255,.2);color:#fff}
+.dh .chip.bad{background:#fff;color:var(--red)}.dh .chip.warn{background:#fff3d6;color:var(--amber)}
+.dh-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 14px}
+.dh-acts a,.dh-acts span{display:grid;justify-items:center;gap:5px;text-decoration:none;color:#fff;font-size:13px;font-weight:700}
+.dh-acts b{width:48px;height:48px;border-radius:50%;background:#fff;color:var(--sc,#00539b);display:grid;place-items:center}
+.dh-acts span{opacity:.45}.dh-acts span b{background:rgba(255,255,255,.6)}
+.dtabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 10px;background:rgba(255,255,255,.08)}
+.dtabs::-webkit-scrollbar{display:none}
+.dtabs button{flex:1;min-height:46px;border:0;background:none;border-bottom:3px solid transparent;padding:0 10px;font-weight:700;color:rgba(255,255,255,.75);white-space:nowrap}
+.dtabs button[aria-pressed=true]{color:#fff;border-color:#fff}
+.db{padding:14px 14px calc(40px + env(safe-area-inset-bottom));display:grid;gap:12px}
+.kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 12px;font-size:15px;margin:0}
 .kv dt{color:var(--mut)}.kv dd{margin:0;overflow-wrap:anywhere}
-.edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-.edit label{font-size:13px;color:var(--mut);display:grid;gap:4px}
-.edit input,.edit select,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px;width:100%}
-textarea{padding:10px;min-height:80px;resize:vertical}
+.edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.edit label,.fld{font-size:13px;color:var(--mut);display:grid;gap:5px;font-weight:600}
+.edit input,.edit select,.fld input,.fld select,textarea{min-height:46px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 12px;font-size:16px;width:100%;color:var(--ink)}
+textarea{padding:10px 12px;min-height:90px;resize:vertical}
+.ck{display:grid;gap:4px}.ck label{display:flex;gap:12px;align-items:center;min-height:42px;font-size:15px;border-bottom:1px solid var(--line2)}.ck label:last-child{border:0}
+.ck input{width:22px;height:22px;accent-color:var(--green-b);flex:none}.ck em{font-style:normal;font-size:12px;color:var(--soft)}
 .tl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.tl li{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:10px 12px}
-.tl li.in{border-left-color:var(--green)}.tl li.out{border-left-color:var(--blue)}.tl li.stage{border-left-color:var(--amber)}.tl li.form{border-left-color:#7a4fd0}.tl li.note{border-left-color:var(--mut)}
+.tl li{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:10px 12px}
+.tl li.in{border-left-color:var(--green-b)}.tl li.out{border-left-color:var(--blue)}.tl li.stage{border-left-color:#f59e0b}.tl li.form{border-left-color:#8b5cf6}.tl li.note{border-left-color:var(--soft)}
 .tl .h{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut);flex-wrap:wrap}
 .tl .h b{color:var(--ink)}
 .tl p{margin:4px 0 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
-.qa{display:grid;gap:8px}
-.qa div{border-bottom:1px solid var(--line);padding-bottom:8px}
-.qa small{display:block;color:var(--mut);font-size:13px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:9;max-width:90vw}
-.note{font-size:13px;color:var(--mut)}
-</style>
-<style>
-#login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px}#login[hidden]{display:none}
-#login form[hidden]{display:none}#rsStep2:not([hidden]){display:grid;gap:12px}#login form{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(400px,100%);display:grid;gap:12px}
-#login .brand{display:flex;align-items:center;justify-content:center;gap:14px}#login form > p.note:first-of-type{text-align:center}#login .brand h2{display:grid;text-align:center;line-height:1.15}#login .brand img{height:92px;width:auto;flex:none}
-#login h2{margin:0;font-size:24px;color:var(--blue)}
-#login input{min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
+.qa{display:grid;gap:8px}.qa div{border-bottom:1px solid var(--line2);padding-bottom:8px}.qa small{display:block;color:var(--mut);font-size:13px}
+.dz{display:flex;gap:10px;flex-wrap:wrap}
+.dz .btn{flex:1 1 160px}
+.hidden-note{background:var(--amber2);color:var(--amber);border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+
+/* ---------- sheets: add agent, choices ---------- */
+dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,calc(100% - 24px));border-radius:22px;background:#fff;box-shadow:var(--sh2);overflow:auto}
+.sh{padding:20px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:14px}
+.sh-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sh-h h2{margin:0;font-size:21px;font-weight:800}
+.sh-h .x{background:var(--line2);color:var(--ink)}
+.sh p{margin:0;color:var(--mut);font-size:15px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;border:2px solid var(--line);border-radius:16px;padding:14px;background:#fff;width:100%}
+.opt b{display:block;font-size:16px}
+.opt small{display:block;color:var(--mut);font-size:13.5px;margin-top:2px;line-height:1.35}
+.opt .oi{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--blue2);color:var(--blue)}
+.opt.red .oi{background:var(--red2);color:var(--red)}
+.opt[aria-pressed=true],.opt:has(input:checked){border-color:var(--blue);background:#f5f9fe}
+.opt.red[aria-pressed=true]{border-color:var(--red);background:#fff8f7}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:var(--red);font-size:14px;min-height:1em;font-weight:600}
+.sh-f{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.sh-f .btn{flex:1 1 140px}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#14202e;color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;font-weight:600;z-index:60;max-width:min(92vw,520px);box-shadow:var(--sh2);text-align:center}
+
+/* ---------- sign-in ---------- */
+#login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:16px;padding-top:max(16px,env(safe-area-inset-top))}#login[hidden]{display:none}
+#login form[hidden]{display:none}#rsStep2:not([hidden]){display:grid;gap:12px}
+#login form{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px 20px;width:min(400px,100%);display:grid;gap:12px;box-shadow:var(--sh2)}
+#login .brand{display:flex;align-items:center;justify-content:center;gap:14px}#login form > p.note:first-of-type{text-align:center}
+#login .brand h2{display:grid;text-align:center;line-height:1.15}#login .brand img{height:84px;width:auto;flex:none}
+#login h2{margin:0;font-size:24px;color:var(--blue);font-weight:800}
+#login label.note{display:grid;gap:5px;font-weight:600}
+#login input{min-height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 12px;font-size:16px;width:100%}
+#login .btn{min-height:50px}
 #login .err{color:var(--red);font-size:14px;min-height:1em}
+#login [hidden]{display:none!important}
+
+/* ---------- phone ---------- */
+@media (max-width:700px),(max-height:500px) and (max-width:1000px){
+  .hdr{gap:10px;padding-bottom:6px}
+  .hdr .heart{height:40px}
+  .hdr h1{font-size:19px;display:grid;line-height:1.05}
+  .hdr h1 .t1{font-size:12px;font-weight:700;color:var(--green);letter-spacing:.06em;text-transform:uppercase}
+  .hdr .sub{display:none}
+  .hero{margin-top:8px}
+  .hdr .sub{font-size:12px}
+  .hacts{gap:6px}
+  .ib,.add{width:40px;min-height:40px;border-radius:12px}
+  .add{padding:0}.add .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .segin{max-width:none}
+  .segin [data-v=table]{display:none}
+  .hero{margin-top:12px;padding:16px;border-radius:18px;gap:12px}
+  .h-main b{font-size:40px}
+  .h-side{gap:14px}
+  .h-side b{font-size:20px}
+  .tools{padding-top:12px}
+  .search{flex:1 1 0}
+  .fbtn{padding:0 14px}
+  .dh h2{font-size:22px}
+  dialog:not(.sheet){width:100%;box-shadow:none}
+  dialog.sheet{margin:auto 0 0;width:100%;max-width:100%;border-radius:22px 22px 0 0;max-height:94vh}
+  .g2{grid-template-columns:1fr}
+  .kv{grid-template-columns:96px minmax(0,1fr);font-size:14.5px}
+  .edit{grid-template-columns:1fr}
+  .kids{margin-left:2px;padding-left:10px}
+  .alist{grid-template-columns:1fr}
+}
+@media (max-width:360px){.hdr h1{font-size:16px}.hdr .heart{height:32px}.h-side{gap:10px}.segin button{font-size:13.5px}}
 </style>
+</head>
+<body>
+<div class="top" id="topbar">
+  <header class="hdr pad">
+    <img class="heart" src="/img/pipeline/heart-3d.png" alt="">
+    <div class="ttl"><h1><span class="t1">Hart-Mitchell </span><span class="t2">Pipeline</span></h1><div class="sub" id="who">New agents from hire to coded</div></div>
+    <div class="hacts">
+      <button class="btn pri add" id="addBtn" hidden aria-label="Add agent"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Add agent</span></button>
+      <button class="ib" id="syncBtn" hidden aria-label="Sync with GHL"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg><span class="lbl">Sync</span></button>
+      <button class="ib" id="outBtn" hidden aria-label="Sign out"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span class="lbl">Sign out</span></button>
+    </div>
+  </header>
+  <nav class="seg pad" aria-label="View"><div class="segin">
+    <button data-v="board" aria-pressed="true">Pipeline</button><button data-v="table" aria-pressed="false">Table</button><button data-v="teams" aria-pressed="false">Teams</button><button data-v="insights" aria-pressed="false">Insights</button>
+  </div></nav>
+</div>
+
+<section class="pad">
+  <div id="stats"></div>
+  <div class="tools">
+    <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="vh">Search</span><input id="q" type="search" placeholder="Search name, phone, agent #" autocomplete="off"></label>
+    <button class="btn fbtn" id="fBtn" type="button" aria-expanded="false" aria-controls="fSel"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<em id="fCount" hidden></em></button>
+    <div class="fsel" id="fSel">
+      <select id="fTeam" aria-label="Team"><option value="">All teams</option></select>
+      <select id="fLic" aria-label="License"><option value="">Temp &amp; Perm</option><option value="temp">Temp license</option><option value="perm">Perm license</option></select>
+      <select id="fSrc" aria-label="Source"><option value="">All sources</option></select>
+      <label class="tg"><input type="checkbox" id="fHid"> Show hidden <span id="hidCount" class="note"></span></label>
+    </div>
+  </div>
+</section>
+<main class="pad" id="view"></main>
+
+<dialog class="sheet" id="addDlg" aria-labelledby="addH"><form class="sh" id="addForm" novalidate>
+  <div class="sh-h"><h2 id="addH">Add an agent</h2><button type="button" class="x" data-close="addDlg" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div><p style="margin-bottom:8px">Where should they go?</p>
+  <div class="opts" role="radiogroup" aria-label="Where to add">
+    <label class="opt"><input type="radio" name="where" value="system"><span class="oi"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><path d="M8 21h8M12 17v4"/></svg></span><span><b>Add to the system</b><small>Creates them in GHL (or finds their contact) and puts them in the PM pipeline. Shows on this board too.</small></span></label>
+    <label class="opt"><input type="radio" name="where" value="view"><span class="oi"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span><b>Add to this board only</b><small>Shows them here so you can track them. Nothing is added to GHL.</small></span></label>
+  </div></div>
+  <div class="g2"><label class="fld">First name *<input id="aFirst" autocomplete="off" required></label><label class="fld">Last name<input id="aLast" autocomplete="off"></label></div>
+  <div class="g2"><label class="fld">Phone<input id="aPhone" type="tel" inputmode="tel" autocomplete="off"></label><label class="fld">Email<input id="aEmail" type="email" autocomplete="off"></label></div>
+  <div class="g2"><label class="fld">State<select id="aState"></select></label><label class="fld">Source<input id="aSource" list="srcList" autocomplete="off" placeholder="e.g. Indeed"><datalist id="srcList"></datalist></label></div>
+  <div class="g2"><label class="fld">Team<select id="aLead"></select></label><label class="fld">Starting stage<select id="aStage"></select></label></div>
+  <div class="g2"><label class="fld">License<select id="aLic"><option value="auto">Auto from state</option><option value="temp">Temp</option><option value="perm">Perm</option></select></label><label class="fld">Agent # (optional)<input id="aNum" autocomplete="off" placeholder="e.g. 1037291 - LNL"></label></div>
+  <div class="err" id="aErr" role="alert"></div>
+  <div class="sh-f"><button type="button" class="btn" data-close="addDlg">Cancel</button><button class="btn pri" id="aBtn">Add agent</button></div>
+</form></dialog>
+
+<dialog class="sheet" id="cDlg" aria-labelledby="cH"><div class="sh" id="cBody"></div></dialog>
+
 <div id="login" hidden><form id="loginForm"><div class="brand"><img src="/img/pipeline/heart-3d.png" alt=""><h2><span>Hart-Mitchell</span><span>Pipeline</span></h2></div><p class="note" style="margin:0">Sign in with your SaleLabs manager login.</p>
 <label class="note">Email<input id="lgEmail" type="email" autocomplete="username" required></label>
 <label class="note">Password<input id="lgPw" type="password" autocomplete="current-password" required></label>
@@ -229,81 +347,7 @@ textarea{padding:10px;min-height:80px;resize:vertical}
 <label class="note">New password (8+ characters)<input id="rsNew" type="password" autocomplete="new-password" minlength="8"></label></div>
 <div class="err" id="rsErr"></div><button class="btn pri" id="rsBtn">Send code</button>
 <p class="note" style="margin:0"><a href="#" id="rsBack" class="lnk">Back to sign in</a></p></form></div>
-<style>
-/* ---------- phone-first ---------- */
-.ib svg{display:none}.qa2,.mlist,.bnav,.fbtn{display:none}
-.fsel{display:contents}.fbtn em[hidden]{display:none!important}
-.fbtn em{font-style:normal;background:var(--blue);color:#fff;border-radius:20px;min-width:20px;height:20px;display:inline-grid;place-items:center;font-size:12px;margin-left:6px;padding:0 6px}
-@media (max-width:640px),(max-height:500px) and (max-width:1000px){
-  :root{--hh:60px;--nav:50px}
-  body{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
-  #stats{margin-top:var(--nav)}
-  header{position:sticky;top:0;z-index:20;height:calc(var(--hh) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);padding-block-end:0;border-bottom-width:3px;flex-wrap:nowrap;gap:8px}
-  header .logo{height:34px;padding:1px 3px;border-radius:6px}
-  header .heart{height:38px}
-  header .ttl{gap:6px;flex:1 1 auto}
-  header h1{font-size:16px;line-height:1.1}
-  header .syncbox{gap:6px;flex-wrap:nowrap}
-  #who{display:none}
-  .ib{min-height:40px;width:40px;padding:0;display:inline-grid;place-items:center;border-radius:12px}
-  .ib svg{display:block}.ib .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  #syncBtn[aria-busy=true] svg{animation:spin 1s linear infinite}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-block:10px 8px}
-  .stat{padding:7px 8px;border-radius:12px;text-align:center}
-  .stat b{font-size:19px;display:block}
-  .stat span{font-size:11.5px;line-height:1.2;display:block;white-space:normal}
-  .row{grid-template-columns:1fr auto;gap:4px 10px;margin:10px 0}
-  .row span:first-child{grid-column:1/-1;white-space:normal}
-  .row .track{grid-column:1}
-  .tools{flex-wrap:wrap;gap:8px;padding-bottom:8px}
-  .tools .tabs{display:none}
-  .tools input{flex:1 1 0;min-height:42px}
-  .fbtn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 12px}
-  .fsel{display:none;width:100%;gap:8px;flex-direction:column}
-  .fsel.open{display:flex}
-  .fsel select{width:100%;min-height:44px;font-size:16px}
-  .jump{top:calc(var(--hh) + var(--nav) + env(safe-area-inset-top));margin-inline:-16px;padding:8px 16px;border-bottom:1px solid var(--line)}
-  .board{gap:10px;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px;padding-top:6px}
-  .col{flex:0 0 88%;min-height:40vh;padding:8px}
-  .card{padding:12px;gap:7px}
-  .card .ct{display:none}
-  .qa2{display:flex;gap:8px}
-  .qa2 a{flex:1;min-height:40px;display:grid;place-items:center;border-radius:10px;background:var(--blue2);color:var(--blue);font-weight:700;font-size:14px;text-decoration:none}
-  .tbl{display:none}
-  .mlist{display:grid;gap:10px;margin-bottom:16px}
-  .mrow{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:7px;cursor:pointer}
-  .mtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.mtop b{font-size:17px}
-  .bnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;top:calc(var(--hh) + env(safe-area-inset-top));z-index:19;height:var(--nav);background:light-dark(#fff,#0d1729);border-bottom:1px solid var(--line);box-shadow:0 4px 12px rgba(10,20,35,.06)}
-  .bnav button{height:var(--nav);border:0;border-bottom:3px solid transparent;background:none;display:flex;align-items:center;justify-content:center;gap:5px;font-size:13.5px;font-weight:700;color:var(--mut);padding:0 2px}
-  .bnav svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .bnav button[aria-pressed=true]{color:var(--blue);border-bottom-color:var(--blue)}
-  .toast{bottom:calc(env(safe-area-inset-bottom) + 20px)}
-  @media (max-width:370px){.bnav svg{display:none}.bnav button{font-size:13px}header h1{font-size:15px}}
-  dialog{width:100%;height:100%;margin:0;box-shadow:none}
-  .dh{padding:calc(10px + env(safe-area-inset-top)) 14px 0}
-  .dh h2{font-size:22px}
-  .dh .acts{margin-top:10px}
-  .dh .acts a{flex:1;justify-content:center;min-height:44px;background:var(--blue2);border-color:transparent}
-  .dtabs{margin-top:8px}
-  .dtabs button{flex:1;padding:0 6px;font-size:14px;min-height:44px}
-  .db{padding:12px 12px calc(40px + env(safe-area-inset-bottom))}
-  .edit{grid-template-columns:1fr}
-  .kv{grid-template-columns:100px minmax(0,1fr)}
-  .board{align-items:flex-start}
-  .tree{gap:10px}
-  .leader{padding:10px 12px}
-  .leader .hd{gap:6px 8px}.leader .hd .note{flex-basis:100%}
-  .kids{margin:12px 0 0;padding:0;border:0;gap:12px}
-  .kids .leader{background:none;border:0;border-left:3px solid var(--blue2);border-radius:0;padding:2px 0 2px 10px}
-  .alist{display:grid;gap:6px}
-  .leader .alist button{min-height:42px;text-align:left;border-radius:10px;padding:8px 12px}
-  .grid2{gap:12px}
-  #login{padding:16px;padding-top:max(16px,env(safe-area-inset-top))}
-  #login form{padding:20px 18px}
-  #login .brand img{height:76px}
-}
-</style>
+
 <dialog id="dlg" aria-labelledby="dName"><div id="dlgBody"></div></dialog>
 <div class="toast" id="toast" hidden></div>
 
@@ -322,7 +366,22 @@ const STD_LABEL = { first_name:"First name", last_name:"Last name", email:"Email
 /* ---------- state ---------- */
 let me = null, myId = null, isEditor = false, canSync = true, canWrite = true, canNote = true, myLeader = "", teamDefaulted = false, details = {};
 let agents = [], meta = {}, settings = { tempStates: ["AL", "MS"] }, leaders = [], amap = {}, notes = [];
-let view = "board", openId = "", dTab = "overview", syncing = false, linking = "";
+let view = "board", openId = "", dTab = "overview", syncing = false, linking = "", stageSel = "", attnOnly = false;
+const PHONE_MQ = "(max-width:700px),(max-height:500px) and (max-width:1000px)";
+const isPhone = () => matchMedia(PHONE_MQ).matches;
+const SC = [[/hired/i, "#6366f1"], [/pending/i, "#f59e0b"], [/xcel/i, "#8b5cf6"], [/virtual|course/i, "#0ea5e9"], [/field/i, "#14b8a6"], [/^coded/i, "#22c55e"], [/^agent$/i, "#16a34a"], [/^sa$/i, "#15803d"], [/^ga$/i, "#166534"], [/^ad$/i, "#0f5132"], [/fallout/i, "#ef4444"]];
+const stColor = n => (SC.find(([r]) => r.test(String(n || "").trim())) || [0, "#64748b"])[1];
+const initials = n => String(n || "?").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
+const IC = {
+  phone: '<svg class="i" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+  msg: '<svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+  mail: '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+  x: '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  eye: '<svg class="i" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/></svg>',
+  trash: '<svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  arrow: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+};
+const avHTML = (a, cls) => `<span class="av ${cls || ""}" style="--sc:${stColor(a.stageName)}" aria-hidden="true">${esc(initials(a.name))}</span>`;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -435,11 +494,16 @@ function upline(leaderId) { const out = [], seen = new Set(); let l = leaders.fi
 function downline(id) { const out = new Set([id]); let grew = true; while (grew) { grew = false; for (const l of leaders) if (l.parent && out.has(l.parent) && !out.has(l.id)) { out.add(l.id); grew = true; } } return out; }
 const lname = id => { const l = leaders.find(x => x.id === id); return l ? l.name : ""; };
 const stuck = a => !isFall(a) && !isCoded(a) && days(a.lastStageChangeAt) >= 7;
+const isHidden = a => !!(amap[a.id] && amap[a.id].hidden);
+const needsAttn = a => !isFall(a) && ((a.tags || []).includes("ai-needs-brandon") || stuck(a) || expSoon(a));
 
 function filtered() {
   const q = $("q").value.trim().toLowerCase(), team = $("fTeam").value, lic = $("fLic").value, src = $("fSrc").value;
   const down = team ? downline(team) : null;
+  const showHid = $("fHid").checked;
   return agents.filter(a => {
+    if (isHidden(a) && !showHid) return false;
+    if (attnOnly && !needsAttn(a)) return false;
     if (q && ![a.name, a.email, a.phone, phoneFmt(a.phone), agentNum(a), a.city, a.state].join(" ").toLowerCase().includes(q)) return false;
     if (down && !(down.has(leaderOf(a)))) return false;
     if (lic && license(a).kind !== lic) return false;
@@ -456,52 +520,73 @@ function render() {
   const coded = list.filter(isCoded);
   const sl = active.filter(a => a.salelabs);
   const avg = sl.length ? Math.round(sl.reduce((s, a) => s + (a.salelabs.pct || 0), 0) / sl.length) : null;
-  const attn = active.filter(a => (a.tags || []).includes("ai-needs-brandon") || stuck(a) || expSoon(a));
+  const attn = agents.filter(a => !isHidden(a) && needsAttn(a));
   const temp = active.filter(a => license(a).kind === "temp").length;
-  $("stats").innerHTML = [
-    [active.length, "Active agents"], [temp + " / " + (active.length - temp), "Temp / Perm"], [coded.length, "Coded & up", "good"],
-    [avg == null ? "–" : avg + "%", "Avg SaleLabs progress"], [attn.length, "Need attention", attn.length ? "hot" : ""], [list.length - active.length, "Fallout"]
-  ].map(([b, s, c]) => `<div class="stat ${c || ""}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
-  document.querySelectorAll(".tabs button,.bnav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view));
-  { const n = ["fTeam", "fLic", "fSrc"].filter(id => $(id).value).length; $("fCount").hidden = !n; $("fCount").textContent = n || ""; }
+  const seg = stages().map(s => [s, list.filter(a => a.stageId === s.id).length]).filter(x => x[1]);
+  const tot = Math.max(1, list.length);
+  $("stats").innerHTML = `<div class="hero">
+    <div class="h-row"><div class="h-main"><b>${active.length}</b><span>Active agent${active.length === 1 ? "" : "s"}</span></div>
+      <div class="h-side"><div><b>${temp}</b><span>Temp</span></div><div><b>${active.length - temp}</b><span>Perm</span></div><div><b>${coded.length}</b><span>Coded+</span></div></div></div>
+    <div class="h-bar" role="img" aria-label="Agents by stage">${seg.map(([s, n]) => `<i style="flex:${n / tot};background:${stColor(s.name)}" title="${esc(s.name)}: ${n}"></i>`).join("")}</div>
+    <div class="h-pills"><button class="h-pill ${attn.length ? "hot" : ""} ${attnOnly ? "on" : ""}" data-attn="1" aria-pressed="${attnOnly}"><span class="dot"></span>${attn.length} need${attn.length === 1 ? "s" : ""} attention</button>
+      <span class="h-pill">SaleLabs ${avg == null ? "–" : avg + "%"}</span><span class="h-pill">${list.length - active.length} fallout</span></div></div>`;
+  const nh = agents.filter(isHidden).length; $("hidCount").textContent = nh ? `(${nh})` : "";
+  { const n = ["fTeam", "fLic", "fSrc"].filter(id => $(id).value).length + ($("fHid").checked ? 1 : 0); $("fCount").hidden = !n; $("fCount").textContent = n || ""; }
+  document.querySelectorAll(".segin button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view || (view === "table" && isPhone() && b.dataset.v === "board")));
   const v = $("view");
-  if (!agents.length) { v.innerHTML = `<div class="panel" style="margin-bottom:24px"><h3>No agents loaded yet</h3><p class="note">Loading…</p></div>`; return; }
-  if (view === "board") v.innerHTML = boardHTML(list);
+  if (!agents.length) { v.innerHTML = `<div class="empty" style="margin-top:14px">Loading your pipeline…</div>`; return; }
+  if (view === "board" || (view === "table" && isPhone())) v.innerHTML = isPhone() ? phoneBoardHTML(list) : boardHTML(list);
   else if (view === "table") v.innerHTML = tableHTML(list);
   else if (view === "teams") v.innerHTML = teamsHTML(list);
   else v.innerHTML = insightsHTML(list);
+  const tb = $("topbar"); if (tb) document.documentElement.style.setProperty("--toph", tb.offsetHeight + "px");
 }
 
 function cardHTML(a) {
-  const L = license(a), num = agentNum(a), ld = leaderOf(a), d = days(a.lastStageChangeAt);
-  const chips = [`<span class="chip ${L.kind}">${esc(L.label)}</span>`, num ? `<span class="chip gray"># ${esc(num)}</span>` : `<span class="chip warn">No agent #</span>`];
+  const L = license(a), num = agentNum(a), ld = leaderOf(a), d = days(a.lastStageChangeAt), ph = String(a.phone || "").replace(/[^\d+]/g, "");
+  const chips = [];
+  if (isHidden(a)) chips.push(`<span class="chip gray">Hidden</span>`);
+  if (a.local) chips.push(`<span class="chip gray">Board only</span>`);
   if ((a.tags || []).includes("ai-needs-brandon")) chips.push(`<span class="chip bad">Needs reply</span>`);
+  if (!num) chips.push(`<span class="chip warn">No agent #</span>`); else chips.push(`<span class="chip gray"># ${esc(num)}</span>`);
   if ((a.tags || []).includes("needs state template")) chips.push(`<span class="chip warn">Needs state template</span>`);
   const ec = expChip(a); if (ec) chips.push(ec);
-  const sl = a.salelabs;
-  return `<div class="card" role="button" tabindex="0" data-open="${esc(a.id)}"><span class="n">${esc(a.name)}</span>${a.phone || a.email ? `<span class="ct">${telLink(a.phone)}${mailLink(a.email)}</span>` : ""}${(() => { const ph = String(a.phone || "").replace(/[^\d+]/g, ""); return ph || a.email ? `<span class="qa2">${ph ? `<a href="tel:${esc(ph)}">Call</a><a href="sms:${esc(ph)}">Text</a>` : ""}${a.email ? `<a href="mailto:${esc(a.email)}">Email</a>` : ""}</span>` : ""; })()}<span class="chips">${chips.join("")}</span>
-    ${sl ? `<span class="meta"><span>SaleLabs ${esc(sl.pct)}%${sl.certified ? " · Certified" : ""}</span><span>${esc(sl.lessons || 0)}/${esc(sl.lessonsTotal || 0)}</span></span><span class="bar"><i style="width:${Math.min(100, sl.pct || 0)}%"></i></span>` : ""}
-    ${(() => { const c = checklist(a), d = c.filter(x => x.done).length, nx = c.find(x => !x.done); return `<span class="meta"><span>Checklist ${d}/${c.length}</span><span>${nx ? "Next: " + esc(nx.label) : "All done"}</span></span>`; })()}
-    ${canWrite && suggestion(a) ? `<span class="sugg" data-suggest="${esc(a.id)}" role="button" tabindex="0">Move to ${esc(suggestion(a).name)}?</span>` : ""}
-    <span class="meta"><span>${esc(ld ? lname(ld) : "No team")}</span><span style="${stuck(a) ? "color:var(--red);font-weight:700" : ""}">${d}d in stage</span></span></div>`;
+  const c = checklist(a), done = c.filter(x => x.done).length, nx = c.find(x => !x.done), sl = a.salelabs;
+  const sub = [L.label, ld ? lname(ld) : "No team"].filter(Boolean).join(" · ");
+  return `<div class="card" role="button" tabindex="0" data-open="${esc(a.id)}" style="--sc:${stColor(a.stageName)}">
+    <div class="c-top">${avHTML(a)}<div class="c-id"><span class="n">${esc(a.name)}</span><span class="c-sub">${esc(sub)}</span></div>
+      <div class="c-act">${ph ? `<a class="ic" href="tel:${esc(ph)}" aria-label="Call ${esc(a.name)}">${IC.phone}</a><a class="ic" href="sms:${esc(ph)}" aria-label="Text ${esc(a.name)}">${IC.msg}</a>` : a.email ? `<a class="ic" href="mailto:${esc(a.email)}" aria-label="Email ${esc(a.name)}">${IC.mail}</a>` : ""}</div></div>
+    ${chips.length ? `<div class="chips">${chips.join("")}</div>` : ""}
+    <div class="c-prog"><span>Checklist ${done}/${c.length}</span><span class="bar"><i style="width:${Math.round(100 * done / Math.max(1, c.length))}%"></i></span></div>
+    ${sl ? `<div class="c-prog"><span>SaleLabs ${esc(sl.pct || 0)}%</span><span class="bar sl"><i style="width:${Math.min(100, sl.pct || 0)}%"></i></span></div>` : ""}
+    ${nx ? `<div class="c-next"><span>Next:</span> ${esc(nx.label)}</div>` : `<div class="c-next"><span>Checklist done</span></div>`}
+    ${canWrite && suggestion(a) ? `<span class="sugg" data-suggest="${esc(a.id)}" role="button" tabindex="0">Move to ${esc(suggestion(a).name)} ${IC.arrow}</span>` : ""}
+    <div class="c-foot"><span>${esc(a.stageName)}</span><span class="${stuck(a) ? "late" : ""}">${d === 0 ? "Today" : d + "d"} in stage</span></div></div>`;
 }
+function phoneBoardHTML(list) {
+  const ss = stages(), counts = Object.fromEntries(ss.map(s => [s.id, list.filter(a => a.stageId === s.id).length]));
+  if (stageSel && !ss.some(s => s.id === stageSel)) stageSel = "";
+  const strip = `<div class="stagebar" role="group" aria-label="Stage"><button class="sc" data-sc="" aria-pressed="${!stageSel}" style="--sc:#00539b"><i></i>All <em>${list.length}</em></button>${ss.map(s => `<button class="sc ${counts[s.id] ? "" : "zero"}" data-sc="${esc(s.id)}" aria-pressed="${stageSel === s.id}" style="--sc:${stColor(s.name)}"><i></i>${esc(s.name)} <em>${counts[s.id]}</em></button>`).join("")}</div>`;
+  let body;
+  if (stageSel) { const xs = list.filter(a => a.stageId === stageSel); body = xs.length ? xs.map(cardHTML).join("") : `<div class="empty">No one in ${esc((ss.find(s => s.id === stageSel) || {}).name || "this stage")} right now.</div>`; }
+  else { body = ss.map(s => { const xs = list.filter(a => a.stageId === s.id); return xs.length ? `<h3 class="sec" style="--sc:${stColor(s.name)}"><i></i>${esc(s.name)} <em>${xs.length}</em></h3>${xs.map(cardHTML).join("")}` : ""; }).join("") || `<div class="empty">No agents match.${$("q").value || attnOnly ? " Try clearing the search or filters." : ""}</div>`; }
+  return strip + `<div class="plist">${body}</div>`;
+}
+
 function boardHTML(list) {
-  return `<div class="jump" role="tablist" aria-label="Jump to stage">${stages().map(s => `<button data-jump="${esc(s.id)}">${esc(s.name)} <em>${list.filter(a => a.stageId === s.id).length}</em></button>`).join("")}</div><div class="board ${canWrite ? "dragon" : ""}">${stages().map(s => { const xs = list.filter(a => a.stageId === s.id); return `<section class="col ${/fallout/i.test(s.name) ? "fall" : ""}" data-stage="${esc(s.id)}"><h3>${esc(s.name)} <em>${xs.length}</em></h3>${xs.map(cardHTML).join("") || `<div class="empty">No one here</div>`}</section>`; }).join("")}</div>`;
+  return `<div class="board ${canWrite ? "dragon" : ""}">${stages().map(s => { const xs = list.filter(a => a.stageId === s.id); return `<section class="col" data-stage="${esc(s.id)}" style="--sc:${stColor(s.name)}"><h3><i></i>${esc(s.name)} <em>${xs.length}</em></h3>${xs.map(cardHTML).join("") || `<div class="empty">No one here</div>`}</section>`; }).join("")}</div>`;
 }
+
 function tableHTML(list) {
   const rows = [...list].sort((a, b) => stageIdx(a.stageId) - stageIdx(b.stageId) || a.name.localeCompare(b.name));
-  const mlist = `<div class="mlist">${rows.map(a => { const L = license(a), num = agentNum(a), sl = a.salelabs, ph = String(a.phone || "").replace(/[^\d+]/g, "");
-    return `<div class="mrow" data-open="${esc(a.id)}" role="button" tabindex="0"><div class="mtop"><b>${esc(a.name)}</b><span class="note">${days(a.lastStageChangeAt)}d</span></div>
-      <div class="note">${esc(a.stageName)} · ${esc(lname(leaderOf(a)) || "No team")}${sl ? " · SaleLabs " + esc(sl.pct) + "%" : ""}</div>
-      <div class="chips"><span class="chip ${L.kind}">${esc(L.label)}</span>${num ? `<span class="chip gray"># ${esc(num)}</span>` : `<span class="chip warn">No agent #</span>`}${(a.tags || []).includes("ai-needs-brandon") ? `<span class="chip bad">Needs reply</span>` : ""}</div>
-      ${ph || a.email ? `<div class="qa2">${ph ? `<a href="tel:${esc(ph)}">Call</a><a href="sms:${esc(ph)}">Text</a>` : ""}${a.email ? `<a href="mailto:${esc(a.email)}">Email</a>` : ""}</div>` : ""}</div>`; }).join("") || `<div class="empty">No agents match.</div>`}</div>`;
-  return mlist + `<div class="tbl"><table class="stack"><thead><tr><th>Agent</th><th>Agent #</th><th>Stage</th><th>License</th><th>Team</th><th>Source</th><th>SaleLabs</th><th>Phone</th><th>Email</th><th>In stage</th></tr></thead><tbody>${rows.map(a => { const L = license(a); return `<tr class="click" data-open="${esc(a.id)}"><td><b>${esc(a.name)}</b></td><td>${esc(agentNum(a) || "–")}</td><td>${esc(a.stageName)}</td><td><span class="chip ${L.kind}">${esc(L.label)}</span>${tempExpiry(a) ? `<div class="note" style="margin-top:4px">Exp. ${esc(fmtDay(tempExpiry(a).date))}</div>` : ""}</td><td>${esc(lname(leaderOf(a)) || "–")}</td><td>${esc(a.source || "–")}</td><td>${a.salelabs ? esc(a.salelabs.pct + "%") : "–"}</td><td>${telLink(a.phone) || "–"}</td><td>${mailLink(a.email) || "–"}</td><td>${days(a.lastStageChangeAt)}d</td></tr>`; }).join("")}</tbody></table></div>`;
+  return `<div class="tbl"><table><thead><tr><th>Agent</th><th>Stage</th><th>License</th><th>Agent #</th><th>Team</th><th>Source</th><th>SaleLabs</th><th>Phone</th><th>Email</th><th>In stage</th></tr></thead><tbody>${rows.map(a => { const L = license(a); return `<tr class="click" data-open="${esc(a.id)}"><td><span class="nm">${avHTML(a)}<b>${esc(a.name)}</b></span></td><td><span class="chip st" style="--sc:${stColor(a.stageName)}">${esc(a.stageName)}</span></td><td><span class="chip ${L.kind}">${esc(L.label)}</span>${tempExpiry(a) ? `<div class="note" style="margin-top:4px">Exp. ${esc(fmtDay(tempExpiry(a).date))}</div>` : ""}</td><td>${esc(agentNum(a) || "–")}</td><td>${esc(lname(leaderOf(a)) || "–")}</td><td>${esc(a.source || "–")}</td><td>${a.salelabs ? esc(a.salelabs.pct + "%") : "–"}</td><td>${telLink(a.phone) || "–"}</td><td>${mailLink(a.email) || "–"}</td><td>${days(a.lastStageChangeAt)}d</td></tr>`; }).join("") || `<tr><td colspan="10" class="note">No agents match.</td></tr>`}</tbody></table></div>`;
 }
+
 function teamsHTML(list) {
   const node = l => { const down = downline(l.id), mine = list.filter(a => leaderOf(a) === l.id), all = list.filter(a => down.has(leaderOf(a)));
     const kids = leaders.filter(x => x.parent === l.id);
     return `<div class="leader"><div class="hd"><span class="role">${esc(l.role)}</span><b>${esc(l.name)}</b><span class="note">${mine.length} direct · ${all.length} in downline</span>${l.id === myId ? `<span class="chip temp">You</span>` : ""}</div>
-      ${mine.length ? `<div class="alist">${mine.map(a => `<button data-open="${esc(a.id)}">${esc(a.name)} · ${esc(a.stageName)}</button>`).join("")}</div>` : ""}
+      ${mine.length ? `<div class="alist">${mine.map(a => `<button data-open="${esc(a.id)}">${avHTML(a)}<span>${esc(a.name)}<small>${esc(a.stageName)}</small></span></button>`).join("")}</div>` : ""}
       ${kids.length ? `<div class="kids">${kids.map(node).join("")}</div>` : ""}</div>`; };
   const roots = leaders.filter(l => !l.parent || !leaders.some(x => x.id === l.parent));
   return `<div class="tree">${roots.map(node).join("") || `<div class="empty">No managers yet.</div>`}</div>
@@ -571,7 +656,7 @@ function drawDrawer() {
   let body = "";
   if (dTab === "overview") {
     const sl = a.salelabs;
-    body = `${canWrite ? `<div class="panel"><h3>Manage</h3><div class="edit">
+    body = `${isHidden(a) ? `<div class="hidden-note"><span>Hidden from the board${m.hiddenBy ? " by " + esc(m.hiddenBy) : ""}</span><button class="btn" data-unhide="${esc(a.id)}" style="min-height:38px">Show again</button></div>` : ""}${canWrite ? `<div class="panel"><h3>Manage</h3><div class="edit">
         <label>Stage<select id="eStage" ${canWrite ? "" : "disabled"}>${stages().map(s => `<option value="${esc(s.id)}" ${s.id === a.stageId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
         <label>Hire date${hireInfo(a).src === "auto" ? " (entered pipeline)" : ""}<input id="eHire" type="date" value="${esc(ymd(hireInfo(a).date))}"></label>
         <label>Agent number<input id="eNum" value="${esc(agentNum(a))}" placeholder="e.g. 1037291 - LNL"></label>
@@ -597,7 +682,8 @@ function drawDrawer() {
         <dt>Lessons</dt><dd>${esc(sl.lessons || 0)} of ${esc(sl.lessonsTotal || 0)}</dd><dt>Practice calls</dt><dd>${esc(sl.calls || 0)}${sl.calls ? " · avg score " + esc(sl.avgScore) : ""}</dd>
         <dt>Exams</dt><dd>Phone ${sl.examPhone ? "passed" : "not yet"} · Zoom ${sl.examZoom ? "passed" : "not yet"}</dd>${sl.weak ? `<dt>Work on</dt><dd>${esc(sl.weak)}</dd>` : ""}${sl.next ? `<dt>Next up</dt><dd>${esc(sl.next)}</dd>` : ""}<dt>Last active</dt><dd>${esc(sl.lastActiveText || fdate(sl.lastActive) || "–")}</dd></dl>` : `<p class="note" style="margin:0">No SaleLabs progress on this contact yet. It appears once they start the course.</p>`}</div>
       ${a.otherPipes && a.otherPipes.length ? `<div class="panel"><h3>Other pipelines</h3><dl class="kv">${a.otherPipes.map(p => `<dt>${esc(p.pipeline)}</dt><dd>${esc(p.stage)}${p.status && p.status !== "open" ? " (" + esc(p.status) + ")" : ""}</dd>`).join("")}</dl></div>` : ""}
-      ${a.tags && a.tags.length ? `<div class="panel"><h3>Tags</h3><div class="chips">${a.tags.map(t => `<span class="chip gray">${esc(t)}</span>`).join("")}</div></div>` : ""}`;
+      ${a.tags && a.tags.length ? `<div class="panel"><h3>Tags</h3><div class="chips">${a.tags.map(t => `<span class="chip gray">${esc(t)}</span>`).join("")}</div></div>` : ""}
+      ${canWrite ? `<div class="panel"><h3>Remove ${esc(a.name.split(" ")[0])}</h3><p class="note" style="margin:-4px 0 12px">You'll choose whether to hide them on this board or take them out of the system.</p><div class="dz"><button class="btn danger" data-rm="${esc(a.id)}">${IC.trash} Remove…</button></div></div>` : ""}`;
   } else if (dTab === "activity") {
     const d = details[a.id]; if (!d) loadDetail(a.id);
     const items = [...((d && d.activity) || []), ...(a.history || []).map(h => ({ at: h.at, kind: "stage", title: "Stage → " + h.to + (h.auto ? " (automatic)" : ""), body: h.from ? "From " + h.from : "" }))].sort((x, y) => ms(y.at) - ms(x.at));
@@ -615,7 +701,11 @@ function drawDrawer() {
       <div class="panel"><h3>Tasks</h3><ul class="tl">${(a.tasks || []).map(t => `<li class="${t.done ? "note" : "stage"}"><div class="h"><b>${esc(t.title)}</b><span>${t.done ? "Done" : t.due ? "Due " + esc(fday(t.due)) : "Open"}</span></div>${t.body ? `<p>${esc(t.body)}</p>` : ""}</li>`).join("") || `<li class="note"><p>No tasks.</p></li>`}</ul></div>
       <div class="panel"><h3>Notes</h3><ul class="tl">${(a.ghlNotes || []).map(n => `<li class="note"><div class="h"><b>Note</b><span>${esc(fdate(n.at))}</span></div><p>${esc(n.body)}</p></li>`).join("") || `<li class="note"><p>No notes.</p></li>`}</ul></div>`;
   }
-  $("dlgBody").innerHTML = `<div class="dh"><div class="top"><div><h2 id="dName">${esc(a.name)}</h2><div class="chips" style="margin-top:8px"><span class="chip">${esc(a.stageName)}</span><span class="chip ${L.kind}">${esc(L.label)}</span>${agentNum(a) ? `<span class="chip gray"># ${esc(agentNum(a))}</span>` : `<span class="chip warn">No agent #</span>`}${a.source ? `<span class="chip gray">${esc(a.source)}</span>` : ""}</div>${(() => { const ph = String(a.phone || "").replace(/[^\d+]/g, ""); return `<div class="acts">${ph ? `<a href="tel:${esc(ph)}">Call</a><a href="sms:${esc(ph)}">Text</a>` : ""}${a.email ? `<a href="mailto:${esc(a.email)}">Email</a>` : ""}</div>`; })()}</div><button class="x" id="dClose" aria-label="Close">×</button></div>
+  const ph = String(a.phone || "").replace(/[^\d+]/g, "");
+  const act = (href, icon, label) => href ? `<a href="${esc(href)}"><b>${icon}</b>${label}</a>` : `<span><b>${icon}</b>${label}</span>`;
+  $("dlgBody").innerHTML = `<div class="dh" style="--sc:${stColor(a.stageName)}"><div class="dh-bar"><button class="x" id="dClose" aria-label="Close">${IC.x}</button></div>
+    <div class="dh-id">${avHTML(a, "lg")}<div><h2 id="dName">${esc(a.name)}</h2><div class="chips"><span class="chip">${esc(a.stageName)}</span><span class="chip">${esc(L.label)}</span>${agentNum(a) ? `<span class="chip"># ${esc(agentNum(a))}</span>` : `<span class="chip warn">No agent #</span>`}${a.local ? `<span class="chip">Board only</span>` : ""}${isHidden(a) ? `<span class="chip warn">Hidden</span>` : ""}</div></div></div>
+    <div class="dh-acts">${act(ph && "tel:" + ph, IC.phone, "Call")}${act(ph && "sms:" + ph, IC.msg, "Text")}${act(a.email && "mailto:" + a.email, IC.mail, "Email")}</div>
     <div class="dtabs">${T.map(([k, n]) => `<button data-dt="${k}" aria-pressed="${k === dTab}">${n}</button>`).join("")}</div></div><div class="db">${body}</div>`;
 }
 
@@ -642,8 +732,8 @@ function apply(d) {
   leaders = (d.managers || []).map(m => ({ id: m.id, name: m.name, role: m.role, parent: m.reportsTo || "" }));
   agents = (d.agents || []).sort((a, b) => a.name.localeCompare(b.name));
   amap = Object.fromEntries(agents.map(a => [a.id, a.meta || {}]));
-  $("who").textContent = me.name + (me.top ? "" : " · your team");
-  $("syncBtn").hidden = false; $("outBtn").hidden = false;
+  $("who").textContent = me.name + (me.role ? " · " + me.role : "") + (me.top ? "" : " · your team");
+  $("syncBtn").hidden = false; $("outBtn").hidden = false; $("addBtn").hidden = !canWrite;
   $("syncBtn").title = d.at ? "Last synced " + ago(d.at) : "";
   render(); if (openId) drawDrawer();
   if (d.syncError) toast("Couldn't refresh just now: " + d.syncError);
@@ -733,6 +823,12 @@ document.addEventListener("click", e => {
   if (justDragged) { e.preventDefault(); return; }
   if (e.target.closest("a")) return;
   const t = e.target.closest("button,tr,[data-suggest],[data-open]"); if (!t) return;
+  if (t.dataset.sc !== undefined) { stageSel = t.dataset.sc; render(); const sb = document.querySelector(".stagebar"); if (sb && sb.getBoundingClientRect().top < 0) sb.scrollIntoView({ block: "start" }); const b = document.querySelector(`.sc[data-sc="${CSS.escape(stageSel)}"]`); if (b) b.scrollIntoView({ inline: "center", block: "nearest" }); return; }
+  if (t.dataset.attn) { attnOnly = !attnOnly; stageSel = ""; render(); return; }
+  if (t.dataset.close) { $(t.dataset.close).close(); return; }
+  if (t.id === "addBtn") { openAdd(); return; }
+  if (t.dataset.rm) { askRemove(t.dataset.rm); return; }
+  if (t.dataset.unhide) { unhide(t.dataset.unhide); return; }
   if (t.dataset.v) { const was = view; view = t.dataset.v; render(); if (was !== view) scrollTo(0, 0); try { localStorage.setItem("hmp-view", view); } catch (x) {} return; }
   if (t.dataset.suggest) { const a = agents.find(x => x.id === t.dataset.suggest), sg = a && suggestion(a); if (sg) moveStage(a, sg.id); return; }
   if (t.dataset.jump) { const c = document.querySelector(`.col[data-stage="${CSS.escape(t.dataset.jump)}"]`); if (c) c.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" }); document.querySelectorAll(".jump button").forEach(b => b.setAttribute("aria-selected", b === t)); return; }
@@ -753,7 +849,7 @@ document.addEventListener("change", e => {
   else if (e.target.id === "eLic" && a) saveMeta(a.id, { license: e.target.value });
   else if (e.target.id === "eNum" && a) saveNum(a, e.target.value);
   else if (e.target.id === "eHire" && a) saveHire(a, e.target.value);
-  else if (["fTeam", "fLic", "fSrc"].includes(e.target.id)) render();
+  else if (["fTeam", "fLic", "fSrc", "fHid"].includes(e.target.id)) render();
 });
 $("q").addEventListener("input", () => render());
 document.addEventListener("scroll", e => { const b = e.target; if (!b.classList || !b.classList.contains("board")) return; clearTimeout(b._t); b._t = setTimeout(() => { const cols = [...b.querySelectorAll(".col")], x = b.getBoundingClientRect().left + 20; const cur = cols.find(c => c.getBoundingClientRect().right > x); if (!cur) return; document.querySelectorAll(".jump button").forEach(btn => { const on = btn.dataset.jump === cur.dataset.stage; btn.setAttribute("aria-selected", on); if (on) btn.scrollIntoView({ inline: "nearest", block: "nearest" }); }); }, 120); }, true);
@@ -810,6 +906,70 @@ document.addEventListener("submit", async e => {
   }
 });
 addEventListener("hashchange", () => { const m = /^#agent-([A-Za-z0-9]+)$/.exec(location.hash); if (m && agents.some(a => a.id === m[1])) openAgent(m[1]); });
+
+/* ---------- add & remove ---------- */
+function openAdd() {
+  const f = $("addForm"); f.reset(); $("aErr").textContent = "";
+  $("aState").innerHTML = `<option value="">Choose a state</option>` + Object.entries(ST).map(([n, ab]) => `<option value="${ab}">${esc(n)}</option>`).join("");
+  $("srcList").innerHTML = [...new Set(agents.map(a => a.source).filter(Boolean))].sort().map(x => `<option value="${esc(x)}">`).join("");
+  const mine = myId && leaders.some(l => l.id === myId) ? myId : "";
+  const opts = isEditor ? leaders : leaders.filter(l => mine && downline(mine).has(l.id));
+  $("aLead").innerHTML = (isEditor ? `<option value="">Not assigned</option>` : "") + opts.map(l => `<option value="${esc(l.id)}" ${l.id === mine ? "selected" : ""}>${esc(l.name)} (${esc(l.role)})</option>`).join("");
+  $("aStage").innerHTML = stages().filter(s => !/fallout/i.test(s.name)).map(s => `<option value="${esc(s.id)}" ${s.id === stageSel ? "selected" : ""}>${esc(s.name)}</option>`).join("");
+  $("addDlg").showModal();
+}
+document.addEventListener("submit", async e => {
+  if (e.target.id !== "addForm") return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const where = (document.querySelector('input[name="where"]:checked') || {}).value, err = $("aErr");
+  if (!where) { err.textContent = "Choose where to add them: the system, or this board only."; return; }
+  const body = { where, first: $("aFirst").value.trim(), last: $("aLast").value.trim(), phone: $("aPhone").value.trim(), email: $("aEmail").value.trim(), state: $("aState").value, source: $("aSource").value.trim(), leader: $("aLead").value, stageId: $("aStage").value, license: $("aLic").value, num: $("aNum").value.trim() };
+  if (!body.first) { err.textContent = "Add a first name."; $("aFirst").focus(); return; }
+  if (!body.phone && !body.email) { err.textContent = "Add a phone number or email."; return; }
+  err.textContent = ""; $("aBtn").disabled = true; $("aBtn").textContent = "Adding…";
+  try {
+    const r = await api("/api/pipeline/add", body);
+    const a = r.agent; agents.push(a); agents.sort((x, y) => x.name.localeCompare(y.name)); amap[a.id] = a.meta || {};
+    $("addDlg").close(); stageSel = ""; attnOnly = false; render();
+    toast(`${a.name} added ${where === "view" ? "to this board" : "to the pipeline and GHL"}.`);
+  } catch (x) { err.textContent = x.message || "Couldn't add them."; }
+  finally { $("aBtn").disabled = false; $("aBtn").textContent = "Add agent"; }
+}, true);
+function choice(title, text, options) {
+  return new Promise(res => {
+    const d = $("cDlg");
+    $("cBody").innerHTML = `<div class="sh-h"><h2 id="cH">${esc(title)}</h2><button type="button" class="x" data-cv="" aria-label="Close">${IC.x}</button></div>${text ? `<p>${text}</p>` : ""}
+      <div class="opts">${options.map((o, i) => `<button type="button" class="opt ${o.red ? "red" : ""}" data-cv="${esc(o.v)}"><span class="oi">${o.icon || ""}</span><span><b>${esc(o.label)}</b><small>${o.sub || ""}</small></span></button>`).join("")}</div>
+      <div class="sh-f"><button type="button" class="btn" data-cv="">Cancel</button></div>`;
+    const done = v => { d.removeEventListener("click", on); d.removeEventListener("close", cl); if (d.open) d.close(); res(v); };
+    const on = e => { const b = e.target.closest("[data-cv]"); if (b) done(b.dataset.cv); else if (e.target === d) done(""); };
+    const cl = () => { if (!d.open) done(""); };
+    d.addEventListener("click", on); d.addEventListener("close", cl); d.showModal();
+  });
+}
+async function askRemove(id) {
+  const a = agents.find(x => x.id === id); if (!a) return;
+  const first = esc(a.name.split(" ")[0]);
+  const v = await choice(`Remove ${a.name}?`, "", [
+    { v: "hide", icon: IC.eye, label: "Remove from view", sub: `Hides ${first} on this board only. ${a.local ? "" : "Nothing changes in GHL. "}Bring them back any time from Filters › Show hidden.` },
+    { v: "system", red: true, icon: IC.trash, label: "Remove from the system", sub: a.local ? `Deletes ${first} from this board for good.` : `Takes ${first} off the PM pipeline in GHL and off this board. Their GHL contact, texts and history stay.` }
+  ]);
+  if (!v) return;
+  if (v === "system") {
+    const ok = await choice(`Remove ${a.name} from the system?`, a.local ? "This can't be undone." : "They come off the GHL pipeline now. To put them back, add them again.", [{ v: "yes", red: true, icon: IC.trash, label: "Yes, remove " + a.name.split(" ")[0], sub: "" }]);
+    if (ok !== "yes") return;
+  }
+  try {
+    await api("/api/pipeline/remove", { id, mode: v });
+    if (v === "hide") { amap[id] = Object.assign({}, amap[id], { hidden: true, hiddenBy: me && me.name }); toast(`${a.name} is hidden. Filters › Show hidden brings them back.`); }
+    else { agents = agents.filter(x => x.id !== id); toast(`${a.name} was removed${a.local ? "" : " from the GHL pipeline"}.`); }
+    if ($("dlg").open && (v === "system" || !$("fHid").checked)) $("dlg").close();
+    render(); if ($("dlg").open) drawDrawer();
+  } catch (x) { toast("Not removed: " + (x.message || "error")); }
+}
+async function unhide(id) { const a = agents.find(x => x.id === id); const r = await saveMeta(id, { hidden: false }); if (r && a) toast(`${a.name} is back on the board.`); }
+matchMedia(PHONE_MQ).addEventListener("change", () => render());
+addEventListener("resize", () => { const tb = $("topbar"); if (tb) document.documentElement.style.setProperty("--toph", tb.offsetHeight + "px"); });
 
 /* ---------- boot ---------- */
 function showLogin() { $("login").hidden = false; setTimeout(() => $("lgEmail").focus(), 50); }
