@@ -678,13 +678,12 @@ function cardHTML(a) {
   const chips = [];
   if (isHidden(a)) chips.push(`<span class="chip gray">Hidden</span>`);
   if (a.local) chips.push(`<span class="chip gray">Board only</span>`);
-  if ((a.tags || []).includes("ai-needs-brandon")) chips.push(`<span class="chip bad">Needs reply</span>`);
   if (!num) chips.push(`<span class="chip warn">No agent #</span>`); else chips.push(`<span class="chip gray"># ${esc(num)}</span>`);
   if ((a.tags || []).includes("needs state template")) chips.push(`<span class="chip warn">Needs state template</span>`);
   if (licStates(a).length > 1) chips.push(`<span class="chip ${L.kind}">Licensed: ${esc(licStates(a).join(" · "))}</span>`);
   const ec = expChip(a); if (ec) chips.push(ec);
   const c = checklist(a), done = c.filter(x => x.done).length, nx = c.find(x => !x.done), sl = a.salelabs;
-  const sub = [L.label, ld ? lname(ld) : "No team"].filter(Boolean).join(" · ");
+  const sub = L.label;
   return `<div class="card" role="button" tabindex="0" data-open="${esc(a.id)}" style="--sc:${stColor(a.stageName)}">
     <div class="c-top">${avHTML(a)}<div class="c-id"><span class="n">${esc(a.name)}</span><span class="c-sub">${esc(sub)}</span></div>
       <div class="c-act">${ph ? `<a class="ic" href="tel:${esc(ph)}" aria-label="Call ${esc(a.name)}">${IC.phone}</a><a class="ic" href="sms:${esc(ph)}" aria-label="Text ${esc(a.name)}">${IC.msg}</a>` : a.email ? `<a class="ic" href="mailto:${esc(a.email)}" aria-label="Email ${esc(a.name)}">${IC.mail}</a>` : ""}</div></div>
@@ -705,12 +704,11 @@ function miniCard(a) {
   const L = license(a), ld = leaderOf(a), d = days(a.lastStageChangeAt);
   return `<div class="card mini" role="button" tabindex="0" data-open="${esc(a.id)}" style="--sc:${stColor(a.stageName)}"><span class="mn">${esc(a.name)}</span>
     <span class="ml">${L.kind === "temp" ? "Temp" : "Perm"}</span>${stBadges(a)}${inCourse(a) ? (a.salelabs ? `<span class="mpw${slPct(a) >= 100 ? " done" : slPct(a) ? "" : " zero"}" title="SaleLabs course progress"><span class="mbar"><i style="width:${slPct(a)}%"></i></span><b>${slPct(a)}%</b></span>` : `<span class="mpw none" title="No SaleLabs progress found for this contact">No course data</span>`) : ""}<span class="mdet">
-      <span class="md"><em>Team</em>${esc(ld ? lname(ld) : "Not assigned")}</span>
       <span class="md"><em>In stage</em><span class="${stuck(a) ? "late" : ""}">${d === 0 ? "Today" : d === 1 ? "1 day" : d + " days"}</span></span>
       <span class="md"><em>Agent #</em>${agentNum(a) ? esc(agentNum(a)) : `<span class="warn">None yet</span>`}</span>
       ${(() => { const e = tempExpiry(a); return e && e.days <= 45 ? `<span class="md"><em>Temp lic.</em><span class="${e.days <= 30 ? "late" : "warn"}">${e.days < 0 ? "Expired" : "Expires in " + e.days + "d"}</span></span>` : ""; })()}
       ${(() => { const nx = inTraining(a) && checklist(a).find(x => !x.done); return nx ? `<span class="mnx"><em>Next:</em> ${esc(nx.label)}</span>` : ""; })()}
-    </span>${(a.tags || []).includes("ai-needs-brandon") ? `<span class="mf bad">Needs reply</span>` : ""}</div>`;
+    </span></div>`;
 }
 
 function urgency(a) { return (a.tags || []).includes("ai-needs-brandon") ? 0 : expSoon(a) ? 1 : 2; }
