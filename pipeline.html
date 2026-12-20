@@ -283,6 +283,47 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
 @media (max-width:360px){.rw .ic + .ic{display:none}.mt span{font-size:10.5px}}
 
 
+
+
+/* ---------- phone columns, zoomable ---------- */
+.zbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 6px;font-size:14px;color:var(--mut);font-weight:700}.zbar b{color:var(--blue);font-size:17px}
+.zb{display:flex;gap:6px}
+.zb button{width:40px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--ink)}
+.zb button:disabled{opacity:.35}
+.board.pz{gap:8px;margin:0 -16px;padding:4px 16px 24px;scroll-padding-inline:16px;scroll-snap-type:x proximity}
+.pz .col{border-radius:14px;padding:6px;gap:6px;min-height:120px}
+.pz .col h3{margin:2px 4px 2px;font-size:12.5px;gap:6px;line-height:1.2}
+.pz .col h3 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}
+.pz .col h3 em{font-size:12px;padding:0 7px}
+.pz .col .empty{padding:8px 4px;font-size:12.5px;border:0}
+.pz.z0 .col{flex:0 0 112px}.pz.z1 .col{flex:0 0 148px}.pz.z2 .col{flex:0 0 190px}.pz.z3 .col{flex:0 0 84%}
+.card.mini{display:flex;flex-direction:column;align-items:stretch;padding:7px 8px 7px 11px;gap:1px;border-radius:10px;box-shadow:0 1px 2px rgba(16,32,56,.06)}
+.card.mini::before{width:3px}
+.mn,.ml{display:block}.mf{display:inline-block;align-self:flex-start}.mn{font-size:14px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.ml{font-size:12px;color:var(--mut);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mf{justify-self:start;margin-top:3px;font-size:11px;font-weight:800;padding:2px 6px;border-radius:8px;background:var(--amber2);color:var(--amber)}
+.mf.bad{background:var(--red2);color:var(--red)}
+.pz.z0 .mn{font-size:12.5px}.pz.z0 .card.mini{padding:6px 6px 6px 9px}
+.pz.z2 .mn{font-size:15.5px}.pz.z2 .ml{font-size:13px}
+
+/* ---------- stage tiles (phone) ---------- */
+.plist.tiles{gap:8px}
+.st-note{margin:2px 4px 0;font-size:15px;font-weight:700;color:var(--mut)}
+.tile{width:100%;display:flex;align-items:center;gap:12px;border:0;border-radius:16px;padding:12px 12px 12px 16px;min-height:64px;text-align:left;font:inherit;background:color-mix(in srgb,var(--sc) 13%,#fff);color:color-mix(in srgb,var(--sc) 70%,#0b1b30);border-left:6px solid var(--sc)}
+.tile:active{filter:brightness(.96)}
+.tl-m{flex:1 1 auto;display:grid;gap:2px;min-width:0}
+.tl-n{font-size:18px;font-weight:800;line-height:1.2}
+.tl-p{font-size:14px;color:color-mix(in srgb,var(--sc) 45%,#4b5563);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.tl-c{flex:none;font-size:26px;font-weight:800;min-width:34px;text-align:right}
+.tl-ch{flex:none;opacity:.6}
+.tile.zero{min-height:50px;background:#fff;border:1px solid var(--line);border-left:6px solid color-mix(in srgb,var(--sc) 40%,#fff);color:var(--soft)}
+.tile.zero .tl-n{font-size:16px}.tile.zero .tl-c{font-size:20px}
+.tile.big{margin-top:4px;background:var(--blue);color:#fff;border-left-color:var(--blue-d)}.tile.big .tl-p{color:rgba(255,255,255,.85)}
+.st-top{display:flex;align-items:center;gap:10px;margin:4px 0 2px}
+.st-top h2{flex:1 1 auto;margin:0;font-size:22px;font-weight:800;color:color-mix(in srgb,var(--sc) 70%,#0b1b30)}
+.st-n{flex:none;min-width:36px;height:32px;border-radius:16px;background:var(--sc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px;padding:0 10px}
+.st-back{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);background:#fff;border-radius:12px;min-height:40px;padding:0 12px 0 6px;font-weight:700;font-size:15px;color:var(--blue)}
+
 /* ---------- plain-English phone view ---------- */
 .sum{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:var(--sh);display:grid;gap:6px}
 .sum p{margin:0}
@@ -431,6 +472,7 @@ let me = null, myId = null, isEditor = false, canSync = true, canWrite = true, c
 let agents = [], meta = {}, settings = { tempStates: ["AL", "MS"] }, leaders = [], amap = {}, notes = [];
 let dense = (() => { try { return localStorage.getItem("hmp-dense") !== "0"; } catch (e) { return true; } })();
 let openSecs = (() => { try { return new Set(JSON.parse(localStorage.getItem("hmp-open") || "[\"attn\"]")); } catch (e) { return new Set(["attn"]); } })();
+let zoom = (() => { try { const z = +localStorage.getItem("hmp-zoom"); return z >= 0 && z <= 3 && localStorage.getItem("hmp-zoom") !== null ? z : 0; } catch (e) { return 0; } })();
 let view = "board", openId = "", dTab = "overview", syncing = false, linking = "", stageSel = "", attnOnly = false;
 const PHONE_MQ = "(max-width:700px),(max-height:500px) and (max-width:1000px)";
 const isPhone = () => matchMedia(PHONE_MQ).matches;
@@ -590,9 +632,7 @@ function render() {
   const seg = stages().map(s => [s, list.filter(a => a.stageId === s.id).length]).filter(x => x[1]);
   const tot = Math.max(1, list.length);
   if (isPhone()) {
-    $("stats").innerHTML = `<div class="sum"><p class="s1"><b>${active.length}</b> agent${active.length === 1 ? "" : "s"} in training</p>
-      ${attn.length ? `<button class="s2" data-goattn="1">${attn.length} need${attn.length === 1 ? "s" : ""} your attention <span aria-hidden="true">›</span></button>` : `<p class="s2 ok">Nobody needs you right now</p>`}
-      <p class="s3">${temp} with a temp license · ${active.length - temp} permanent · ${coded.length} coded</p></div>`;
+    $("stats").innerHTML = view === "board" || view === "table" ? "" : `<div class="sum"><p class="s1"><b>${active.length}</b> agent${active.length === 1 ? "" : "s"} in training</p><p class="s3">${temp} temp license · ${active.length - temp} permanent · ${coded.length} coded</p></div>`;
   } else
   $("stats").innerHTML = `<div class="hero">
     <div class="h-row"><div class="h-main"><b>${active.length}</b><span>Active agent${active.length === 1 ? "" : "s"}</span></div>
@@ -634,16 +674,18 @@ function cardHTML(a) {
     <div class="c-foot"><span>${esc(a.stageName)}</span><span class="${stuck(a) ? "late" : ""}">${d === 0 ? "Today" : d + "d"} in stage</span></div></div>`;
 }
 function phoneBoardHTML(list) {
-  const ss = stages(), q = $("q").value.trim(), all = !!q;
-  const sec = (key, title, color, xs, body, hint) => { const open = all || openSecs.has(key);
-    return `<section class="ps ${open ? "open" : ""}" style="--sc:${color}"><button class="ps-h" data-sec="${esc(key)}" aria-expanded="${open}"><i></i><span class="ps-t">${esc(title)}</span><span class="ps-c">${xs.length}</span><svg class="i ps-ch" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-      ${open ? `<div class="ps-b">${xs.length ? body : `<p class="ps-e">${esc(hint || "No one here right now.")}</p>`}</div>` : (xs.length ? `<p class="ps-peek">${esc(xs.slice(0, 3).map(a => a.name.split(" ")[0]).join(", "))}${xs.length > 3 ? " and " + (xs.length - 3) + " more" : ""}</p>` : "")}</section>`; };
-  const attn = list.filter(needsAttn).sort((a, b) => urgency(a) - urgency(b));
-  let html = attn.length || !q ? sec("attn", "Needs your attention", "#c62828", attn, attn.map(a => plainCard(a, true)).join(""), "Nothing needs you right now.") : "";
-  html += ss.map(s => { const xs = list.filter(a => a.stageId === s.id); if (!xs.length && (q || /fallout/i.test(s.name))) return ""; return sec(s.id, s.name, stColor(s.name), xs, xs.map(a => plainCard(a, false)).join("")); }).join("");
-  return `<div class="plist">${html || `<div class="empty">No one matches “${esc(q)}”.</div>`}</div>`;
+  const ss = stages().filter(s => !/fallout/i.test(s.name) || list.some(a => a.stageId === s.id));
+  const act = list.filter(a => !isFall(a)), tp = act.filter(a => license(a).kind === "temp").length;
+  const ctl = `<div class="zbar"><span><b>${act.length}</b> in training · ${tp} temp · ${act.length - tp} perm</span><span class="zb"><button data-zoom="-1" aria-label="Zoom out" ${zoom === 0 ? "disabled" : ""}><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button data-zoom="1" aria-label="Zoom in" ${zoom === 3 ? "disabled" : ""}><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></span></div>`;
+  return ctl + `<div class="board pz z${zoom} ${canWrite ? "dragon" : ""}">${ss.map(s => { const xs = list.filter(a => a.stageId === s.id); return `<section class="col" data-stage="${esc(s.id)}" style="--sc:${stColor(s.name)}"><h3><i></i><span>${esc(s.name)}</span> <em>${xs.length}</em></h3>${xs.map(a => zoom === 3 ? cardHTML(a) : miniCard(a)).join("") || `<div class="empty">No one</div>`}</section>`; }).join("")}</div>`;
 }
-const STN = Object.fromEntries(Object.entries(ST).map(([n, ab]) => [ab, n]));
+function miniCard(a) {
+  const L = license(a), ld = leaderOf(a), d = days(a.lastStageChangeAt);
+  const flag = (a.tags || []).includes("ai-needs-brandon") ? `<span class="mf bad">Needs reply</span>` : !agentNum(a) ? `<span class="mf">No agent #</span>` : "";
+  return `<div class="card mini" role="button" tabindex="0" data-open="${esc(a.id)}" style="--sc:${stColor(a.stageName)}"><span class="mn">${esc(a.name)}</span>
+    <span class="ml">${esc((L.kind === "temp" ? "Temp" : "Perm") + (L.st ? " · " + L.st : ""))}</span>${zoom >= 1 ? `<span class="ml">${esc(ld ? lname(ld).split(" ")[0] : "No team")} · ${d === 0 ? "today" : d + "d"}</span>` : ""}${zoom >= 1 ? flag : ""}</div>`;
+}
+
 function urgency(a) { return (a.tags || []).includes("ai-needs-brandon") ? 0 : expSoon(a) ? 1 : 2; }
 function attnReason(a) {
   if ((a.tags || []).includes("ai-needs-brandon")) return "Waiting on your reply";
@@ -924,6 +966,8 @@ document.addEventListener("click", e => {
   if (e.target.closest("a")) return;
   const t = e.target.closest("button,tr,[data-suggest],[data-open]"); if (!t) return;
   if (t.dataset.sc !== undefined) { stageSel = t.dataset.sc; render(); const sb = document.querySelector(".stagebar"); if (sb && sb.getBoundingClientRect().top < 0) sb.scrollIntoView({ block: "start" }); const b = document.querySelector(`.sc[data-sc="${CSS.escape(stageSel)}"]`); if (b) b.scrollIntoView({ inline: "center", block: "nearest" }); return; }
+  if (t.dataset.zoom) { zoom = Math.max(0, Math.min(3, zoom + (+t.dataset.zoom))); try { localStorage.setItem("hmp-zoom", zoom); } catch (x) {} render(); return; }
+  if (t.dataset.tile !== undefined) { const v = t.dataset.tile; if (v && !stageSel) { try { history.pushState({ hmpStage: v }, ""); } catch (x) {} } else if (!v && stageSel) { try { if (history.state && history.state.hmpStage) { history.back(); return; } } catch (x) {} } stageSel = v; render(); scrollTo(0, 0); return; }
   if (t.dataset.sec) { const k = t.dataset.sec; openSecs.has(k) ? openSecs.delete(k) : openSecs.add(k); try { localStorage.setItem("hmp-open", JSON.stringify([...openSecs])); } catch (x) {} render(); return; }
   if (t.dataset.goattn) { openSecs.add("attn"); render(); const el = document.querySelector('[data-sec="attn"]'); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   if (t.dataset.dense) { dense = !dense; try { localStorage.setItem("hmp-dense", dense ? "1" : "0"); } catch (x) {} render(); return; }
@@ -1074,6 +1118,7 @@ async function unhide(id) { const a = agents.find(x => x.id === id); const r = a
 matchMedia(PHONE_MQ).addEventListener("change", () => render());
 addEventListener("resize", () => { const tb = $("topbar"); if (tb) document.documentElement.style.setProperty("--toph", tb.offsetHeight + "px"); });
 
+addEventListener("popstate", e => { const v = (e.state && e.state.hmpStage) || ""; if ($("dlg").open) return; if (v !== stageSel) { stageSel = v; render(); scrollTo(0, 0); } });
 /* ---------- boot ---------- */
 function showLogin() { $("login").hidden = false; setTimeout(() => $("lgEmail").focus(), 50); }
 async function start() {
