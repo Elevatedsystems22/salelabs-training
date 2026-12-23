@@ -44,7 +44,7 @@
   function talkTo(w, goal) {
     const st = () => { const d = caDoc(), on = d && d.querySelector("#tabs .on"); return { tab: on ? on.dataset.action : "", pick: !!(d && d.querySelector(".choices")), first: !(d && d.querySelector(".trail")), btns: d ? [...d.querySelectorAll(".choices .choice")].map(b => b.textContent.trim()) : [] }; };
     // What the client just said, short, so the bar can quote it.
-    const said = () => { if (!rp) return ""; const out = []; for (const x of rp.msgs.slice().reverse()) { if (x.who === "family") out.unshift(x.text.replace(" [interrupted by agent]", "")); else if (x.who === "agent" && out.length) break; } if (!out.length) return ""; const t = out.join(" "); return t.length > 70 ? t.slice(0, 67).replace(/\s+\S*$/, "") + "…" : t; };
+    const said = () => { if (!rp) return ""; const grab = mine => { const out = []; let any = false; for (const x of rp.msgs.slice().reverse()) { if (x.who === "family") { any = true; if (!mine || !x.speaker || x.speaker === w) out.unshift(x.text.replace(" [interrupted by agent]", "")); } else if (x.who === "agent" && any) break; } return out; }; const out = grab(true).length ? grab(true) : grab(false); if (!out.length) return ""; const t = out.join(" "); return t.length > 70 ? t.slice(0, 67).replace(/\s+\S*$/, "") + "…" : t; };
     const see = () => {
       const x = st(), m = M() || {}, q = m.rebNow || (m.now != null ? X.rebsFor(m.live)[m.now] : ""), quote = said();
       // The client pushed back or asked something Call Assist has an answer for: the bar takes them to that rebuttal, and back.
@@ -96,7 +96,7 @@
       { p: "Click Log a Call in the Chatter Feed.", ok: () => !!ch().form, ev: "chform:" + id, h: "[data-d=chform]" },
       { p: "Change Status to In Progress. The appointment hasn't happened yet, so it isn't Completed.", h: "[data-x='ch:st']", v: "In Progress", ok: () => ch().st === "In Progress" },
       { p: "Set Activity is what makes it an appointment. Choose Appointment.", h: "[data-x='ch:act']", v: "Appointment", ok: () => ch().act === "Appointment" },
-      { p: `Click Appt/Follow Up Due Date and put in the day and time ${w} picked, like ${tomorrow("5:30 PM")}.`, h: "#dkf_chwhen", ok: () => { const d = I.apptOK(ch().when); return !!d && d > Date.now(); } },
+      { p: `Click Appt/Follow Up Due Date and put in the day and time ${w} picked. Type it like this: ${tomorrow("5:30 PM")}.`, h: "#dkf_chwhen", ok: () => { const d = I.apptOK(ch().when); return !!d && d > Date.now(); } },
       { p: `Click Details. Write anything that will help you remember this call: ${w}'s email, who'll be on the Zoom, kids' names, what ${w} cares about.`, h: "#dkf_chdet", ok: () => String(ch().det || "").trim().length > 9 },
       { p: "Press Log a Call. That logs the call and books the appointment.", ev: "booked:" + id, h: "[data-d=chlog]" },
       { p: "It's in the feed now. Press Close.", ev: "chclose:" + id, h: ".ep-modal .fo [data-d=chclose]" },
@@ -115,7 +115,7 @@
   ];
 
   /* ---------- the calls ---------- */
-  const call = (id, extra, first) => ({ sid: id, goals: () => { const w = WHO[id]; return [...(first ? openUp : []), ...pullUp("Call Clinic Leads"), ...(extra ? legend(extra) : []), ...newest, ...dialUp(id, w), ...talkTo(w, "booked"), ...book(id, w)]; } });
+  const call = (id, extra, first) => ({ sid: id, goals: () => { const w = id === "delgado" ? "Angie" : WHO[id]; return [...(first ? openUp : []), ...pullUp("Call Clinic Leads"), ...(extra ? legend(extra) : []), ...newest, ...dialUp(id, w), ...talkTo(w, "booked"), ...book(id, w)]; } });
   const G_CALL = {
     q_ca: call("brooks", "", true), q_d_pre: call("johnson", "Pre Submit / Globe Inquiry"), q_d_globe: call("whitaker", "Globe Life / Lapsed Policy"), q_d_policy: call("delgado", "Policy Service / Policy Owner Service"), q_appt: call("johnson", "Pre Submit / Globe Inquiry"),
     q_now: { sid: "brooks", goals: () => [...pullUp("Call Clinic Leads"), ...newest, ...dialUp("brooks", "Danielle"), ...talkTo("Danielle", "now"),
