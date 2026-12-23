@@ -29,7 +29,12 @@ async function sameperson(token) {
   return { inv, all: out };
 }
 
-export default async (req) => {
+// The live manager page can read this from a test link (read only, admin sign-in still required).
+const CORS = { "access-control-allow-origin": "https://salelabs-training.netlify.app", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET" };
+const withCors = r => { const h = new Headers(r.headers); for (const [k, v] of Object.entries(CORS)) h.set(k, v); return new Response(r.body, { status: r.status, headers: h }); };
+export default async (req) => withCors(await handle(req));
+async function handle(req) {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204 });
   const me = await authManager(req);
   if (!me || !me.admin) return json({ error: "forbidden" }, 403);
   const url = new URL(req.url);
@@ -45,6 +50,6 @@ export default async (req) => {
     return json({ ok: true, links });
   }
   return json({ error: "not_found" }, 404);
-};
+}
 
 export const config = { path: "/api/admin/progress" };
