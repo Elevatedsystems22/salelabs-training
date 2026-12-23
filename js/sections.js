@@ -214,7 +214,7 @@
   const peopleText = id => PEOPLE[id].map(p => `- ${p.first} ${p.last}, ${p.rel}, lives in ${p.city}. ${p.status}${p.spouse ? " to " + p.spouse : ""}. ${p.kids.length ? "Kids: " + p.kids.join(" and ") : "No kids at home"}. ${p.first} ${p.work}; ${/anytime/.test(p.off) ? "free " + p.off : "gets off at " + p.off}. Cell ${p.cell}${p.home ? `; ${p.spouse}'s number ${p.home}` : ""}.`).join("\n");
   const SEC = {
     rapport: { id: "q_form", name: "Rapport & Notes", step: 1, goal: ["Work through Family, Occupation, Recreation, Me. One question at a time.", "React to what they say, then ask a follow-up about it.", "Type every name in Call Assist, under the right box. You'll need them for referrals."], end: "Press End call after 4 to 6 minutes, once you have at least 3 names.",
-      greet: f => [[f.speakers[0], "Hey! Yeah, we can hear you fine."]],
+      greet: f => [[f.speakers[0], f.speakers.length > 1 ? "Hey! Yeah, we can hear you fine." : "Hey! Yeah, I can hear you fine."]],
       rule: f => `THIS IS A SHORT PRACTICE: RAPPORT ONLY. These rules OVERRIDE everything above about closing, objections and buying.
 - The agent is only getting to know you: family, work, what you do for fun, what you have in common. Nothing is being presented or sold. Raise no objections. Always end with decision=none.
 - People in your life (use these exact names):
