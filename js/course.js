@@ -96,7 +96,7 @@
       { p: "Click Log a Call in the Chatter Feed.", ok: () => !!ch().form, ev: "chform:" + id, h: "[data-d=chform]" },
       { p: "Change Status to In Progress. The appointment hasn't happened yet, so it isn't Completed.", h: "[data-x='ch:st']", v: "In Progress", ok: () => ch().st === "In Progress" },
       { p: "Set Activity is what makes it an appointment. Choose Appointment.", h: "[data-x='ch:act']", v: "Appointment", ok: () => ch().act === "Appointment" },
-      { p: `Click Appt/Follow Up Due Date and put in the day and time ${w} picked, like ${tomorrow("5:30 PM")}.`, h: "#dkf_chwhen", ok: () => { const d = I.apptOK(ch().when); return !!d && d > Date.now(); } },
+      { p: `Click Appt/Follow Up Due Date and put in the day and time ${w} picked. Type it like this: ${tomorrow("5:30 PM")}.`, h: "#dkf_chwhen", ok: () => { const d = I.apptOK(ch().when); return !!d && d > Date.now(); } },
       { p: `Click Details. Write anything that will help you remember this call: ${w}'s email, who'll be on the Zoom, kids' names, what ${w} cares about.`, h: "#dkf_chdet", ok: () => String(ch().det || "").trim().length > 9 },
       { p: "Press Log a Call. That logs the call and books the appointment.", ev: "booked:" + id, h: "[data-d=chlog]" },
       { p: "It's in the feed now. Press Close.", ev: "chclose:" + id, h: ".ep-modal .fo [data-d=chclose]" },
