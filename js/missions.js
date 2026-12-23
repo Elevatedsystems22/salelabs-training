@@ -218,7 +218,7 @@ ${stage === "now" ? "" : `- If they ask whether you're home now, or can do it ri
     if (!rp || !rp.mis || !rp.dial) return t; const d = caDocM(), s = sc(); if (!d || !s) return t;
     const btns = [...d.querySelectorAll(".choices .choice")].map(b => b.textContent.trim()).filter(Boolean), rebs = s.rebs.map(r => r[0]);
     return t + `\n\nTHE AGENT'S SCRIPT PANEL (they can't see these notes; never say them out loud)
-${btns.length ? `- It's waiting for your answer to its last question, with these buttons: ${btns.map(b => `"${b}"`).join(", ")}. When what you say answers that, add the line  #ANS <the button text, exactly>  right before the #STATE line.\n` : ""}- These are the objections it has answers for: ${rebs.map(b => `"${b}"`).join(", ")}. When what you say is one of them (for example, not a good time right now, or why is it free), add the line  #REB <that name, exactly>  right before the #STATE line.
+${btns.length ? `- It's waiting for your answer to its last question, with these buttons: ${btns.map(b => `"${b}"`).join(", ")}. When what you say answers that, add the line  #ANS <the button text, exactly>  right before the #STATE line. Pick it by meaning: the button must say the same thing your words just said (for example, if you said you have a child, that's the button for having kids, never the one for no kids). If no button matches, leave #ANS out.\n` : ""}- These are the objections it has answers for: ${rebs.map(b => `"${b}"`).join(", ")}. When what you say is one of them (for example, not a good time right now, or why is it free), add the line  #REB <that name, exactly>  right before the #STATE line. Only when you really pushed back or asked that, in this reply; an answer to their question is not an objection.
 - When you give your email address, add the line  #EMAIL <the address written normally, like name@gmail.com>  right before the #STATE line. If they ask you to spell it, spell it out letter by letter.`;
   }
   // The client's reply carries a hidden tag when it's an objection, so the bar at the top can point the agent to Rebuttals.
@@ -228,7 +228,7 @@ ${btns.length ? `- It's waiting for your answer to its last question, with these
   }
   // Counts how many times the client has raised each objection this call, so it never keeps asking the same thing.
   function seen(text, n) {
-    if (!rp || !rp.mis) return; const said = text.split("\n").filter(l => l.trim() && !/^#/.test(l.trim())).join(" ").trim(); if (!said) return;
+    if (!rp || !rp.mis) return; const said = text.split("\n").map(l => l.trim()).filter(l => /^[A-Za-z]+\s*:\s*\S/.test(l)).map(l => l.replace(/^[A-Za-z]+\s*:\s*/, "")).join(" ").trim(); if (!said) return; // only what the client actually says
     const pats = OBJ[(M() || {}).live] || [], hit = n || (pats.findIndex(p => p.test(said)) + 1); if (!hit) return;
     const o = rp.objSeen = rp.objSeen || {}; o[hit] = o[hit] || { n: 0, said: said.slice(0, 160) }; o[hit].n++;
   }
