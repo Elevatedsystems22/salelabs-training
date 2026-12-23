@@ -14,7 +14,8 @@ const summary = st => !st ? null : {
   drill: passed(st.drill), roleplay: passed(st.roleplay), objDrill: passed(st.objDrill), scen: passed(st.scen), zoomSim: passed(st.zoomSim),
   zoomParts: Object.fromEntries(Object.entries(st.zoomSim || {}).map(([k, v]) => [k, Object.keys((v && v.ok) || {})])),
   quiz: st.quiz || {}, done: Object.keys(st.doneNotified || {}), attempts: (st.attempts || []).length,
-  lastAttempt: (st.attempts || []).slice(-1).map(a => ({ date: a.date, family: a.family, total: a.total, pass: a.pass }))[0] || null
+  objMastery: Object.keys(st.objMastery || {}).length, doneAt: st.doneNotified || {}, keys: Object.keys(st),
+  attemptList: (st.attempts || []).map(a => ({ date: a.date, family: a.family, format: a.format, total: a.total, pass: a.pass, lesson: a.lesson && a.lesson.id, why: a.lesson && a.lesson.why }))
 };
 async function sameperson(token) {
   const inv = await invites().get(token, { type: "json" }).catch(() => null); if (!inv) return null;
