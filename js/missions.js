@@ -199,7 +199,7 @@
 - Never object, doubt, push back, hesitate or ask why. Don't say you're busy, not interested, already covered or suspicious, even if your background says so. Just say okay and go along.
 - Answer only what they ask. If they're explaining something, say something like "Okay" or "Oh, that's nice."
 ${stage === "now" ? "" : `- If they ask whether you're home now, or can do it right now, say no: you're about to head out, and tomorrow works better. Never agree to start now. Then pick one of the times they offer.
-`}${ASK[(M() || {}).live] ? `- ONE QUESTION: once, right after the agent first explains why they're calling, ask this in your own words, calmly and curiously, not pushing back: "${ASK[M().live]}" Put note=OBJ1 on that #STATE line. Then wait. Whatever answer they read to you, say okay and go along. Never ask it again.
+`}${ASK[(M() || {}).live] ? `- ONE QUESTION: in your reply right after the agent first explains why they're calling, ask this in your own words, calmly and curiously, not pushing back: "${ASK[M().live]}" (answer anything they asked first, then ask it). Put note=OBJ1 on that #STATE line. Then wait. If you didn't ask it then, don't ask it later. Whatever answer they read to you, say okay and go along. Never ask it again.
 ` : ""}${ASK2[(M() || {}).live] ? `- A SECOND QUESTION: later in the call, after they've asked about your family, ask this once in your own words: "${ASK2[M().live]}" Put note=TIP on that #STATE line. Whatever they tell you, sound glad and go along.
 ` : ""}`;
   // A question that's answered in Call Assist's Tips, and the Tips section that answers it.
