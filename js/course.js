@@ -44,7 +44,7 @@
   function talkTo(w, goal) {
     const st = () => { const d = caDoc(), on = d && d.querySelector("#tabs .on"); return { tab: on ? on.dataset.action : "", pick: !!(d && d.querySelector(".choices")), first: !(d && d.querySelector(".trail")), btns: d ? [...d.querySelectorAll(".choices .choice")].map(b => b.textContent.trim()) : [] }; };
     // What the client just said, short, so the bar can quote it.
-    const said = () => { if (!rp) return ""; const out = []; for (const x of rp.msgs.slice().reverse()) { if (x.who === "family") { if (!x.speaker || x.speaker === w) out.unshift(x.text.replace(" [interrupted by agent]", "")); } else if (x.who === "agent" && out.length) break; } if (!out.length) return ""; const t = out.join(" "); return t.length > 70 ? t.slice(0, 67).replace(/\s+\S*$/, "") + "…" : t; };
+    const said = () => { if (!rp) return ""; const grab = mine => { const out = []; let any = false; for (const x of rp.msgs.slice().reverse()) { if (x.who === "family") { any = true; if (!mine || !x.speaker || x.speaker === w) out.unshift(x.text.replace(" [interrupted by agent]", "")); } else if (x.who === "agent" && any) break; } return out; }; const out = grab(true).length ? grab(true) : grab(false); if (!out.length) return ""; const t = out.join(" "); return t.length > 70 ? t.slice(0, 67).replace(/\s+\S*$/, "") + "…" : t; };
     const see = () => {
       const x = st(), m = M() || {}, q = m.rebNow || (m.now != null ? X.rebsFor(m.live)[m.now] : ""), quote = said();
       // The client pushed back or asked something Call Assist has an answer for: the bar takes them to that rebuttal, and back.
