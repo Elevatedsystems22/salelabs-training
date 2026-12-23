@@ -11,6 +11,7 @@ window.__lastSaid = "";
 window.__setVal = (e, v) => { const proto = e.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : e.tagName === "SELECT" ? HTMLSelectElement.prototype : HTMLInputElement.prototype; e.focus(); Object.getOwnPropertyDescriptor(proto, "value").set.call(e, v); e.dispatchEvent(new Event("input", {bubbles:true})); e.dispatchEvent(new Event("change", {bubbles:true})); };
 window.__drive = async (n) => { const log = []; for (let i = 0; i < (n || 20); i++) {
   const c = __coach(); let m;
+  if (/It's ringing/.test(c)) { await __waitLive(25); __lastSaid = ""; if (!(rp && rp.phase === "live")) { log.push("NOT LIVE YET"); break; } continue; }
   if ((m = /Tap “(.+?)” and read the answer/.exec(c))) { const b = __btn(m[1]); if (!b) { log.push("NO BTN " + m[1]); break; } __clickEl(b); await new Promise(r => setTimeout(r, 700)); const t = __card(); log.push("REB " + m[1]); log.push(await __say(t)); __lastSaid = t; continue; }
   if ((m = /Tap (.+?)\. Call Assist gives you/.exec(c))) { const b = __btn(m[1]); if (!b) { log.push("NO BTN " + m[1]); break; } __clickEl(b); log.push("TAP " + m[1]); await new Promise(r => setTimeout(r, 700)); continue; }
   if (/Read the script out loud|Read the next part out loud/.test(c)) { const t = __card(); if (t && t !== __lastSaid) { __lastSaid = t; log.push(await __say(t)); continue; } log.push("WAITING: " + c.slice(0, 160)); break; }
@@ -37,7 +38,7 @@ window.__agent = async (opts) => { opts = opts || {}; const A = window.__AG = wi
   if (tab !== "tab:script" && A.stage === "script") __clickEl(d.querySelector("[data-action='tab:script']"));
   const btns = [...d.querySelectorAll(".choices .choice")].map(b => b.textContent.trim());
   if (A.stage === "script" && btns.length && A.said === __card()) { let pick = m.ans && btns.includes(m.ans) ? m.ans : null; const said = rp.msgs.slice().reverse().filter((x, i, a) => i < a.findIndex(y => y.who === "agent")).filter(x => x.who === "family").map(x => x.text).join(" ").toLowerCase();
-    if (!pick) { const neg = /\b(no|not|don't|dont|never|nope)\b/.test(said); const guess = btns.find(b => /^(no |not )/i.test(b)) ; const pos = btns.find(b => !/^(no |not )/i.test(b)); pick = (neg && guess) ? guess : (/\b(yes|yeah|yep|i do|i have|married|kids?|daughter|son|bank|credit union|home)\b/.test(said) ? pos : null); if (pick) A.guess = (A.guess || 0) + 1; }
+    if (!pick) { const neg = /\b(no|not|don't|dont|never|nope|nobody)\b/.test(said); const guess = btns.find(b => /^(no|not)\b/i.test(b)) ; const pos = btns.find(b => !/^(no |not )/i.test(b)); pick = (neg && guess) ? guess : (/\b(yes|yeah|yep|i do|i have|married|kids?|daughter|son|bank|credit union|home)\b/.test(said) ? pos : null); if (pick) A.guess = (A.guess || 0) + 1; }
     if (!pick) return "NEED CHOICE among " + btns.join("|") + " ans=" + m.ans + " said=" + said.slice(0, 120); __clickEl(__btn(pick)); m.ans = null; await new Promise(r => setTimeout(r, 600)); return "TAP " + pick; }
   if (A.stage === "script" && btns.length) { A.said = __card(); return await __say(A.said); }
   if (A.stage === "script") { A.stage = "close"; }
