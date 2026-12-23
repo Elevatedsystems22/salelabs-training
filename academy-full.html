@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="build" content="2026-12-23-1430">
+<meta name="build" content="2026-12-23-1510">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>SaleLabs - Virtual Training Academy</title>
@@ -2758,6 +2758,7 @@ function mergeProgress(older, newer) {
   maxMap("quiz"); maxMap("objMastery");
   ["drill", "roleplay", "objDrill", "scen", "zoomSim"].forEach(resultMap);
   out.doneNotified = Object.assign({}, older.doneNotified || {}, newer.doneNotified || {});
+  out.granted = Object.assign({}, older.granted || {}, newer.granted || {}); // lessons an admin restored
   const seen = new Set(), calls = [];
   for (const c of [].concat(older.attempts || [], newer.attempts || [])) { const key = c && (c.id || c.date); if (!c || seen.has(key)) continue; seen.add(key); calls.push(c); }
   calls.sort((p, q) => String(p.date || p.id).localeCompare(String(q.date || q.id)));
@@ -6688,6 +6689,7 @@ render();
 initCaps();
 Promise.resolve(handleInvite()).then(() => deviceCheck()).then(() => { if (DEVGATE) { render(); return; } return pullState(true); }).then(() => { if (store.name && !/[?&]paid=/.test(location.search)) return loadCredits(); }).then(() => { if (accessLocked() || (view.name === "home" && CREDITS && CREDITS.access)) render(); }).catch(() => {});
 </script>
+<script src="js/granted.js"></script>
 <script src="js/test-mode.js"></script>
 <script src="js/call-assist.js"></script>
 <script src="js/sections.js"></script>
