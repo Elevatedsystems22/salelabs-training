@@ -102,7 +102,7 @@ ${fam.length ? `WHAT ${one ? "YOU'VE" : "YOUR HOUSEHOLD HAS"} ALREADY SAID (olde
   /* ---------- quicker thinking on the phone ---------- */
   // Opening phone calls (dialing a lead) use the quicker AI model: about a second faster per answer. Exams and presentations keep the default.
   const oBody = siteBody;
-  siteBody = function (prompt, opts) { const b = oBody(prompt, opts); if (b.tier === "family" && rp && rp.dial && rp.mode !== "exam" && rp.phase === "live") b.tier = "phone"; return b; };
+  siteBody = function (prompt, opts) { const b = oBody(prompt, opts); if (b.tier === "family" && rp && rp.dial && rp.mode !== "exam" && rp.phase === "live" && !rp.fullModel) b.tier = "phone"; return b; };
 
   /* ---------- start talking after the first sentence ---------- */
   // On phone calls the client's first sentence is spoken as soon as it's written, while the AI is still writing the rest.
@@ -112,13 +112,22 @@ ${fam.length ? `WHAT ${one ? "YOU'VE" : "YOUR HOUSEHOLD HAS"} ALREADY SAID (olde
     if (!cut) return t;
     lines.splice(i, 1, `${m[1]}: ${cut[0]}`, `${m[1]}: ${body.slice(cut[0].length).trim()}`); return lines.join("\n");
   };
+  // Now and then the quick model answers out of character ("I can't help with this one") instead of as the client, and the call
+  // goes silent. A reply with no spoken line and no #STATE line is that: ask once more, on the full model.
+  const offScript = t => !/#STATE|#NONE/.test(t || "") && !/^[A-Za-z]+\s*:\s*\S/m.test(t || "");
   const oReq = requestFamily;
   requestFamily = function () {
-    if (!rp || !rp.dial || !sampleFn) return oReq.apply(this, arguments);
-    const real = sampleFn;
+    if (!rp || !sampleFn) return oReq.apply(this, arguments);
+    const real = sampleFn, dial = rp.dial, me = rp;
     sampleFn = Object.assign(async function (p, o) {
-      const on = o && o.onText, o2 = Object.assign({}, o, on ? { onText: x => on(Object.assign({}, x, { text: early(x.text) })) } : {});
-      const r = await real.call(this, p, o2); return Object.assign({}, r, { text: early(r.text || "") });
+      const on = o && o.onText, fix = x => dial ? early(x) : x, o2 = Object.assign({}, o, on ? { onText: x => on(Object.assign({}, x, { text: fix(x.text) })) } : {});
+      let r = await real.call(this, p, o2);
+      if (offScript(r.text) && rp === me && !(o && o.signal && o.signal.aborted)) {
+        // Not streamed: the lines already read from the first answer are padded with blank lines, so the new answer is read from its first line.
+        const pad = "\n".repeat(String(r.text || "").split("\n").length); me.fullModel = true;
+        try { const r2 = await real.call(this, p, Object.assign({}, o, { onText: undefined })); r = Object.assign({}, r2, { text: pad + (r2.text || "") }); } catch (e) {} finally { me.fullModel = false; }
+      }
+      return Object.assign({}, r, { text: fix(r.text || "") });
     }, real);
     try { return oReq.apply(this, arguments); } finally { sampleFn = real; }
   };

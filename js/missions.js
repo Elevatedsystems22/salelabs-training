@@ -228,7 +228,7 @@ ${btns.length ? `- It's waiting for your answer to its last question, with these
   }
   // Counts how many times the client has raised each objection this call, so it never keeps asking the same thing.
   function seen(text, n) {
-    if (!rp || !rp.mis) return; const said = text.split("\n").filter(l => l.trim() && !/^#/.test(l.trim())).join(" ").trim(); if (!said) return;
+    if (!rp || !rp.mis) return; const said = text.split("\n").map(l => l.trim()).filter(l => /^[A-Za-z]+\s*:\s*\S/.test(l)).map(l => l.replace(/^[A-Za-z]+\s*:\s*/, "")).join(" ").trim(); if (!said) return; // only what the client actually says
     const pats = OBJ[(M() || {}).live] || [], hit = n || (pats.findIndex(p => p.test(said)) + 1); if (!hit) return;
     const o = rp.objSeen = rp.objSeen || {}; o[hit] = o[hit] || { n: 0, said: said.slice(0, 160) }; o[hit].n++;
   }
