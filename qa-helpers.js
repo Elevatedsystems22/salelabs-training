@@ -44,3 +44,10 @@ window.__agent = async (opts) => { opts = opts || {}; const A = window.__AG = wi
   return "SCRIPT END: " + __card().slice(0, 160);
 };
 "agent ok";
+window.__closeMic = () => { [...document.querySelectorAll("button")].filter(b => /^(Close|×)$/.test(b.textContent.trim()) && b.offsetParent && b.closest("[role=dialog], .mg, #micGuide")).forEach(b => b.click()); };
+window.__waitLive = async (s) => { for (let i = 0; i < (s || 30) && !(rp && rp.phase === "live" && document.getElementById("dkType")); i++) { __closeMic(); await new Promise(r => setTimeout(r, 1000)); } return rp && rp.phase; };
+window.__open = (id) => { try { __DESK.close(); } catch (e) {} view = { name: "zoomsim", id }; render(); return document.querySelector("main").innerText.slice(0, 700); };
+window.__startBtn = (n) => { const bs = [...document.querySelectorAll("main button")].filter(b => /^(Start|Do it again)$/.test(b.textContent.trim()) && !b.disabled); const b = bs[n || 0]; if (b) __clickEl(b); return bs.length; };
+window.__startCall = async () => { window.__AG = null; const l = await __solo(25); const st = await __waitLive(25); return [l.slice(-2), st, __tr()]; };
+window.__run = async (k) => { const out = []; for (let i = 0; i < (k || 3); i++) { const r = await __agent(); out.push(r); if (/NEED|END|NOT LIVE|REB/.test(r)) break; } return out; };
+"more ok";
