@@ -115,7 +115,7 @@
   ];
 
   /* ---------- the calls ---------- */
-  const call = (id, extra, first) => ({ sid: id, goals: () => { const w = WHO[id]; return [...(first ? openUp : []), ...pullUp("Call Clinic Leads"), ...(extra ? legend(extra) : []), ...newest, ...dialUp(id, w), ...talkTo(w, "booked"), ...book(id, w)]; } });
+  const call = (id, extra, first) => ({ sid: id, goals: () => { const w = id === "delgado" ? "Angie" : WHO[id]; return [...(first ? openUp : []), ...pullUp("Call Clinic Leads"), ...(extra ? legend(extra) : []), ...newest, ...dialUp(id, w), ...talkTo(w, "booked"), ...book(id, w)]; } });
   const G_CALL = {
     q_ca: call("brooks", "", true), q_d_pre: call("johnson", "Pre Submit / Globe Inquiry"), q_d_globe: call("whitaker", "Globe Life / Lapsed Policy"), q_d_policy: call("delgado", "Policy Service / Policy Owner Service"), q_appt: call("johnson", "Pre Submit / Globe Inquiry"),
     q_now: { sid: "brooks", goals: () => [...pullUp("Call Clinic Leads"), ...newest, ...dialUp("brooks", "Danielle"), ...talkTo("Danielle", "now"),
