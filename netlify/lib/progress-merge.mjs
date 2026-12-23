@@ -24,6 +24,7 @@ export function mergeProgress(older, newer) {
   maxMap("quiz"); maxMap("objMastery");
   ["drill", "roleplay", "objDrill", "scen", "zoomSim"].forEach(resultMap);
   out.doneNotified = Object.assign({}, older.doneNotified || {}, newer.doneNotified || {});
+  out.granted = Object.assign({}, older.granted || {}, newer.granted || {}); // lessons an admin restored
   const seen = new Set(), calls = [];
   for (const c of [].concat(older.attempts || [], newer.attempts || [])) { const key = c && (c.id || c.date); if (!c || seen.has(key)) continue; seen.add(key); calls.push(c); }
   calls.sort((p, q) => String(p.date || p.id).localeCompare(String(q.date || q.id)));
