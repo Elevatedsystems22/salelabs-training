@@ -4400,7 +4400,7 @@ const GREETINGS = {
   delgado: [["Angie", "Hi! Ray's here too. Can you hear us?"], ["Ray", "Hey."]],
   boone: [["Travis", "Hey, how's it going? Hang on, let me turn the TV down. Alright, I can hear you."]]
 };
-// On a first call the person who picks up follows the lead's situation (Ray answers Angie's phone while he drives).
+// On a scored first call the person who picks up follows the lead's situation (Ray answers Angie's phone while he drives). Walk-throughs keep the lead.
 const DIAL_GREETINGS = { delgado: [["Ray", "Hello?"]] };
 const TELE_GREETINGS = { johnson: [["Tasha", "Hello?"]], brooks: [["Danielle", "Hello, this is Danielle."]], whitaker: [["Linda", "Hello, Whitaker residence."]], delgado: [["Angie", "Hello?"]], boone: [["Travis", "Yeah, this is Travis."]] };
 const FEMALE = { Tasha: 1, Danielle: 1, Linda: 1, Angie: 1 };
@@ -4647,7 +4647,7 @@ function goLive() {
   if (!rp.dial && window.innerWidth >= 1200) setTimeout(() => { if (rp && rp.phase === "live" && toolOpenAt == null) openTool(toolStepForCall()); }, 600);
   rp.msgs.push({ who: "system", text: rp.dial ? `First call. Lead: ${DIAL_FAM[rp.fam.id].lead}. ${DIAL_FAM[rp.fam.id].card} ${rp.fam.speakers[0]} just picked up the phone.` : rp.format === "tele" ? `Phone presentation. Lead type: ${rp.fam.leadType}. ${rp.fam.card} ${rp.fam.speakers[0]} just picked up the phone.` : `${rp.fam.format}. Lead type: ${rp.fam.leadType}. ${rp.fam.card} The family just joined the video call.` });
   rerenderCall();
-  const g = rp.dial && DIAL_GREETINGS[rp.fam.id] ? DIAL_GREETINGS[rp.fam.id] : rp.format === "tele" ? (TELE_GREETINGS[rp.fam.id] || [[rp.fam.speakers[0], "Hello?"]]) : (GREETINGS[rp.fam.id] || [[rp.fam.speakers[0], "Hi, can you hear us?"]]);
+  const g = rp.dial && DIAL_GREETINGS[rp.fam.id] && !(rp.mis && rp.mis.walk) ? DIAL_GREETINGS[rp.fam.id] : rp.format === "tele" ? (TELE_GREETINGS[rp.fam.id] || [[rp.fam.speakers[0], "Hello?"]]) : (GREETINGS[rp.fam.id] || [[rp.fam.speakers[0], "Hi, can you hear us?"]]);
   setTimeout(() => { if (rp && !rp.ended) familySays(g.map(([speaker, text]) => ({ speaker, text }))); }, 700);
   clearInterval(rp.loop); rp.loop = setInterval(engineTick, 200);
 }
