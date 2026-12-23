@@ -302,7 +302,7 @@ ${peopleText(f.id)}
       const add = (ok, t) => it.push({ ok: !!ok, t });
       add(x.first && x.last, "first and last name"); add(digits(x.cell).length === 10 && (!p || digits(x.cell) === digits(p.cell)), "their number in Cell");
       if (p && p.spouse) { add(low(x.spouse).trim() === low(p.spouse), "spouse's first name"); if (digits(said).includes(digits(p.home))) add(digits(x.home) === digits(p.home), "spouse's number in Home"); }
-      add(x.city && x.state, "city and state"); add(x.rel, "relationship"); add(n.pos.status >= 0 && n.spouse, "notes: relationship status and spouse"); add(n.pos.kids >= 0 && n.allKids, "notes: kids' names"); add(n.pos.work >= 0, "notes: where they work"); add(n.pos.off >= 0, "notes: what time they get off"); add(n.found.length > 1 && n.order, "notes in the right order");
+      add(x.city && x.state, "city and state"); add(x.rel, "relationship"); add(n.pos.status >= 0 && n.spouse, "notes: relationship status and spouse"); add(n.pos.kids >= 0 && n.allKids, p && !(p.kids || []).length ? "notes: no kids" : "notes: kids' names"); add(n.pos.work >= 0, "notes: where they work"); add(n.pos.off >= 0, "notes: what time they get off"); add(n.found.length > 1 && n.order, "notes in the right order");
       return { name: (x.first + " " + x.last).trim(), it, pct: Math.round(it.filter(i => i.ok).length / it.length * 100) };
     });
     return { rows, pct: rows.length ? Math.round(rows.reduce((a, b) => a + b.pct, 0) / Math.max(3, rows.length)) : 0 };
