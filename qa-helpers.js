@@ -36,7 +36,9 @@ window.__agent = async (opts) => { opts = opts || {}; const A = window.__AG = wi
   if (m.rebNow) { if (tab !== "tab:reb") __clickEl(d.querySelector("[data-action='tab:reb']")); await new Promise(r => setTimeout(r, 500)); const b = __btn(m.rebNow); if (b) { __clickEl(b); await new Promise(r => setTimeout(r, 500)); } const t = __card().replace(/^SAY THIS[^A-Za-z]*[A-Z ?'’,.!-]+? (?=[A-Z][a-z])/, ""); const out = await __say(t); __clickEl(__ca().querySelector("[data-action='tab:script']")); return "REB " + m.rebNow + "\n" + out; }
   if (tab !== "tab:script" && A.stage === "script") __clickEl(d.querySelector("[data-action='tab:script']"));
   const btns = [...d.querySelectorAll(".choices .choice")].map(b => b.textContent.trim());
-  if (A.stage === "script" && btns.length && A.said === __card()) { const pick = m.ans && btns.includes(m.ans) ? m.ans : null; if (!pick) return "NEED CHOICE among " + btns.join("|") + " ans=" + m.ans; __clickEl(__btn(pick)); m.ans = null; await new Promise(r => setTimeout(r, 600)); return "TAP " + pick; }
+  if (A.stage === "script" && btns.length && A.said === __card()) { let pick = m.ans && btns.includes(m.ans) ? m.ans : null; const said = rp.msgs.slice().reverse().filter((x, i, a) => i < a.findIndex(y => y.who === "agent")).filter(x => x.who === "family").map(x => x.text).join(" ").toLowerCase();
+    if (!pick) { const neg = /\b(no|not|don't|dont|never|nope)\b/.test(said); const guess = btns.find(b => /^(no |not )/i.test(b)) ; const pos = btns.find(b => !/^(no |not )/i.test(b)); pick = (neg && guess) ? guess : (/\b(yes|yeah|yep|i do|i have|married|kids?|daughter|son|bank|credit union|home)\b/.test(said) ? pos : null); if (pick) A.guess = (A.guess || 0) + 1; }
+    if (!pick) return "NEED CHOICE among " + btns.join("|") + " ans=" + m.ans + " said=" + said.slice(0, 120); __clickEl(__btn(pick)); m.ans = null; await new Promise(r => setTimeout(r, 600)); return "TAP " + pick; }
   if (A.stage === "script" && btns.length) { A.said = __card(); return await __say(A.said); }
   if (A.stage === "script") { A.stage = "close"; }
   return "SCRIPT END: " + __card().slice(0, 160);
