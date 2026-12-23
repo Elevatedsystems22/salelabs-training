@@ -52,3 +52,14 @@ window.__startBtn = (n) => { const bs = [...document.querySelectorAll("main butt
 window.__startCall = async () => { window.__AG = null; const l = await __solo(25); const st = await __waitLive(25); return [l.slice(-2), st, __tr()]; };
 window.__run = async (k) => { const out = []; for (let i = 0; i < (k || 3); i++) { const r = await __agent(); out.push(r); if (/NEED|END|NOT LIVE|REB/.test(r)) break; } return out; };
 "more ok";
+window.__drive2 = async (n) => { const log = []; for (let i = 0; i < (n || 30); i++) {
+  const c = __coach(); const d = __ca(); const h = [...document.querySelectorAll(".dk-hint")].pop() || (d && d.querySelector(".ca-hint"));
+  if (/It's ringing/.test(c)) { await __waitLive(25); continue; }
+  if (!h) { log.push("STOP: " + c.slice(0, 260)); break; }
+  const tag = h.tagName, ty = h.type || "";
+  if (tag === "SELECT") { const o = [...h.options].filter(o => o.text.trim() && c.includes(o.text.trim())).sort((a, b) => b.text.length - a.text.length)[0]; if (!o) { log.push("SELECT? " + h.id + " :: " + c.slice(0, 200) + " opts=" + [...h.options].map(o => o.text).join("|").slice(0, 200)); break; } __setVal(h, o.value); log.push("select " + o.text); }
+  else if ((tag === "INPUT" && !/radio|checkbox|button|submit/.test(ty)) || tag === "TEXTAREA") { const before = h.value; h.dispatchEvent(new FocusEvent("focusin", { bubbles: true })); await new Promise(r => setTimeout(r, 1800)); if (h.value === before || !h.value) { log.push("FIELD " + (h.id || h.name) + " :: " + c.slice(0, 220)); break; } log.push("filled " + h.id + "=" + h.value.slice(0, 40)); }
+  else { log.push("click [" + (h.innerText || h.value || h.getAttribute("aria-label") || tag).trim().slice(0, 40) + "] :: " + c.slice(0, 100)); __clickEl(h); }
+  await new Promise(r => setTimeout(r, 900)); }
+  return log; };
+"drive2 ok";
