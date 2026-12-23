@@ -30,6 +30,28 @@ Your words are spoken by an expressive voice, so write speech, not writing.
       .replace("\n\nTRANSCRIPT SO FAR:", () => "\n\n" + TALK + (rp.mis && rp.mis.walk ? EASY : "") + "\n\nTRANSCRIPT SO FAR:");
   };
 
+  /* ---------- answer what was just asked ---------- */
+  // The client's instructions are long, and the transcript sits in the middle of them. On the quick phone model that made clients
+  // answer an earlier question, skip the one just asked, or say again what they'd already said. So the very end of the prompt now
+  // quotes the agent's latest words and lists what the client has already said.
+  const focus = (t, kind) => {
+    if (!rp || !rp.msgs || kind !== "reply") return t;
+    const ms = rp.msgs.filter(m => m.who === "agent" || m.who === "family"); let i = ms.length - 1; const ag = [];
+    while (i >= 0 && ms[i].who === "agent") { ag.unshift(ms[i].text); i--; }
+    const latest = ag.join(" ").replace(/\s+/g, " ").trim(); if (!latest) return t;
+    const fam = ms.filter(m => m.who === "family"), prev = fam.length ? fam[fam.length - 1] : null, q = s => String(s).replace(" [interrupted by agent]", "").replace(/"/g, "'");
+    const one = (rp.fam.speakers || []).length < 2;
+    return t + `\n\nRIGHT NOW (this comes before everything above except the output format and the hidden tags)
+${prev ? `${one ? "You" : prev.speaker} last said: "${q(prev.text)}"\n` : ""}The agent then said: "${q(latest)}"
+- If the agent asked ${one ? "you" : "any of you"} something, the first sentence of your reply answers that exact question, plainly. Answer what they asked now, not an earlier question, and don't go back to an earlier topic.
+- If they ask for something you already told them, give it again in a few words. Otherwise never say again anything in the list below, in any words.
+- If they didn't ask anything, follow the listening rules above.
+- Keep every hidden tag rule from above (#ANS, #REB, #EMAIL and the note= on #STATE) exactly as written.
+${fam.length ? `WHAT ${one ? "YOU'VE" : "YOUR HOUSEHOLD HAS"} ALREADY SAID (oldest first):\n${fam.slice(-14).map(m => "- " + (one ? "" : m.speaker + ": ") + q(m.text)).join("\n")}` : ""}`;
+  };
+  const oPrompt2 = familyPrompt;
+  familyPrompt = function (kind) { return focus(oPrompt2(kind), kind); };
+
   /* ---------- cues are for the voice only ---------- */
   const oSays = familySays;
   // Drops any sentence the client just said (the agent talked over them and the AI started that answer again), unless the agent asked them to repeat it.
