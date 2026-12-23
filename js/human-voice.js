@@ -44,7 +44,8 @@ Your words are spoken by an expressive voice, so write speech, not writing.
     return t + `\n\nRIGHT NOW (this comes before everything above except the output format and the hidden tags)
 ${prev ? `${one ? "You" : prev.speaker} last said: "${q(prev.text)}"\n` : ""}The agent then said: "${q(latest)}"
 - If the agent asked ${one ? "you" : "any of you"} something, the first sentence of your reply answers that exact question, plainly. Answer what they asked now, not an earlier question, and don't go back to an earlier topic.
-- If they ask for something you already told them, give it again in a few words. Otherwise never say again anything in the list below, in any words.
+- If they ask about something you already told them, just answer it again in a few words, the way a person would, without pointing out that you said it before. Otherwise never say again anything in the list below, in any words.
+- Answering first doesn't cancel your instructions above: if it's the right moment to raise one of your objections, raise it after your answer.
 - If they didn't ask anything, follow the listening rules above.
 - Keep every hidden tag rule from above (#ANS, #REB, #EMAIL and the note= on #STATE) exactly as written.
 ${fam.length ? `WHAT ${one ? "YOU'VE" : "YOUR HOUSEHOLD HAS"} ALREADY SAID (oldest first):\n${fam.slice(-14).map(m => "- " + (one ? "" : m.speaker + ": ") + q(m.text)).join("\n")}` : ""}`;
