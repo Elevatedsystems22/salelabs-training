@@ -183,7 +183,7 @@
   };
   const passOf = c => c.stage === "first" ? 60 : PASS;
   const PASS = 70;
-  const age = f => { const k = (EAPP_KEY[f.id] || { people: [] }).people[0] || {}; return k; };
+  const age = f => { const ps = (EAPP[f.id] || { people: [] }).people; return ps.find(p => p.first === WHO[f.id]) || ps[0] || {}; }; // their name and birth date as eApp has them
   const RULE = {
     first: f => `- THIS IS THE AGENT'S FIRST CALL EVER. Be a believable, friendly person and keep your answers short. Answer their questions plainly: it's just you and your daughter Aubree at home, and she's six. Once they say the policy is no cost, raise the one objection above, once. If their answer is reasonable, accept it and go along. If they go quiet, they're finding their place on the screen, so be patient. Then say you're about to head out, and agree to a specific time once they offer one.`,
     call: f => `- THIS IS ONE OF THE AGENT'S FIRST CALLS. Be a believable person who isn't rude. Raise each objection above once, at a natural moment, one at a time. If they answer it reasonably, go along with the script. If they get stuck, give them a second. End by booking a specific time or agreeing to start now, whichever fits your situation, once they ask.`,
