@@ -1899,7 +1899,7 @@ function rplSay(s, done) {
   setTimeout(() => { if (rpl === r) { r.leadShown = true; render(); } }, 200);
   const synthIt = () => { if (!synth) { setTimeout(end, 600 + words(s.text) * 330); return; } try { const u = new SpeechSynthesisUtterance(s.text); const v = pickVoice(s.speaker, []); if (v) u.voice = v; u.onend = end; u.onerror = end; synth.speak(u); setTimeout(end, 3000 + words(s.text) * 600); } catch (e) { end(); } };
   if (EL.ok && EL.cast[s.speaker]) {
-    (s.audioP || elFetch(s.text, EL.cast[s.speaker])).then(url => { if (!url) return synthIt(); const au = new Audio(url); r.audio = au; au.onended = end; au.onerror = end; au.play().catch(synthIt); setTimeout(end, 4000 + words(s.text) * 700); });
+    (s.audioP || elFetch(s.text, EL.cast[s.speaker])).then(url => { if (!url) return synthIt(); const au = new Audio(url); r.audio = au; au.onended = end; au.onerror = end; au.play().catch(e => { if (!fin && !(e && e.name === "AbortError")) synthIt(); }); setTimeout(end, 4000 + words(s.text) * 700); });
   } else synthIt();
 }
 function rplStopAudio() { echoDone(); const r = rpl; if (!r) return; if (r.tick) clearInterval(r.tick); r.tick = null; if (r.cueTimer) clearTimeout(r.cueTimer); try { r.audio && r.audio.pause(); } catch (e) {} try { synth && synth.cancel(); } catch (e) {} if (dictApi) dictApi.stop().catch(() => {}); r.listening = false; rplAudioStop(); }
@@ -2065,7 +2065,7 @@ function objRep() {
 function objSay(speaker, text, done) {
   let fin = false; echoSay(text, true); const end = () => { if (fin) return; fin = true; echoDone(text); if (od) od.audio = null; setTimeout(done, 200); };
   const synthIt = () => { if (!synth) { setTimeout(end, 600 + words(text) * 330); return; } try { const u = new SpeechSynthesisUtterance(text); const v = pickVoice(speaker, []); if (v) u.voice = v; u.onend = end; u.onerror = end; synth.speak(u); setTimeout(end, 3000 + words(text) * 600); } catch (e) { end(); } };
-  if (EL.ok && EL.cast[speaker]) elFetch(text, EL.cast[speaker]).then(url => { if (!url) return synthIt(); const au = new Audio(url); if (od) od.audio = au; au.onended = end; au.onerror = end; au.play().catch(synthIt); setTimeout(end, 4000 + words(text) * 700); });
+  if (EL.ok && EL.cast[speaker]) elFetch(text, EL.cast[speaker]).then(url => { if (!url) return synthIt(); const au = new Audio(url); if (od) od.audio = au; au.onended = end; au.onerror = end; au.play().catch(e => { if (!fin && !(e && e.name === "AbortError")) synthIt(); }); setTimeout(end, 4000 + words(text) * 700); });
   else synthIt();
 }
 async function objListen() {
@@ -2934,6 +2934,7 @@ function prepLine(l) {
   l.audioP = VOICE.tts.generate(l.text, { voice: v.voice, speed: v.speed }).then(a => URL.createObjectURL(a.toBlob())).catch(() => null);
 }
 function synthLine(l, done) {
+  if (l.synthed) return; l.synthed = true; // never say the same line twice in the built-in voice
   if (!synth || !rp || !rp.sound) { setTimeout(done, 900 + words(l.text) * 320); return; }
   try {
     const u = new SpeechSynthesisUtterance(l.text); const v = rp.voiceMap[l.speaker]; const t = VOICE_TUNE[l.speaker] || {};
@@ -2950,9 +2951,15 @@ function playKokoro(l, done) {
     if (finished || !rp || rp.capLine !== l) return;
     if (!url) { synthLine(l, fin); return; }
     au = l.au && l.au.src.endsWith(url) ? l.au : new Audio(url); rp.curAudio = au;
-    let started = false; au.onplaying = () => { started = true; };
-    au.onended = fin; au.onerror = () => { if (!started && !finished) { rp.curAudio = null; synthLine(l, fin); } else fin(); };
-    au.play().catch(() => { if (!finished) synthLine(l, fin); });
+    // One backup per line: a failed stream fires both "error" and a rejected play(), and each used to start the built-in voice, so the line was said twice.
+    let started = false, backed = false; au.onplaying = () => { started = true; };
+    const backup = () => {
+      if (backed || finished || started || !rp || rp.capLine !== l) return; backed = true; rp.curAudio = null;
+      if (EL.ok && EL.cast[l.speaker] && !l.retried) { l.retried = true; elFetch(l.say || l.text, EL.cast[l.speaker]).then(u2 => { if (finished || !rp || rp.capLine !== l) return; if (!u2) return synthLine(l, fin); const a2 = new Audio(u2); au = a2; rp.curAudio = a2; a2.onended = fin; a2.onerror = fin; a2.play().catch(e => (e && e.name === "AbortError") ? fin() : synthLine(l, fin)); }); return; }
+      synthLine(l, fin);
+    };
+    au.onended = fin; au.onerror = () => { if (!started) backup(); else fin(); };
+    au.play().catch(e => { if (e && e.name === "AbortError") return; backup(); });
     setTimeout(() => { if (rp && rp.curAudio === au && !finished) fin(); }, 4000 + words(l.text) * 700);
   });
 }

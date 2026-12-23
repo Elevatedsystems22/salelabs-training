@@ -19,6 +19,7 @@ Your words are spoken by an expressive voice, so write speech, not writing.
 - Let your feelings show and change with how the call is going. Guarded sounds flat and short. Comfortable sounds warmer and a little longer.
 - Say numbers, times and emails the way people say them out loud.
 - VOICE CUES: at most one per line, and only on about one line in three, you may put a short cue in square brackets right before the words it colors: [sighs], [laughs softly], [chuckles], [hesitates], [surprised], [curious], [warmly], [skeptical], [annoyed], [distracted], [relieved], [clears throat]. Match it to how you really feel right then. Never use a cue for anything else, and never write a line that's only a cue.
+- Never say the same thing twice. If the transcript shows you already said something, even if the agent talked over you, don't say it again or reword it: move the conversation forward.
 - Don't sound like customer service: no "certainly," "absolutely," "I appreciate that," or repeating back what the agent just said.`;
   const EASY = "\n- This is a lesson, so you're relaxed and friendly the whole call. Only use [warmly], [laughs softly], [chuckles], [curious] or [surprised].";
   const oPrompt = familyPrompt;
@@ -31,7 +32,25 @@ Your words are spoken by an expressive voice, so write speech, not writing.
 
   /* ---------- cues are for the voice only ---------- */
   const oSays = familySays;
+  // Drops any sentence the client just said (the agent talked over them and the AI started that answer again), unless the agent asked them to repeat it.
+  const norm = t => String(t).toLowerCase().replace(/\[[^\]]*\]/g, " ").replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
+  const sents = t => String(t).match(/[^.?!…]+[.?!…]*/g) || [];
+  const sameS = (a, b) => { const A = norm(a).split(" ").filter(Boolean), B = norm(b).split(" ").filter(Boolean); if (!A.length || !B.length) return false;
+    if (A.length < 4 || B.length < 4) return A.join(" ") === B.join(" "); const S = new Set(B); return A.filter(w => S.has(w)).length / Math.max(A.length, B.length) >= 0.8; };
+  const fresh = l => {
+    if (!rp || !rp.msgs) return l;
+    const lastAgent = (rp.msgs.slice().reverse().find(m => m.who === "agent") || {}).text || "";
+    if (/\b(say that again|repeat that|come again|what was that|sorry\?|didn't catch|i missed that|one more time|what did you say)\b/i.test(lastAgent)) return l;
+    const fam = rp.msgs.filter(m => m.who === "family"), sOf = m => sents(String(m.text).replace(" [interrupted by agent]", ""));
+    const said = fam.slice(-3).flatMap(sOf), last = fam.slice(-1).flatMap(sOf);
+    // Short reactions ("Okay.") only count as repeats of the line right before; a client can say "okay" more than once in a call.
+    const keep = sents(l.text).filter(x => !(norm(x).split(" ").length < 4 ? last : said).some(y => sameS(x, y)));
+    if (keep.length === sents(l.text).length) return l;
+    if (!keep.length) return null;
+    const t = keep.join(" ").trim(); return Object.assign(l, { text: t, say: t });
+  };
   familySays = function (lines) {
+    lines = lines.map(fresh).filter(Boolean);
     const out = [];
     lines.forEach(l => { const words = clean(l.text); if (/[a-z0-9]/i.test(words)) out.push(Object.assign(l, { say: String(l.text).trim(), text: words })); });
     if (out.length) return oSays(out);

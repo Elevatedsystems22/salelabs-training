@@ -130,7 +130,9 @@ export default async (req) => {
   // GET /api/tts/play?v=<voice>&t=<text>: same as POST, but an <audio> element can start playing while it downloads.
   const play = path === "/api/tts/play" && req.method === "GET";
   if ((path === "/api/tts" && req.method === "POST") || play) {
-    const sameSite = req.headers.get("sec-fetch-site") === "same-origin";
+    // An <audio> request sends no Origin. Browsers that don't send Sec-Fetch-Site (older iPhones) are checked by their Referer instead.
+    const host = req.headers.get("host") || "", ref = (() => { try { return new URL(req.headers.get("referer") || "").host; } catch (e) { return ""; } })();
+    const sameSite = req.headers.get("sec-fetch-site") === "same-origin" || (!req.headers.get("sec-fetch-site") && !!ref && ref === host);
     if (!allowed(req) && !(play && sameSite)) return json({ error: "forbidden" }, 403);
     let b; try { b = play ? { voiceId: new URL(req.url).searchParams.get("v"), text: new URL(req.url).searchParams.get("t") } : await req.json(); } catch (e) { return json({ error: "bad_request" }, 400); }
     const text = script(b.text, MAIN());
