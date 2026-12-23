@@ -27,3 +27,18 @@ window.__solo = async (n) => { const log = []; for (let i=0;i<(n||25);i++) { con
 window.__waitLive = async () => { for (let i=0;i<90 && !(rp && rp.phase==="live" && document.getElementById("dkType"));i++) await new Promise(r=>setTimeout(r,1000)); const x=[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="Close" && b.closest("[role=dialog]")); if (x) x.click(); return rp && rp.phase; };
 window.__tr = () => rp ? rp.msgs.filter(m=>m.who!=="system").map(m => (m.who==="family"?m.speaker:m.who)+": "+m.text).join("\n") : "(no call)";
 "helpers ok";
+window.__M = () => { try { return __DESK.state().M || null; } catch (e) { return null; } };
+window.__mis = () => { const k = Object.keys(__MIS.LIVE); return null; };
+// One agent turn per call, under ~35s. Returns a log line. State kept in window.__AG.
+window.__agent = async (opts) => { opts = opts || {}; const A = window.__AG = window.__AG || { said: "", stage: "script", asked: 0 }; const d = __ca(); if (!rp || rp.phase !== "live") return "NOT LIVE";
+  const m = (typeof M === "function" ? M() : null) || (window.__DESK && __DESK.state && __DESK.state().M) || {};
+  const tab = (d.querySelector("#tabs .on") || {}).dataset ? d.querySelector("#tabs .on").dataset.action : "";
+  if (m.rebNow) { if (tab !== "tab:reb") __clickEl(d.querySelector("[data-action='tab:reb']")); await new Promise(r => setTimeout(r, 500)); const b = __btn(m.rebNow); if (b) { __clickEl(b); await new Promise(r => setTimeout(r, 500)); } const t = __card().replace(/^SAY THIS[^A-Za-z]*[A-Z ?'’,.!-]+? (?=[A-Z][a-z])/, ""); const out = await __say(t); __clickEl(__ca().querySelector("[data-action='tab:script']")); return "REB " + m.rebNow + "\n" + out; }
+  if (tab !== "tab:script" && A.stage === "script") __clickEl(d.querySelector("[data-action='tab:script']"));
+  const btns = [...d.querySelectorAll(".choices .choice")].map(b => b.textContent.trim());
+  if (A.stage === "script" && btns.length && A.said === __card()) { const pick = m.ans && btns.includes(m.ans) ? m.ans : null; if (!pick) return "NEED CHOICE among " + btns.join("|") + " ans=" + m.ans; __clickEl(__btn(pick)); m.ans = null; await new Promise(r => setTimeout(r, 600)); return "TAP " + pick; }
+  if (A.stage === "script" && btns.length) { A.said = __card(); return await __say(A.said); }
+  if (A.stage === "script") { A.stage = "close"; }
+  return "SCRIPT END: " + __card().slice(0, 160);
+};
+"agent ok";
