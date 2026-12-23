@@ -292,19 +292,20 @@ if (!re) return;
         const a = view.attempt || {}, e = U().e, set = L(m.part).status, why = [];
         const started = e.lead === m.part && !["home", "leads", "entry"].includes(e.scr);
         if ((a.total || 0) < passOf(c)) why.push(`You need ${passOf(c)} or better.`);
-        if (c.stage === "first" && m.raised && !m.used) why.push(`${WHO[m.part]} pushed back, and you didn't use Rebuttals. That's where your answer is.`);
+        // Not opening Rebuttals is advice, not a fail: an agent who answered the pushback well from memory still passes on the score.
+        const rebTip = c.stage === "first" && m.raised && !m.used ? `${WHO[m.part]} pushed back, and you didn't use Rebuttals. That's where your answer is.` : "";
         if ((a.critical || []).length) why.push(a.critical[0]);
         if (c.stage === "appt" && a.decision !== "booked") why.push("This one needs a booked day and time.");
         if (c.stage === "now" && a.decision !== "now") why.push("This one needs them to start right now.");
         if (c.stage === "now" && a.decision === "now" && !started) why.push("They said yes, but you didn't get them into eApp before you hung up.");
         if (c.stage === "now" && a.decision === "now" && !m.logged) why.push("Log the call in Epic before you start the presentation: Chatter Feed, Log a Call.");
         if (/first|call/.test(c.stage) && a.decision === "hung_up") why.push("They hung up on you.");
-        const pass = !why.length; a.pass = pass; a.lesson = { id, need: passOf(c), why }; save();
-        return { score: a.total || 0, pass, why, reb: m.raised ? [Object.keys(m.used || {}).length, Object.keys(m.raised).length] : null, moments: (a.moments || []).slice(0, 2), ok: window.__COURSE ? window.__COURSE.parts(id) : c.fams };
+        const pass = !why.length; if (rebTip && !pass) why.push(rebTip); a.pass = pass; a.lesson = { id, need: passOf(c), why, tip: pass && rebTip ? rebTip : undefined }; save();
+        return { score: a.total || 0, pass, why, tip: pass ? rebTip : "", reb: m.raised ? [Object.keys(m.used || {}).length, Object.keys(m.raised).length] : null, moments: (a.moments || []).slice(0, 2), ok: window.__COURSE ? window.__COURSE.parts(id) : c.fams };
       },
       done(r) {
         const next = c.fams.find(f => !((store.zoomSim[id] || {}).ok || {})[f]), n = MODULES[MODULES.findIndex(m => m.id === id) + 1];
-        return `<div class="dk-done"><div role="dialog" aria-label="Your score"><h2>${r.pass ? "Passed" : "Not yet"}: ${r.score}</h2>${r.x.why.length ? `<ul>${r.x.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : `<p>You ran the whole thing yourself, from the lead list to ${c.stage === "now" ? "the first slide" : "the booked appointment"}.</p>`}${r.x.reb ? `<p>Rebuttals used: ${r.x.reb[0]} of ${r.x.reb[1]}.</p>` : ""}${r.x.moments.map(m => `<p><b>Next time, say:</b> ${esc(m.better)}</p>`).join("")}<div class="row">${!r.pass ? `<button type="button" data-d="mdone:call-${r.part}">Call ${WHO[r.part]} again</button>` : next ? `<button type="button" data-d="mdone:call-${next}">Next: call ${WHO[next]}</button>` : n ? `<button type="button" data-d="mdone:next">Next: ${esc(n.title)}</button>` : ""}<button type="button" class="s" data-d="mdone:feedback">See all my feedback</button><button type="button" class="s" data-d="mdone:lesson">Back to the lesson</button></div></div></div>`;
+        return `<div class="dk-done"><div role="dialog" aria-label="Your score"><h2>${r.pass ? "Passed" : "Not yet"}: ${r.score}</h2>${r.x.why.length ? `<ul>${r.x.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : `<p>You ran the whole thing yourself, from the lead list to ${c.stage === "now" ? "the first slide" : "the booked appointment"}.</p>`}${r.x.tip ? `<p><b>Tip:</b> ${esc(r.x.tip)}</p>` : ""}${r.x.reb ? `<p>Rebuttals used: ${r.x.reb[0]} of ${r.x.reb[1]}.</p>` : ""}${r.x.moments.map(m => `<p><b>Next time, say:</b> ${esc(m.better)}</p>`).join("")}<div class="row">${!r.pass ? `<button type="button" data-d="mdone:call-${r.part}">Call ${WHO[r.part]} again</button>` : next ? `<button type="button" data-d="mdone:call-${next}">Next: call ${WHO[next]}</button>` : n ? `<button type="button" data-d="mdone:next">Next: ${esc(n.title)}</button>` : ""}<button type="button" class="s" data-d="mdone:feedback">See all my feedback</button><button type="button" class="s" data-d="mdone:lesson">Back to the lesson</button></div></div></div>`;
       },
       after(a, r) {
         const n = MODULES[MODULES.findIndex(m => m.id === id) + 1];
@@ -381,6 +382,20 @@ if (!re) return;
     return h.replace(/<div class="card/, `<div class="card" style="display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:16px;margin-bottom:0"><div><h2 style="margin:0">Go live: set up your computer</h2><p class="small" style="margin:4px 0 0">${n.length ? "Left to do: " + n.join(", ") : "Picture steps for Windows and Mac"}. You finished training, so this is the last step before real leads.</p></div><button type="button" class="btn secondary" data-setup="1">Open the steps</button></div><div class="card`);
   };
   const W = [["Zoom basics, the ADP phone call and its rebuttals, then the full presentation on Zoom or by phone.", "your first call with Epic and Call Assist, every lead type, booking appointments, then the full presentation on Zoom or by phone."]];
+  // Calls failed only because Rebuttals wasn't opened (before Dec 23, 2026) count as passed when the score made the pass mark.
+  function rebFix() {
+    let changed = false;
+    (store.attempts || []).forEach(a => {
+      const l = a.lesson, c = l && LIVE[l.id]; if (!c || a.pass || !l.why || !l.why.length || (a.total || 0) < (l.need || 999)) return;
+      if (!l.why.every(w => /didn't use Rebuttals/.test(w))) return;
+      const f = (FAMILIES.find(x => x.name === a.family) || {}).id; if (!f || !c.fams.includes(f)) return;
+      a.pass = true; l.tip = l.why[0]; l.why = [];
+      store.zoomSim = store.zoomSim || {}; const p = store.zoomSim[l.id] || {}, ok = Object.assign({}, p.ok, { [f]: 1 }), parts = window.__COURSE ? window.__COURSE.parts(l.id) : c.fams;
+      store.zoomSim[l.id] = Object.assign({}, p, { ok, pass: !!(p.pass || parts.every(k => ok[k])), best: Math.max(p.best || 0, a.total || 0), at: p.at || a.date });
+      changed = true; try { checkModuleDone(l.id); } catch (e) {}
+    });
+    if (changed) save();
+  }
   const oRen = render;
   function addNav() { // "Go live setup" is the last thing in the main menu: training runs entirely in SaleLabs
     const all = document.querySelectorAll(".rail .navbtn.main"), ref = all[all.length - 1]; if (!ref || $id("gdNav") || !store.name) return;
@@ -388,6 +403,7 @@ if (!re) return;
   }
   document.addEventListener("click", () => setTimeout(addNav, 0), true);
   render = function () {
+    try { rebFix(); } catch (e) {}
     const r = oRen.apply(this, arguments); addNav();
     if (view.name === "setup" && store.name && !accessLocked() && !(typeof DEVGATE !== "undefined" && DEVGATE)) { const m = document.getElementById("main"), y = m.scrollTop; m.innerHTML = setupView(); m.scrollTop = y; const h = m.querySelector("[data-go=home]"); if (h) h.onclick = () => { view = { name: "home" }; render(); }; } document.querySelectorAll(".page p.lead").forEach(p => W.forEach(([a, b]) => { if (p.textContent.includes(a)) p.textContent = p.textContent.replace(a, b); })); return r; };
   window.__MIS = { TIPS, LIVE, TXT, setupView, pull, rowH, tomorrow, WHO, LT, passOf, small, rebsFor, whenOf: w => { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(w) || []; return `${+m[2]}/${+m[3]}/${m[1]}, ${(+m[4] % 12) || 12}:${m[5]} ${+m[4] < 12 ? "AM" : "PM"}`; } };
