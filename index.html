@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="build" content="2026-12-27-1810">
+<meta name="build" content="2026-12-27-1840">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>SaleLabs - Virtual Training Academy</title>
@@ -6532,7 +6532,7 @@ let browserRetry = null, browserFrom = null;
     try {
       const r = await fetch(location.pathname || "/", { method: "HEAD", cache: "no-store" }); const e = r.headers.get("etag");
       if (!e) return; if (!base) { base = e; return; }
-      if (e !== base) stale = true;
+      if (e !== base) stale = window.__updStale = true;
       if (!stale) return;
       if (returning && !busy()) { try { sessionStorage.setItem("vpa_resume_view", JSON.stringify({ name: view.name, id: view.id, at: Date.now() })); } catch (e) {} location.reload(); return; }
       bar();
@@ -6540,11 +6540,22 @@ let browserRetry = null, browserFrom = null;
   };
   let hiddenAt = 0;
   check(false); setInterval(() => check(false), 5 * 60 * 1000);
+  // Practice always runs on the newest version: if an update is waiting when the agent presses a button that starts a call,
+  // drill or walk-through, reload first and come back to the same page (they press it again).
+  document.addEventListener("click", ev => {
+    if (!window.__updStale || (typeof rp !== "undefined" && rp && !rp.ended)) return;
+    const b = ev.target.closest && ev.target.closest("button, [role=button]"); if (!b) return;
+    const t = (b.textContent || "").trim();
+    if (!(b.matches("[data-sec], [data-d^='mdone:call'], [data-d^='mdone:again']") || /^(Start|Do it again|Run it again|Start the role-play|Start practice|Call [A-Z][a-z]+( again)?|Next: call [A-Z][a-z]+)$/.test(t))) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    try { sessionStorage.setItem("vpa_resume_view", JSON.stringify({ name: view.name, id: view.id, at: Date.now() })); } catch (e) {}
+    location.reload();
+  }, true);
   // Only reload on return after being away a while (not a quick switch to Messages), and come back to the same page.
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; } check(Date.now() - hiddenAt > 30000); });
 })();
 // After an automatic update reload, go back to the page the agent was on.
-try { const rv = JSON.parse(sessionStorage.getItem("vpa_resume_view") || "null"); sessionStorage.removeItem("vpa_resume_view"); if (rv && Date.now() - rv.at < 60000 && ["exam", "practice", "module", "objdrill", "drill", "quiz", "roleplay", "history", "mictest"].includes(rv.name)) setTimeout(() => { if (view && view.name === "home") { view = rv.id ? { name: rv.name, id: rv.id } : { name: rv.name }; render(); } }, 400); } catch (e) {}
+try { const rv = JSON.parse(sessionStorage.getItem("vpa_resume_view") || "null"); sessionStorage.removeItem("vpa_resume_view"); if (rv && Date.now() - rv.at < 60000 && ["exam", "practice", "module", "objdrill", "drill", "quiz", "roleplay", "history", "mictest", "zoomsim"].includes(rv.name)) setTimeout(() => { if (view && view.name === "home") { view = rv.id ? { name: rv.name, id: rv.id } : { name: rv.name }; render(); } }, 400); } catch (e) {}
 /* Recent activity, attached to "Report a problem" so issues like "the exam sends me back to the dashboard" can be traced. */
 const TRAIL = [];
 function trail(msg) { try { TRAIL.push(new Date().toTimeString().slice(0, 8) + " " + String(msg).slice(0, 140)); if (TRAIL.length > 30) TRAIL.shift(); } catch (e) {} }
