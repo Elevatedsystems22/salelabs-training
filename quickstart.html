@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="build" content="2026-12-27-1840">
+<meta name="build" content="2026-12-27-2110">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>SaleLabs - Virtual Training Academy</title>
@@ -5359,7 +5359,7 @@ ${a.critical.length ? "Compliance issues: " + a.critical.join("; ") + "\n" : ""}
 function historyView() {
   const rows = store.attempts.slice().reverse();
   let h = `<div class="page"><div class="eyebrow">${esc(store.name)}</div><h1>My attempts</h1>`;
-  h += `<div class="card"><h2>Modules</h2><table class="hist"><thead><tr><th>Module</th><th>Best quiz</th><th>Say-it drill</th><th>Status</th></tr></thead><tbody>${MODULES.map((m, i) => { const s = store.quiz[m.id]; const d = (store.drill || {})[m.id]; return `<tr><td>${i + 1}. ${esc(m.title)}</td><td>${s != null ? s + "%" : "–"}</td><td>${d ? `${d.best}/${d.of} best · ${d.tries} ${d.tries === 1 ? "try" : "tries"}` : (DRILLS[m.id] ? "–" : "None")}</td><td>${moduleDone(m.id) ? `<span class="pill pass">Complete</span>` : (s != null || d) ? `<span class="pill fail">In progress</span>` : "Not started"}</td></tr>`; }).join("")}</tbody></table></div>`;
+  h += `<div class="card"><h2>Modules</h2><table class="hist"><thead><tr><th>Module</th><th>Best quiz</th><th>Say-it drill</th><th>Status</th></tr></thead><tbody>${MODULES.map((m, i) => { const s = store.quiz[m.id]; const d = (store.drill || {})[m.id]; return `<tr><td>${i + 1}. ${esc(m.title)}</td><td>${s != null ? s + "%" : (store.zoomSim || {})[m.id] && store.zoomSim[m.id].best ? "Best call " + store.zoomSim[m.id].best : "–"}</td><td>${d ? `${d.best}/${d.of} best · ${d.tries} ${d.tries === 1 ? "try" : "tries"}` : (DRILLS[m.id] ? "–" : "None")}</td><td>${moduleDone(m.id) ? `<span class="pill pass">Complete</span>` : (s != null || d || (store.zoomSim || {})[m.id]) ? `<span class="pill fail">In progress</span>` : "Not started"}</td></tr>`; }).join("")}</tbody></table></div>`;
   h += `<div class="card"><h2>AI family calls</h2>`;
   if (!rows.length) h += `<p class="small">No calls yet. Practice unlocks after Module 7; the exam unlocks after Module 8.</p>`;
   else h += `<table class="hist"><thead><tr><th>Date</th><th>Type</th><th>Format</th><th>Family</th><th>Score</th><th>Result</th><th></th></tr></thead><tbody>${rows.map(a => `<tr><td>${new Date(a.date).toLocaleDateString()}</td><td>${a.mode === "exam" ? "Exam" : "Practice"}</td><td>${fmtLabel(a.format)}</td><td>${esc(a.family)}</td><td>${a.total}</td><td><span class="pill ${a.pass ? "pass" : "fail"}">${a.pass ? "Pass" : "Practice more"}</span></td><td><button class="linkbtn" data-open="${a.id}" type="button">View</button></td></tr>`).join("")}</tbody></table>`;
