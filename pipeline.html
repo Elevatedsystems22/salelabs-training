@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Hart-Mitchell Pipeline</title>
+<title>Hart-Mitchell HQ</title>
 <link rel="icon" type="image/png" sizes="64x64" href="/img/pipeline/favicon.png"><link rel="icon" type="image/png" sizes="512x512" href="/img/pipeline/heart.png"><link rel="apple-touch-icon" href="/img/pipeline/apple-touch-icon.png">
-<meta name="description" content="New agents from hire to coded, for Hart-Mitchell Agency managers.">
+<meta name="description" content="Recruiting numbers and new agents in one place, for Hart-Mitchell Agency managers.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Hart-Mitchell Agency">
-<meta property="og:title" content="Hart-Mitchell Pipeline"><meta property="og:description" content="New agents from hire to coded. Sign in with your manager login.">
+<meta property="og:title" content="Hart-Mitchell HQ"><meta property="og:description" content="Recruiting and agents in one place. Sign in with your manager login.">
 <meta property="og:url" content="https://hart-mitchell.agency/pipeline">
 <meta property="og:image" content="https://salelabs.elevatedsystems.site/img/pipeline/share.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://salelabs.elevatedsystems.site/img/pipeline/share.png">
-<meta name="apple-mobile-web-app-title" content="HM Pipeline"><meta name="theme-color" content="#ffffff"><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="HM HQ"><meta name="theme-color" content="#ffffff"><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -50,7 +50,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .ib .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #syncBtn[aria-busy=true] svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.seg{padding-bottom:10px}
+.seg{padding-bottom:10px}.segin [hidden],.hacts [hidden]{display:none!important}#recView{padding-bottom:20px}
 .segin{display:flex;gap:4px;background:var(--line2);border-radius:12px;padding:4px;max-width:560px}
 .segin button{flex:1;min-height:38px;border:0;background:none;border-radius:9px;font-weight:700;font-size:14.5px;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:6px}
 .segin button[aria-pressed=true]{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(16,32,56,.12)}
@@ -404,7 +404,7 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
 <div class="top" id="topbar">
   <header class="hdr pad">
     <img class="heart" src="/img/pipeline/heart-3d.png" alt="">
-    <div class="ttl"><h1><span class="t1">Hart-Mitchell </span><span class="t2">Pipeline</span></h1><div class="sub" id="who">New agents from hire to coded</div></div>
+    <div class="ttl"><h1><span class="t1">Hart-Mitchell </span><span class="t2">HQ</span></h1><div class="sub" id="who">New agents from hire to coded</div></div>
     <div class="hacts">
       <button class="btn pri add" id="addBtn" hidden aria-label="Add agent"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Add agent</span></button>
       <button class="ib" id="syncBtn" hidden aria-label="Sync"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg><span class="lbl">Sync</span></button>
@@ -412,11 +412,11 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
     </div>
   </header>
   <nav class="seg pad" aria-label="View"><div class="segin">
-    <button data-v="board" aria-pressed="true">Pipeline</button><button data-v="table" aria-pressed="false">Table</button><button data-v="teams" aria-pressed="false">Teams</button><button data-v="insights" aria-pressed="false">Insights</button>
+    <button data-v="recruiting" aria-pressed="false" hidden>Recruiting</button><button data-v="board" aria-pressed="true">Agents</button><button data-v="table" aria-pressed="false">Table</button><button data-v="teams" aria-pressed="false">Teams</button><button data-v="insights" aria-pressed="false">Insights</button>
   </div></nav>
 </div>
 
-<section class="pad">
+<section class="pad" id="tools">
   <div id="stats"></div>
   <div class="tools">
     <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="vh">Search</span><input id="q" type="search" placeholder="Search name, phone, agent #" autocomplete="off"></label>
@@ -431,6 +431,7 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
   </div>
 </section>
 <main class="pad" id="view"></main>
+<div id="recView" hidden></div>
 
 <dialog class="sheet" id="addDlg" aria-labelledby="addH"><form class="sh" id="addForm" novalidate>
   <div class="sh-h"><h2 id="addH">Add an agent</h2><button type="button" class="x" data-close="addDlg" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -450,7 +451,7 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
 
 <dialog class="sheet" id="cDlg" aria-labelledby="cH"><div class="sh" id="cBody"></div></dialog>
 
-<div id="login" hidden><form id="loginForm"><div class="brand"><img src="/img/pipeline/heart-3d.png" alt=""><h2><span>Hart-Mitchell</span><span>Pipeline</span></h2></div><p class="note" style="margin:0">Sign in with your SaleLabs manager login.</p>
+<div id="login" hidden><form id="loginForm"><div class="brand"><img src="/img/pipeline/heart-3d.png" alt=""><h2><span>Hart-Mitchell</span><span>HQ</span></h2></div><p class="note" style="margin:0">Sign in with your SaleLabs manager login.</p>
 <label class="note">Email<input id="lgEmail" type="email" autocomplete="username" required></label>
 <label class="note">Password<input id="lgPw" type="password" autocomplete="current-password" required></label>
 <label class="note" id="lgNewWrap" hidden>Choose your own password (8+ characters)<input id="lgNew" type="password" autocomplete="new-password" minlength="8"></label>
@@ -467,6 +468,7 @@ dialog.sheet{margin:auto;height:auto;max-height:min(92vh,900px);width:min(520px,
 <dialog id="dlg" aria-labelledby="dName"><div id="dlgBody"></div></dialog>
 <div class="toast" id="toast" hidden></div>
 
+<script src="/js/recruiting.js"></script>
 <script>
 {
 /* ---------- constants ---------- */
@@ -640,8 +642,20 @@ function filtered() {
   });
 }
 
+/* ---------- recruiting tab: same numbers as the shared page, for Brandon and his upline ---------- */
+const canRec = () => !!(me && me.recruiting);
+let recMounted = 0;
+function renderRecruiting(on) {
+  $("recView").hidden = !on; $("tools").hidden = on; $("view").hidden = on;
+  if (on && Date.now() - recMounted > 10 * 60e3) { recMounted = Date.now(); window.HMRecruiting.mount($("recView"), { bar: "tab" }); }
+}
 /* ---------- rendering ---------- */
 function render() {
+  if (me && view === "recruiting" && !canRec()) view = "board";
+  document.querySelector('[data-v="recruiting"]').hidden = !canRec();
+  const rec = view === "recruiting" && canRec();
+  renderRecruiting(rec);
+  if (me) { $("addBtn").hidden = rec || !canWrite; $("syncBtn").hidden = rec; }
   renderFilters();
   const list = filtered();
   const active = list.filter(inTraining);
@@ -665,7 +679,7 @@ function render() {
   { const n = ["fTeam", "fLic", "fSrc", "fSt"].filter(id => $(id).value).length + ($("fHid").checked ? 1 : 0); $("fCount").hidden = !n; $("fCount").textContent = n || ""; }
   document.querySelectorAll(".segin button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view || (view === "table" && isPhone() && b.dataset.v === "board")));
   const v = $("view");
-  if (!agents.length) { v.innerHTML = `<div class="empty" style="margin-top:14px">Loading your pipeline…</div>`; return; }
+  if (!agents.length) { v.innerHTML = `<div class="empty" style="margin-top:14px">Loading your agents…</div>`; return; }
   if (view === "board" || (view === "table" && isPhone())) v.innerHTML = isPhone() ? phoneBoardHTML(list) : boardHTML(list);
   else if (view === "table") v.innerHTML = tableHTML(list);
   else if (view === "teams") v.innerHTML = teamsHTML(list);
@@ -892,7 +906,7 @@ if (DEMO) {
   const A = (i, name, st, stage, lead, o = {}) => Object.assign({ id: "demo" + String(i).padStart(12, "0"), name, phone: "+1555010" + String(1000 + i).slice(-4), email: name.toLowerCase().replace(/[^a-z]/g, ".") + "@example.com",
     stateAbbr: st, state: st, stageId: stage, stageName: S.find(x => x[0] === stage)[1], source: ["Indeed", "Zip Recruiter", "Referral"][i % 3], tags: [], hiredAt: iso(20 + i), lastStageChangeAt: iso(i % 9),
     dateAdded: iso(25 + i), agentNumber: "", history: [], otherPipes: [], meta: { leader: lead } }, o);
-  const DATA = { me: { id: "demo-ad", name: "Demo Manager", top: true, role: "AD" }, at: new Date().toISOString(), stages: S.map(([id, name]) => ({ id, name })), tempStates: ["AL", "MS"],
+  const DATA = { me: { id: "demo-ad", name: "Demo Manager", top: true, recruiting: false, role: "AD" }, at: new Date().toISOString(), stages: S.map(([id, name]) => ({ id, name })), tempStates: ["AL", "MS"],
     managers: [{ id: "demo-ao", name: "Avery Owens", role: "AO", reportsTo: "" }, { id: "demo-ad", name: "Demo Manager", role: "AD", reportsTo: "demo-ao" }, { id: "demo-ga", name: "Gina Alvarez", role: "GA", reportsTo: "demo-ad" }, { id: "demo-sa", name: "Sam Archer", role: "SA", reportsTo: "demo-ga" }],
     agents: [A(1, "Jordan Miles", "MS", "h", "demo-sa"), A(2, "Taylor Brooks", "AL", "pe", "demo-sa", { tags: ["ai-needs-brandon"], agentNumber: "1000001 - LNL" }), A(3, "Casey Rivera", "AL", "pe", "demo-sa", { agentNumber: "1000002 - LNL" }),
       A(4, "Morgan Lee", "SC", "x", "demo-ad", { needsPerm: true }), A(5, "Riley Carter", "AL", "x", "demo-sa", { agentNumber: "1000003 - LNL" }),
@@ -936,7 +950,7 @@ function apply(d) {
   agents = (d.agents || []).sort((a, b) => a.name.localeCompare(b.name));
   amap = Object.fromEntries(agents.map(a => [a.id, a.meta || {}]));
   $("who").textContent = me.name + (me.role ? " · " + me.role : "") + (me.top ? "" : " · your team");
-  $("syncBtn").hidden = false; $("outBtn").hidden = false; $("addBtn").hidden = !canWrite;
+  $("outBtn").hidden = false;
   $("syncBtn").title = d.at ? "Last synced " + ago(d.at) : "";
   render(); if (openId) drawDrawer();
   if (d.syncError) toast("Couldn't refresh just now: " + d.syncError);
@@ -1214,7 +1228,7 @@ addEventListener("popstate", e => { const v = (e.state && e.state.hmpStage) || "
 function showLogin() { $("login").hidden = false; setTimeout(() => $("lgEmail").focus(), 50); }
 async function start() {
   try { await load(); const m = /^#agent-([A-Za-z0-9]+)$/.exec(location.hash); if (m && agents.some(a => a.id === m[1])) openAgent(m[1]); }
-  catch (e) { if (e.code !== "signed_out") { $("view").innerHTML = `<div class="panel" style="margin-bottom:24px"><h3>Couldn't load the pipeline</h3><p class="note">${esc(e.message || "")}</p></div>`; } }
+  catch (e) { if (e.code !== "signed_out") { $("view").innerHTML = `<div class="panel" style="margin-bottom:24px"><h3>Couldn't load your agents</h3><p class="note">${esc(e.message || "")}</p></div>`; } }
 }
 try { view = localStorage.getItem("hmp-view") || "board"; } catch (e) {}
 render();

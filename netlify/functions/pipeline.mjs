@@ -1,4 +1,4 @@
-/* Hart-Mitchell Pipeline: new agents from hire to coded, for Brandon's own team only (org "").
+/* Hart-Mitchell HQ, Agents side (was "Hart-Mitchell Pipeline"): new agents from hire to coded, for Brandon's own team only (org "").
    Managers sign in with their SaleLabs manager login and see only agents in their downline ("reports to" chain).
    Brandon (OWNER_MANAGER_ID), admins, and anyone above Brandon see everyone.
    Talks to GoHighLevel directly (no n8n). Needs GHL_API_TOKEN: a Private Integration token from the Hart-Mitchell
@@ -124,6 +124,9 @@ function viewer(me, mgrs) {
   const top = me.id === "_master" || !!me.admin || me.id === OWNER() || upline(mgrs, OWNER()).includes(me.id);
   return { top, see: top ? null : downline(mgrs, me.id) };
 }
+
+/* The Recruiting tab shows agency-wide numbers: only Brandon and the people above him. */
+const seesRecruiting = (me, mgrs) => me.id === "_master" || me.id === OWNER() || upline(mgrs, OWNER()).includes(me.id);
 
 /* ---------- license, hire date, suggestions (same rules as the board) ---------- */
 const pad2 = n => String(n).padStart(2, "0");
@@ -281,7 +284,7 @@ export default async (req) => {
   if (req.method !== "GET" && !allowed(req)) return json({ error: "forbidden" }, 403);
   const me = await authManager(req);
   if (!me) return json({ error: "signed_out" }, 401);
-  if (me.org) return json({ error: "forbidden", message: "The Hart-Mitchell Pipeline is only for Brandon's team." }, 403);
+  if (me.org) return json({ error: "forbidden", message: "Hart-Mitchell HQ is only for Brandon's team." }, 403);
   if (!process.env.GHL_API_TOKEN) return json({ error: "not_set", message: "The pipeline isn't connected yet. Ask Brandon to finish setup." }, 500);
 
   const mgrs = await homeManagers(), V = viewer(me, mgrs);
@@ -300,7 +303,7 @@ export default async (req) => {
       const cidx = await courseIndex().catch(() => null);
       const agents = all.filter(a => canSee(metas[a.id])).map(a => ({ ...a, salelabs: (cidx && courseFor(a, cidx)) || a.salelabs || null, meta: { ...metas[a.id], leader: leaderOf(metas[a.id], mgrs) } }));
       const team = V.top ? mgrs : mgrs.filter(m => V.see.has(m.id) || upline(mgrs, me.id).includes(m.id));
-      return json({ me: { id: me.id, name: me.name, top: V.top, role: roleOf(me.position) }, at: snap.at, stages: snap.stages, agents, managers: team, owner: OWNER(), tempStates: TEMP_STATES, syncError: snap.syncError || "", moved: snap.moved || 0 });
+      return json({ me: { id: me.id, name: me.name, top: V.top, recruiting: seesRecruiting(me, mgrs), role: roleOf(me.position) }, at: snap.at, stages: snap.stages, agents, managers: team, owner: OWNER(), tempStates: TEMP_STATES, syncError: snap.syncError || "", moved: snap.moved || 0 });
     }
     if (req.method === "POST" && path === "/api/pipeline/sync") { const snap = await snapshot(true); return json({ ok: true, at: snap.at, moved: snap.moved || 0, failed: snap.failed || 0, syncError: snap.syncError || "" }); }
 
