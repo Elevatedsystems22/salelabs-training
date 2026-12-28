@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>QA first call</title></head>
+<body><pre id="out">running…</pre>
+<iframe id="f" style="width:1400px;height:900px"></iframe>
+<script>
+(async () => {
+  const out = document.getElementById("out"), log = s => { out.textContent += "\n" + s; };
+  try { const s = JSON.parse(localStorage.getItem("vpa_qs1") || "{}"); if (!s.name) { s.name = "QA Tester"; localStorage.setItem("vpa_qs1", JSON.stringify(s)); } } catch (e) {}
+  const f = document.getElementById("f"); f.src = "/quickstart.html";
+  await new Promise(r => f.onload = r); await new Promise(r => setTimeout(r, 4000));
+  const w = f.contentWindow;
+  const E = x => w.eval(x); const fam = E("FAMILIES").find(x => x.id === "brooks"); const DF = E("DIAL_FAM");
+  const base = [{ who: "family", speaker: "Danielle", text: "Hello, this is Danielle." },
+    { who: "agent", text: "Hey Danielle! My name is Lindsay, I'm reaching out because your coworker Keisha Moore gifted you a $3,000 no-cost life insurance policy through my company Globe Life. This is at no cost to you, it's just a gift from Keisha to you. It's just my job to set it up for you. Are you married?" },
+    { who: "family", speaker: "Danielle", text: "No, it's just me and my daughter Aubree." },
+    { who: "agent", text: "How old is Aubree?" },
+    { who: "family", speaker: "Danielle", text: "She's six." },
+    { who: "agent", text: "Ok perfect! This policy also provides $1,000 for each child. Do you bank with a credit union or traditional bank in your area?" },
+    { who: "family", speaker: "Danielle", text: "Yeah, Regions." },
+    { who: "agent", text: "Ok great! Are you home right now so we can knock this out real quick?" }];
+  const mk = () => ({ fam, mode: "practice", format: "tele", dial: true, phase: "live", msgs: base.map(m => Object.assign({}, m)), mood: 55, decision: "none", buffer: "", partial: "", queue: [], sound: false, gen: 0, voiceMap: {}, dialObjections: DF.brooks.objections.slice(0, 1), objSeen: { 1: 1 }, mis: { id: "q_ca", stage: "first", walk: false } });
+  w.__tmp = mk(); E("rp = window.__tmp"); const p = E("familyPrompt")("reply"); E("rp = null");
+  log("card: " + DF.brooks.ver + " | " + DF.brooks.card);
+  const runs = await Promise.all(Array.from({ length: 6 }, async () => { const r = await E("sampleFn")(p, { modelTier: "family", cacheSplit: true, cache: false }); return r.text.replace(/\n+/g, " | ").slice(0, 260); }));
+  runs.forEach((t, i) => log("RUN " + (i + 1) + ": " + t));
+  log("DONE");
+})().catch(e => { document.getElementById("out").textContent += "\nERROR " + e; });
+</script></body></html>
