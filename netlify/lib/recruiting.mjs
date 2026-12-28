@@ -12,6 +12,14 @@ const shape = w => w && w.src && typeof w.src === "object" && Array.isArray(w.q)
 const good = w => shape(w) && /^\d{4}-\d\d-\d\d$/.test(w.start || "");
 const parse = t => { try { const j = JSON.parse(t); return (Array.isArray(j.weeks) ? j.weeks : [j]).filter(shape); } catch (e) { return []; } };
 
+// The page builder ships the page's code inside an escaped string, so undo the escaping first. The data never holds backslashes.
+export function fromPage(html) {
+  const k = html.indexOf("hmdata"); if (k < 0) return [];
+  const t = html.slice(k, k + 200000).replace(/\\+u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\/g, "");
+  const m = /^hmdata"[^>]*>([\s\S]*?)<\/script>/.exec(t);
+  return m ? parse(m[1]) : [];
+}
+
 async function current() {
   const tok = process.env.GHL_API_TOKEN;
   if (tok) {
@@ -22,8 +30,7 @@ async function current() {
   }
   // The token may not be allowed to read custom values; the public page carries the same data.
   const r = await fetch(PAGE + "?t=" + Math.floor(Date.now() / EVERY), { headers: { "user-agent": "Mozilla/5.0 (Hart-Mitchell HQ)" } });
-  const m = /<script[^>]*id="hmdata"[^>]*>([\s\S]*?)<\/script>/.exec(await r.text());
-  return m ? parse(m[1]) : [];
+  return fromPage(await r.text());
 }
 
 export async function pull() {
