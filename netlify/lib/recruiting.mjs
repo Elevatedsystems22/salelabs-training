@@ -8,8 +8,9 @@ const VALUE_ID = "be8lXeEsIlMy4STWpqCi", LOC = () => process.env.GHL_LOCATION_ID
 const PAGE = "https://hart-mitchell.agency/recruiting-dashboard";
 const EVERY = 5 * 60e3;
 const store = () => getStore({ name: "recruiting-weeks", consistency: "strong" });
-const good = w => w && /^\d{4}-\d\d-\d\d$/.test(w.start || "") && w.src && typeof w.src === "object" && Array.isArray(w.q) && Array.isArray(w.f);
-const parse = t => { try { const j = JSON.parse(t); return (Array.isArray(j.weeks) ? j.weeks : [j]).filter(good); } catch (e) { return []; } };
+const shape = w => w && w.src && typeof w.src === "object" && Array.isArray(w.q) && Array.isArray(w.f);
+const good = w => shape(w) && /^\d{4}-\d\d-\d\d$/.test(w.start || "");
+const parse = t => { try { const j = JSON.parse(t); return (Array.isArray(j.weeks) ? j.weeks : [j]).filter(shape); } catch (e) { return []; } };
 
 async function current() {
   const tok = process.env.GHL_API_TOKEN;
@@ -26,8 +27,11 @@ async function current() {
 }
 
 export async function pull() {
-  const s = store();
-  for (const w of await current()) {
+  const s = store(), cur = await current();
+  // Numbers counted the old way (no week start, midnight to midnight): show them until a noon-to-noon count replaces them.
+  const old = cur.find(w => !good(w));
+  if (old) await s.setJSON("undated", old); else if (cur.length) await s.delete("undated").catch(() => {});
+  for (const w of cur.filter(good)) {
     const had = await s.get("week/" + w.start, { type: "json" }).catch(() => null);
     if (had && had.fin && !w.fin) continue;                       // never replace a finished week with a partial one
     if (!had || JSON.stringify(had) !== JSON.stringify(w)) await s.setJSON("week/" + w.start, w);
@@ -42,5 +46,6 @@ export async function weeks() {
   const saved = (await Promise.all(blobs.map(b => s.get(b.key, { type: "json" }).catch(() => null)))).filter(good);
   const by = new Map(seed.filter(good).map(w => [w.start, w]));
   for (const w of saved) by.set(w.start, w);
-  return [...by.values()].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 104);
+  const undated = await s.get("undated", { type: "json" }).catch(() => null);
+  return [...(shape(undated) ? [undated] : []), ...[...by.values()].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 104)];
 }

@@ -9,7 +9,7 @@
   var clean = function (v) { return JSON.parse(JSON.stringify(v).replace(/[<>&]/g, "")); };
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var span = function (D, yr) {
-    var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(D.start || ""); if (!m) return D.week || "";
+    var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(D.start || ""); if (!m) return String(D.week || "").replace(", " + yr, "");
     var a = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])), b = new Date(a.getTime() + 7 * 864e5);
     var f = function (x) { return MON[x.getUTCMonth()] + " " + x.getUTCDate(); };
     return f(a) + " to " + (a.getUTCMonth() === b.getUTCMonth() ? b.getUTCDate() : f(b)) + (b.getUTCFullYear() === yr ? "" : ", " + b.getUTCFullYear());
