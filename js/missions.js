@@ -185,7 +185,7 @@
   const PASS = 70;
   const age = f => { const ps = (EAPP[f.id] || { people: [] }).people; return ps.find(p => p.first === WHO[f.id]) || ps[0] || {}; }; // their name and birth date as eApp has them
   const RULE = {
-    first: f => `- THIS IS THE AGENT'S FIRST CALL EVER. Be a believable, friendly person and keep your answers short. Answer their questions plainly: it's just you and your daughter Aubree at home, and she's six. Once they say the policy is no cost, raise the one objection above, once. If their answer is reasonable, accept it and go along. If they go quiet, they're finding their place on the screen, so be patient. Then say you're about to head out, and agree to a specific time once they offer one.`,
+    first: f => `- THIS IS THE AGENT'S FIRST CALL EVER. Be a believable, friendly person and keep your answers short. Answer their questions plainly: it's just you and your daughter Aubree at home, and she's six. Once they say the policy is no cost, raise the one objection above, once. If their answer is reasonable, accept it and go along. If they go quiet, they're finding their place on the screen, so be patient. You're home, but you're heading out the door in a few minutes, so you can't go through it now, even if they ask, push or say it's quick. Never agree to start now on this call. Say so, and agree to a specific later time once they offer one.`,
     call: f => `- THIS IS ONE OF THE AGENT'S FIRST CALLS. Be a believable person who isn't rude. Raise each objection above once, at a natural moment, one at a time. If they answer it reasonably, go along with the script. If they get stuck, give them a second. End by booking a specific time or agreeing to start now, whichever fits your situation, once they ask.`,
     appt: f => `- THIS PRACTICE IS ABOUT BOOKING. You can't go through it right now no matter what they offer, so never set decision=now. Agree to a time only after they offer specific times. If they book without asking for your email or whether you'll really be available, mention at the end that your evenings get busy.`,
     now: f => { const k = age(f); return `- THIS PRACTICE IS ABOUT STARTING RIGHT NOW. You're home and free. Once the agent handles your objections and asks to start now, agree and set decision=now. Keep decision=now for the rest of the call.
@@ -260,9 +260,11 @@ if (!re) return;
   }
   const oDG = dialGradePrompt;
   dialGradePrompt = function () {
-    const t = oDG(); if (!rp || !rp.mis) return t;
+    const t = oDG(); if (!rp) return t;
+    const sc = "Grade against the Call Assist script the agent was reading. Credit a family question asked in other words when it gets the same answer (asking how old a child is covers \"under 18\")." + ((DIAL_FAM[rp.fam.id] || {}).ver === "aged" ? "" : " Epic and Call Assist show this lead as new, so never require acknowledging that it's an old lead.");
+    if (!rp.mis) return t.replace("\nTRANSCRIPT:\n", `\nGRADING NOTE: ${sc}\n\nTRANSCRIPT:\n`);
     const n = { first: "This is the agent's very first call. They read from a script on screen, which is expected. Be encouraging. Only one objection was raised, so score Phone rebuttals on that one. Pauses are fine.", call: "This is one of the agent's first live calls. They read from a script on screen, which is expected.", appt: "The goal was to book a specific day and time. Starting now wasn't possible, so don't mark them down for booking.", now: "The goal was to start the presentation on this call. After the lead agreed, the agent kept them on the line, verified their information and began the company introduction. Score the close on getting them to start now and keeping them engaged. Don't expect booking steps, and don't grade the company introduction." }[rp.mis.stage];
-    return t.replace("\nTRANSCRIPT:\n", `\nABOUT THIS PRACTICE: ${n}\n\nTRANSCRIPT:\n`);
+    return t.replace("\nTRANSCRIPT:\n", `\nABOUT THIS PRACTICE: ${n} ${sc}\n\nTRANSCRIPT:\n`);
   };
 
   Object.entries(LIVE).forEach(([id, c]) => {
