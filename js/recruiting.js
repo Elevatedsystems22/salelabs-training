@@ -40,13 +40,21 @@
   }
   window.HMRecruiting = {
     norm: function (d) { return (d && d.weeks ? d.weeks : d && d.src ? [d] : []).filter(function (w) { return w && w.src; }); },
+    // The page's own numbers can be newer than the saved weeks: add weeks that are missing and refresh one still in progress.
+    merge: function (w, extra) {
+      extra.forEach(function (x) {
+        var same = w.filter(function (y) { return x.start ? y.start === x.start : y.week === x.week; })[0];
+        if (!same) w = w.concat([x]); else if (!same.fin && x.fin) w = w.map(function (y) { return y === same ? x : y; });
+      });
+      return w.slice().sort(function (a, b) { return (b.start || "9") < (a.start || "9") ? -1 : (b.start || "9") > (a.start || "9") ? 1 : 0; });
+    },
     mount: function (host, o) {
       o = o || {};
       var root = host.shadowRoot || host.attachShadow({ mode: "open" }), H = window.HMRecruiting, sel = { n: 0 };
       var put = function (w) { draw(root, w.map(clean), 0, o.bar || "tab", sel); };
       root.innerHTML = '<p style="font:600 15px system-ui,sans-serif;color:#5d6b7c;padding:24px 16px;margin:0">Loading recruiting numbers\u2026</p>';
       return fetch(BASE + "/api/recruiting").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(H.norm).catch(function () { return []; }).then(function (w) {
-        if (!w.length) w = H.norm(o.fallback);
+        w = H.merge(w, H.norm(o.fallback));
         if (w.length) put(w); else root.firstChild.textContent = "The recruiting numbers didn't load. Try again in a minute.";
       });
     }
