@@ -19,10 +19,10 @@
     { who: "family", speaker: "Danielle", text: "Yeah, Regions." },
     { who: "agent", text: "Ok great! Are you home right now so we can knock this out real quick?" }];
   const mk = () => ({ fam, mode: "practice", format: "tele", dial: true, phase: "live", msgs: base.map(m => Object.assign({}, m)), mood: 55, decision: "none", buffer: "", partial: "", queue: [], sound: false, gen: 0, voiceMap: {}, dialObjections: DF.brooks.objections.slice(0, 1), objSeen: { 1: 1 }, mis: { id: "q_ca", stage: "first", walk: false } });
-  w.__tmp = mk(); E("rp = window.__tmp"); const p = E("familyPrompt")("reply"); E("rp = null");
+  w.__tmp = mk(); E("rp = window.__tmp"); const p = E("familyPrompt")("reply");
   log("card: " + DF.brooks.ver + " | " + DF.brooks.card);
   const runs = await Promise.all(Array.from({ length: 6 }, async () => { const r = await E("sampleFn")(p, { modelTier: "family", cacheSplit: true, cache: false }); return r.text.replace(/\n+/g, " | ").slice(0, 260); }));
   runs.forEach((t, i) => log("RUN " + (i + 1) + ": " + t));
-  log("DONE");
+  E("rp = null"); log("DONE");
 })().catch(e => { document.getElementById("out").textContent += "\nERROR " + e; });
 </script></body></html>
