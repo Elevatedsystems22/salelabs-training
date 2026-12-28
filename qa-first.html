@@ -23,6 +23,10 @@
   log("card: " + DF.brooks.ver + " | " + DF.brooks.card);
   const runs = await Promise.all(Array.from({ length: 6 }, async () => { const r = await E("sampleFn")(p, { modelTier: "family", cacheSplit: true, cache: false }); return r.text.replace(/\n+/g, " | ").slice(0, 260); }));
   runs.forEach((t, i) => log("RUN " + (i + 1) + ": " + t));
+  const t2 = mk(); t2.msgs.push({ who: "family", speaker: "Danielle", text: "Yeah, I'm home, but I'm kind of foggy, I just got off a night shift." }, { who: "agent", text: "No worries, it only takes about ten minutes. Let's knock it out right now while I have you, sound good?" });
+  w.__tmp = t2; E("rp = window.__tmp"); const p2 = E("familyPrompt")("reply");
+  const runs2 = await Promise.all(Array.from({ length: 6 }, async () => { const r = await E("sampleFn")(p2, { modelTier: "family", cacheSplit: true, cache: false }); return r.text.replace(/\n+/g, " | ").slice(0, 260); }));
+  runs2.forEach((t, i) => log("PUSH " + (i + 1) + ": " + t));
   E("rp = null"); log("DONE");
 })().catch(e => { document.getElementById("out").textContent += "\nERROR " + e; });
 </script></body></html>
