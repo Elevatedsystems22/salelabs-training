@@ -237,9 +237,9 @@ ${btns.length ? `- It's waiting for your answer to its last question, with these
     return t + `\n\nSETTLED, DO NOT ASK AGAIN (this overrides everything above): you already brought these up and the agent answered: ${done.map(k => `"${o[k].said}"`).join("; ")}. Never ask them again, and never ask the same thing in other words (no more "why is it free", "what's the catch", "but why" and so on). Treat it as answered, go along, and ${tags.length ? `never put note=OBJ${tags.join(" or note=OBJ")} on a #STATE line again` : "don't put that note on a #STATE line again"}.`; };
   function tagsCA(text) {
     const m = M(); if (!m || !m.live || !rp || !rp.mis) return; const s = sc(); if (!s) return;
-    const a = /^#ANS\s+(.+)$/m.exec(text), r = /^#REB\s+(.+)$/m.exec(text), clean = x => x.trim().replace(/^["“]|["”.]$/g, "");
+    const a = /^#ANS[ \t]+(\S.*)$/m.exec(text), r = /^#REB[ \t]+(\S.*)$/m.exec(text), clean = x => x.trim().replace(/^["“]|["”.]$/g, "");
     if (a) m.ans = clean(a[1]);
-    const em = /^#EMAIL\s+(\S+@\S+)/m.exec(text); if (em && !m.email) { m.email = clean(em[1]).toLowerCase(); if (!m.guided) m.flash = [`Type ${WHO[m.live]}'s email in the Details box in your Chatter Feed.`]; }
+    const em = /^#EMAIL[ \t]+(\S+@\S+)/m.exec(text); if (em && !m.email) { m.email = clean(em[1]).toLowerCase(); if (!m.guided) m.flash = [`Type ${WHO[m.live]}'s email in the Details box in your Chatter Feed.`]; }
     if (r) { const n = s.rebs.map(x => x[0]).find(x => x.toLowerCase() === clean(r[1]).toLowerCase()); if (n) { m.rebNow = n; if (!m.guided) { m.flash = [`${WHO[m.live]} pushed back. Open Rebuttals: “${n}”.`]; } } }
     if (a || r || em) I.paintCoach();
   }

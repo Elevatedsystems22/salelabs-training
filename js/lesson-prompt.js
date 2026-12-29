@@ -122,7 +122,7 @@ TASK: ${task}
 
 OUTPUT FORMAT (plain text only):
 Each spoken line on its own line as  Name: words
-Optional tag lines (#ANS, #REB, #EMAIL) next.
+${kind === "reply" ? "Then any tag lines that apply (each with its value; leave out a tag that doesn't apply)." : ""}
 Final line exactly:  #STATE mood=<0-100> decision=<none|booked|now|no_sale|hung_up> note=<OBJ1, OBJ2, TIP, or empty>
 Current mood: ${rp.mood}/100.`;
   }
