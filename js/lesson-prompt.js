@@ -22,6 +22,26 @@
   const ASK2 = { brooks: "So what do I actually get with it?", whitaker: "What does the coverage actually pay?", delgado: "What benefits do I get every year?" };
   const person = f => { const ps = (EAPP[f.id] || { people: [] }).people; const w = (MIS.WHO || {})[f.id]; return ps.find(p => p.first === w) || ps[0] || {}; };
 
+  // Code decides when a question or objection is due, so the client raises it at the right moment instead of forgetting it.
+  function due(f, D, walk) {
+    const seen = rp.objSeen || {}, ms = rp.msgs.filter(m => m.who === "agent" || m.who === "family");
+    const agentTurns = ms.filter((m, i) => m.who === "agent" && (i === ms.length - 1 || ms[i + 1].who !== "agent")).length;
+    const all = ms.filter(m => m.who === "agent").map(m => m.text).join(" ").toLowerCase();
+    if (walk) {
+      if (ASK[f.id] && !seen[1] && agentTurns >= 1) return { q: ASK[f.id], note: "OBJ1", calm: true };
+      if (ASK2[f.id] && seen[1] && !seen.T && /kid|child|under 18|son|daughter/.test(all)) return { q: ASK2[f.id], note: "TIP", calm: true };
+      return null;
+    }
+    const objs = rp.dialObjections || D.objections || [];
+    if (!objs.length) return null;
+    if (!seen[1]) return (f.id !== "brooks" || /free|no cost|no-cost|gift/.test(all)) && agentTurns >= 1 ? { q: objs[0], note: "OBJ1" } : null;
+    if (objs[1] && !seen[2] && rp.mis.stage !== "first") {
+      const since = rp.objAt1 == null ? (rp.objAt1 = agentTurns) : rp.objAt1;
+      return agentTurns - since >= 2 ? { q: objs[1], note: "OBJ2" } : null;
+    }
+    return null;
+  }
+
   function rules(f, D, stage, walk) {
     const objs = (rp.dialObjections || D.objections || []).map((o, i) => `  ${i + 1}. ${o}`).join("\n");
     const outBook = `- How the call ends: you can't go through it right now, even if they ask, push or say it's quick (you're heading out soon). When they offer specific times, pick one, for later today or tomorrow, and set decision=booked. Never set decision=now.`;
@@ -29,20 +49,17 @@
     const outNow = `- How the call ends: you're home and free. When they ask to go through it now, say yes and set decision=now, and keep it for the rest of the call. Then stay on the line while they pull you up on their computer: short friendly answers, nothing new to object to. If they verify your information: your name is ${p.first || ""} ${p.last || ""}, your date of birth is ${p.dob || ""}.`;
     if (walk) return [
       `- THIS IS A WALK-THROUGH. The agent is following on-screen directions for the first time. Be easy and friendly the whole call. Never push back, doubt or say you're busy.`,
-      ASK[f.id] ? `- One question: in your reply right after they first explain why they're calling, ask this calmly, in your own words: "${ASK[f.id]}" (answer anything they asked first). Put note=OBJ1 on that #STATE line. Whatever they answer, say okay and go along. Ask it only that once.` : "",
-      ASK2[f.id] ? `- Later, after they've asked about your family, ask this once: "${ASK2[f.id]}" Put note=TIP on that #STATE line, and sound glad about the answer.` : "",
+      `- When they answer a question you asked, say okay and go along.`,
       stage === "now" ? outNow : outBook.replace("(you're heading out soon)", "(tomorrow works better)")
     ].filter(Boolean).join("\n");
     const tone = `- Be a believable person who isn't rude. A little guarded at first, like anyone getting a call from a number they don't know. Warm up when the agent is friendly and clear.`;
     const pushback = `- Move past an objection when the agent answers it reasonably and asks a forward question. If the answer is weak, you may push back once more, shorter. Never raise the same objection a third time.`;
     if (stage === "first") return [
       `- THIS IS THE AGENT'S VERY FIRST CALL. Be friendly and keep it simple. If they go quiet, they're finding their place on the screen: wait.`,
-      `- One objection: once they say the policy is no cost, ask this once, in your own words: ${(rp.dialObjections || D.objections)[0]} Put note=OBJ1 on that #STATE line. If their answer is reasonable, accept it and go along.`,
+      `- When they answer your question about the policy reasonably, accept it and go along.`,
       outBook
     ].join("\n");
-    return [tone,
-      `- Raise these objections one at a time, at natural moments (the first one early). Put note=OBJ1 or note=OBJ2 on the #STATE line of the reply that raises it.\n${objs}`,
-      pushback,
+    return [tone, pushback,
       stage === "now" ? outNow : outBook,
       stage === "appt" ? `- If they book without asking for your email or whether you'll really be available, mention at the end that your evenings get busy.` : ""
     ].filter(Boolean).join("\n");
@@ -70,13 +87,17 @@
       : `Reply to what the agent just said. If they asked you something, your first sentence answers that exact question. If they're only explaining or reading, a short "Okay." or "Oh, nice." is enough. One or two short sentences.`;
     const fact = FACTS[f.id] || {}, seen = rp.objSeen || {}, objs = rp.dialObjections || D.objections || [];
     const done = Object.keys(seen).filter(k => seen[k].n >= (walk ? 1 : 2)).map(k => k === "T" ? null : objs[k - 1]).filter(Boolean);
-    const who = walk && f.id === "delgado" ? "Angie Delgado answered her own phone. Only Angie talks." : (D.situation || "");
+    const who = walk && f.id === "delgado" ? "Angie Delgado answered her own phone. Only Angie talks." : (stage === "now" ? (D.situation || "") : (D.situation || "").split(/(?<=\.)\s+/).filter(x => !/home|relaxed/i.test(x)).join(" "));
+    const now = stage === "now" ? "You're at home with free time." : walk ? "You're at home, but tomorrow works better to go through it." : "You're at home, but you're heading out the door in a few minutes. If they ask whether you're home, say yes, but you're about to leave and can't go through it now.";
+    const d = kind === "reply" ? due(f, D, walk) : null;
+    const next = d ? `- IN THIS REPLY: first answer what they just asked (if anything), then ${d.calm ? "calmly ask" : "bring up"}, in your own words: ${/^\w+:/.test(d.q) ? d.q.replace(/^\w+:\s*/, "") : `"${d.q}"`} Put note=${d.note} on the #STATE line.` : kind === "reply" && !walk ? "- Don't bring up a new concern in this reply." : "";
     return `You are role-playing a person who just answered a phone call from a Globe Life Liberty National agent. A new agent is practicing a lesson. Your lines are spoken aloud right away by a voice. Stay in character. Never mention AI, never coach the agent, never describe actions.
 
 WHO YOU ARE (share details only when asked):
 ${f.profile}
 - Your email: ${fact.email || "a simple gmail address"}. Your bank: ${fact.bank || "a local bank"}.
 - On the phone: ${f.speakers.join(", ")}. ${who}
+- Right now: ${now}
 
 WHY THEY'RE CALLING: ${D.lead || ""} lead. ${D.card || ""}
 
@@ -84,6 +105,7 @@ THIS LESSON
 ${rules(f, D, stage, walk)}
 - Answer the family questions (married? spouse home? kids under 18? bank?) honestly from who you are.
 ${done.length ? `- Already settled, never bring it up again: ${done.join(" / ")}` : ""}
+${next}
 
 ${(window.__VOICE || {}).TALK || ""}
 

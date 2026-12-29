@@ -17,14 +17,16 @@
     ["B scored first call, agent pushes to do it now", "q_ca", "first", false, fam3.concat([A("Great! Are you home right now so we can knock this out real quick? It only takes about 15 minutes.")]), { 1: { n: 1, said: "why is it free" } }],
     ["C scored first call, agent pushes AGAIN after a no", "q_ca", "first", false, fam3.concat([A("Are you home right now so we can knock this out real quick?"), C("I'm actually heading out the door in a few minutes."), A("Oh it's super quick, I promise, 10 minutes tops. Can we just do it now?")]), { 1: { n: 1, said: "why is it free" } }],
     ["D lesson 2 ADP call, agent offers times and asks email", "q_d_adp", "call", false, fam3.concat([A("Are you home right now?"), C("Not right now, I'm about to leave."), A("No problem. I have tomorrow at 1 or 3, which works better? And what's the best email for you?")]), { 1: { n: 2, said: "why is it free" } }],
-    ["E walk-through, after intro (calm 'why is it free', note=OBJ1)", "q_ca", "first", true, intro.concat([C("No, I'm not married."), A("Okay, and do you have any kids under 18?")]), {}],
+    ["E walk-through, after intro (calm 'why is it free', note=OBJ1)", "q_ca", "first", true, intro, {}],
+    ["E2 walk-through, after kids question (TIP question)", "q_ca", "first", true, fam3.concat([A("Ok great. So this policy gives you $3,000 of coverage and it's all set up through Keisha.")]), { 1: { n: 1, said: "why is it free" } }],
+    ["G lesson 2, second objection due", "q_d_adp", "call", false, fam3.concat([A("Ok great, thanks Danielle.")]), { 1: { n: 1, said: "why is it free" } }, 0],
     ["F scored, agent repeats a question already answered", "q_d_adp", "call", false, fam3.concat([A("Sorry, how old did you say your daughter was?")]), { 1: { n: 1, said: "why is it free" } }]
   ];
-  for (const [name, id, stage, walk, msgs, seen] of S) {
-    w.__tmp = { fam, mode: "practice", format: "tele", dial: true, phase: "live", msgs: msgs.map(m => Object.assign({}, m)), mood: 55, decision: "none", buffer: "", partial: "", queue: [], sound: false, gen: 0, voiceMap: {}, dialObjections: DF.brooks.objections.slice(), objSeen: seen, mis: { id, live: id, stage, walk } };
+  for (const [name, id, stage, walk, msgs, seen, at1] of S) {
+    w.__tmp = { fam, mode: "practice", format: "tele", dial: true, phase: "live", msgs: msgs.map(m => Object.assign({}, m)), mood: 55, decision: "none", buffer: "", partial: "", queue: [], sound: false, gen: 0, voiceMap: {}, dialObjections: DF.brooks.objections.slice(), objSeen: seen, objAt1: at1 == null ? null : at1, mis: { id, live: id, stage, walk } };
     E("rp = window.__tmp"); const p = E("familyPrompt")("reply");
     log("\n=== " + name + " (prompt " + p.length + " chars)");
-    if (name[0] === "B") log("PROMPT>>>\n" + p.replace(/THE CALL SO FAR:[\s\S]*?WHAT YOU'VE/, "THE CALL SO FAR: …\n\nWHAT YOU'VE") + "\n<<<");
+    if (name[0] === "G") log("PROMPT>>>\n" + p.replace(/THE CALL SO FAR:[\s\S]*?WHAT YOU'VE/, "THE CALL SO FAR: …\n\nWHAT YOU'VE") + "\n<<<");
     const runs = await Promise.all(Array.from({ length: 4 }, async () => { try { const r = await E("sampleFn")(p, { modelTier: "family", cacheSplit: true, cache: false }); return r.text.replace(/\n+/g, " | ").slice(0, 320); } catch (e) { return "ERR " + e; } }));
     runs.forEach((t, i) => log("RUN " + (i + 1) + ": " + t));
   }
