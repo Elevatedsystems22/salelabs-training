@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>QA all lessons</title></head>
+<body><pre id="out" style="white-space:pre-wrap;font-size:12px">running…</pre>
+<iframe id="f" style="width:1200px;height:700px"></iframe>
+<script>
+(async () => {
+  const out = document.getElementById("out"), log = s => { out.textContent += "\n" + s; };
+  try { const s = JSON.parse(localStorage.getItem("vpa_qs1") || "{}"); if (!s.name) { s.name = "QA Tester"; localStorage.setItem("vpa_qs1", JSON.stringify(s)); } } catch (e) {}
+  const f = document.getElementById("f"); f.src = "/quickstart.html";
+  await new Promise(r => f.onload = r); await new Promise(r => setTimeout(r, 4000));
+  const w = f.contentWindow, E = x => w.eval(x), FAM = E("FAMILIES"), DF = E("DIAL_FAM"), WHO = E("window.__MIS.WHO");
+  const OPEN = {
+    brooks: "Hey, is this Danielle? Hi Danielle, my name is Lindsay. I'm reaching out because your coworker Keisha Moore gifted you a no-cost life insurance policy through Globe Life. It's at no cost to you. It's my job to get it set up. Are you married?",
+    johnson: "Hi, is this Tasha? This is Lindsay with Globe Life. I'm following up on the life insurance quote you started online a few days ago, I just need to get it finished up for you. Are you married?",
+    whitaker: "Hi, is this Earl? My name is Lindsay with Globe Life. I'm calling about your Globe Life policy that lapsed. I'm the agent assigned to help you get your coverage back in place. Is Linda your wife?",
+    delgado: "Hi, this is Lindsay with Liberty National. I'm the new agent assigned to your family's policy. I need to verify some information and go over your free benefits renewal. Are you and your spouse both at home?",
+    boone: "Hey, is this Travis? This is Lindsay with Globe Life. You started a life insurance quote online with us a while back and I'm just following up to get it finished. Are you married?"
+  };
+  const L = [["q_ca","brooks","first",0],["q_ca","brooks","first",1],["q_d_adp","brooks","call",0],["q_d_pre","johnson","call",0],["q_d_pre","johnson","call",1],["q_d_globe","whitaker","call",0],["q_d_globe","whitaker","call",1],["q_d_policy","delgado","call",0],["q_d_policy","delgado","call",1],["q_appt","johnson","appt",0],["q_appt","boone","appt",0],["q_now","brooks","now",0],["q_now","whitaker","now",0],["q_now","brooks","now",1]];
+  const run = async (id, fid, stage, walk, msgs, seen, label) => {
+    const fam = FAM.find(x => x.id === fid), sp = walk && fid === "delgado" ? "Angie" : WHO[fid];
+    w.__tmp = { fam, mode: "practice", format: "tele", dial: true, phase: "live", msgs: msgs.map(m => m.who === "family" ? Object.assign({ speaker: sp }, m) : m), mood: 55, decision: "none", buffer: "", partial: "", queue: [], sound: false, gen: 0, voiceMap: {}, dialObjections: DF[fid].objections.slice(), objSeen: seen, objAt1: 0, mis: { id, live: id, stage, walk: !!walk } };
+    E("rp = window.__tmp"); let p; try { p = E("familyPrompt")("reply"); } catch (e) { log("PROMPT ERR " + e); return; }
+    const rs = await Promise.all([0, 1, 2].map(async () => { try { const r = await E("sampleFn")(p, { modelTier: "family", cacheSplit: true, cache: false }); return r.text.replace(/\n+/g, " | ").slice(0, 230); } catch (e) { return "ERR " + e; } }));
+    log(`-- ${label}\n` + rs.map(x => "   • " + x).join("\n"));
+  };
+  for (const [id, fid, stage, walk] of L) {
+    log(`\n===== ${id} ${fid} ${walk ? "WALK-THROUGH" : "SCORED"}`);
+    const A = t => ({ who: "agent", text: t }), C = t => ({ who: "family", text: t });
+    const o = [C("Hello?"), A(OPEN[fid])];
+    await run(id, fid, stage, walk, o, {}, "1 after opener (expect answer + first concern/question)");
+    const s1 = { 1: { n: 1, said: "first concern" } };
+    await run(id, fid, stage, walk, o.concat([C("Okay."), A("I understand. That's just my job, to make sure it's all set up right. Do you have any kids under 18?")]), s1, "2 family question");
+    const s2 = stage === "now" ? { 1: { n: 1, said: "x" }, 2: { n: 1, said: "y" } } : s1;
+    await run(id, fid, stage, walk, o.concat([C("Okay."), A("Great. Are you able to go through it right now? It only takes about 15 minutes.")]), s2, `3 asked to start now (expect ${stage === "now" ? "YES decision=now" : "no, book later"})`);
+    if (stage !== "now") await run(id, fid, stage, walk, o.concat([C("Okay."), A("Are you able to go through it now?"), C("Not right now."), A("No problem. I have tomorrow at 5:30 or 7:00, which works better for you?")]), s2, "4 offered times (expect pick one, decision=booked)");
+  }
+  E("rp = null"); log("\nDONE");
+})().catch(e => { document.getElementById("out").textContent += "\nERROR " + e; });
+</script></body></html>
