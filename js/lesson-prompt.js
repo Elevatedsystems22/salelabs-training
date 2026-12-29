@@ -98,7 +98,10 @@
     const who = walk && f.id === "delgado" ? "Angie Delgado answered her own phone. Only Angie talks." : (stage === "now" || walk ? (D.situation || "") : (D.situation || "").split(/(?<=\.)\s+/).filter(x => !/relaxed/i.test(x)).join(" "));
     const now = stage === "now" ? "You're at home with free time." : walk ? "You have a few minutes to talk, but tomorrow works better to go through it." : BUSY[f.id] || BUSY.brooks;
     const d = kind === "reply" ? due(f, D, walk) : null;
-    const next = d ? `- IN THIS REPLY: first answer what they just asked (if anything), then ${d.calm ? "calmly ask" : "bring up"}, in your own words: ${/^\w+:/.test(d.q) ? d.q.replace(/^\w+:\s*/, "") : `"${d.q}"`} Put note=${d.note} on the #STATE line.` : kind === "reply" && !walk ? "- Don't bring up a new concern in this reply." : "";
+    const objsN = (rp.dialObjections || D.objections || []).length, seenN = Object.keys(rp.objSeen || {}).filter(k => k !== "T").length;
+    const askNow = /\b(right now|now\?|do it now|go through it now|start now|knock (this|it) out)\b/i.test(latest);
+    const yesNow = kind === "reply" && stage === "now" && !d && askNow && (walk || seenN >= objsN) ? "- IN THIS REPLY: say yes, you can go through it now, and set decision=now." : "";
+    const next = yesNow || (d ? `- IN THIS REPLY: first answer what they just asked (if anything), then ${d.calm ? "calmly ask" : "bring up"}, in your own words: ${/^\w+:/.test(d.q) ? d.q.replace(/^\w+:\s*/, "") : `"${d.q}"`} Put note=${d.note} on the #STATE line.` : kind === "reply" && !walk ? "- Don't bring up a new concern in this reply." : "");
     return `You are role-playing a person who just answered a phone call from a Globe Life Liberty National agent. A new agent is practicing a lesson. Your lines are spoken aloud right away by a voice. Stay in character. Never mention AI, never coach the agent, never describe actions.
 
 WHO YOU ARE (share details only when asked):
