@@ -21,6 +21,9 @@
   const fieldVal = (e, g) => {
     const v = g && (typeof g.v === "function" ? g.v() : g.v); if (v) return v;
     const k = e.dataset.x || e.dataset.f || e.id || "";
+    const M = I().M() || {};
+    if (/ch:st/.test(k)) return M.needBook ? "In Progress" : "Completed";
+    if (/ch:act/.test(k)) return M.needBook ? "Appointment" : null;
     if (/ch:when/.test(k)) return tomorrowStr();
     if (/ch:det|det/.test(k)) return "Booked tomorrow 5:30 PM. Email given. Daughter Aubree, 6.";
     return null;
