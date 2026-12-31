@@ -408,6 +408,6 @@ if (!re) return;
     try { rebFix(); } catch (e) {}
     const r = oRen.apply(this, arguments); addNav();
     if (view.name === "setup" && store.name && !accessLocked() && !(typeof DEVGATE !== "undefined" && DEVGATE)) { const m = document.getElementById("main"), y = m.scrollTop; m.innerHTML = setupView(); m.scrollTop = y; const h = m.querySelector("[data-go=home]"); if (h) h.onclick = () => { view = { name: "home" }; render(); }; } document.querySelectorAll(".page p.lead").forEach(p => W.forEach(([a, b]) => { if (p.textContent.includes(a)) p.textContent = p.textContent.replace(a, b); })); return r; };
-  window.__MIS = { TIPS, LIVE, TXT, setupView, pull, rowH, tomorrow, WHO, LT, passOf, small, rebsFor, whenOf: w => { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(w) || []; return `${+m[2]}/${+m[3]}/${m[1]}, ${(+m[4] % 12) || 12}:${m[5]} ${+m[4] < 12 ? "AM" : "PM"}`; } };
+  window.__MIS = { tap: () => tapSample(), TIPS, LIVE, TXT, setupView, pull, rowH, tomorrow, WHO, LT, passOf, small, rebsFor, whenOf: w => { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(w) || []; return `${+m[2]}/${+m[3]}/${m[1]}, ${(+m[4] % 12) || 12}:${m[5]} ${+m[4] < 12 ? "AM" : "PM"}`; } };
   render();
 })();

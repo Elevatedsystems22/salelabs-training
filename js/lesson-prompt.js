@@ -32,6 +32,9 @@
 
   // Code decides when a question or objection is due, so the client raises it at the right moment instead of forgetting it.
   function due(f, D, walk) {
+    // Backup for the reply tracker: once the client has answered a turn where it was told to raise something, count it as raised.
+    const fam = rp.msgs.filter(m => m.who === "family").length, g = rp.dueGiven;
+    if (g && fam > g.at) { const k = g.note === "TIP" ? "T" : g.note.slice(3); rp.objSeen = rp.objSeen || {}; if (!rp.objSeen[k]) rp.objSeen[k] = { n: 1, said: "" }; rp.dueGiven = null; }
     const seen = rp.objSeen || {}, ms = rp.msgs.filter(m => m.who === "agent" || m.who === "family");
     const agentTurns = ms.filter((m, i) => m.who === "agent" && (i === ms.length - 1 || ms[i + 1].who !== "agent")).length;
     const all = ms.filter(m => m.who === "agent").map(m => m.text).join(" ").toLowerCase();
@@ -98,6 +101,7 @@
     const who = walk && f.id === "delgado" ? "Angie Delgado answered her own phone. Only Angie talks." : (stage === "now" || walk ? (D.situation || "") : (D.situation || "").split(/(?<=\.)\s+/).filter(x => !/relaxed/i.test(x)).join(" "));
     const now = stage === "now" ? "You're at home with free time." : walk ? "You have a few minutes to talk, but tomorrow works better to go through it." : BUSY[f.id] || BUSY.brooks;
     const d = kind === "reply" ? due(f, D, walk) : null;
+    if (d) rp.dueGiven = { note: d.note, at: rp.msgs.filter(m => m.who === "family").length };
     const objsN = (rp.dialObjections || D.objections || []).length, seenN = Object.keys(rp.objSeen || {}).filter(k => k !== "T").length;
     const askNow = /\b(right now|now\?|do it now|go through it now|start now|knock (this|it) out)\b/i.test(latest);
     const yesNow = kind === "reply" && stage === "now" && !d && askNow && (walk || seenN >= objsN) ? "- IN THIS REPLY: say yes, you can go through it now, and set decision=now." : "";
@@ -148,6 +152,10 @@ Current mood: ${rp.mood}/100.`;
   // The lesson decides how the call ends, not the AI: in a booking lesson a stray "decision=now" is ignored.
   const oReq = requestFamily;
   requestFamily = function () {
+    // Attach the lesson's reply tracker (what the client has already raised, Call Assist hints) to the real AI call once, before
+    // any per-call wrapper, so it stays attached. Attached later, inside a call, it was thrown away when the call finished, and the
+    // client kept raising the same question.
+    try { if (rp && rp.mis && sampleFn && !sampleFn.tapped && window.__MIS && window.__MIS.tap) window.__MIS.tap(); } catch (e) {}
     if (!rp || !rp.mis || !rp.dial || !sampleFn || rp.mis.stage === "now") return oReq.apply(this, arguments);
     const real = sampleFn, fix = t => String(t || "").replace(/decision=now\b/g, "decision=none");
     sampleFn = Object.assign(async function (p, o) {

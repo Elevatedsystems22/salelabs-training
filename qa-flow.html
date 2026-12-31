@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>QA flow</title></head>
+<body><pre id="out" style="white-space:pre-wrap;font-size:12px">running…</pre>
+<iframe id="f" style="width:1200px;height:700px"></iframe>
+<script>
+(async () => {
+  const out = document.getElementById("out"), log = s => { out.textContent += "\n" + s; };
+  try { const s = JSON.parse(localStorage.getItem("vpa_qs1") || "{}"); if (!s.name) { s.name = "QA Tester"; localStorage.setItem("vpa_qs1", JSON.stringify(s)); } } catch (e) {}
+  const f = document.getElementById("f"); f.src = "/quickstart.html";
+  await new Promise(r => f.onload = r); await new Promise(r => setTimeout(r, 4000));
+  const w = f.contentWindow, E = x => w.eval(x), errs = []; w.addEventListener("error", e => errs.push(e.message)); w.addEventListener("unhandledrejection", e => errs.push("rej " + (e.reason && e.reason.message)));
+  const FAM = E("FAMILIES"), DF = E("DIAL_FAM");
+  const SC = [["q_d_adp","brooks","call",["Hey, is this Danielle? My name is Lindsay. Your coworker Keisha Moore gifted you a no-cost life insurance policy through Globe Life. It's my job to get it set up. Are you married?","Great question! Keisha chose to give you this as a gift, there's no catch at all. Do you have any kids under 18?","Perfect, she's covered too. Do you bank with a credit union or a regular bank?","Okay great. And that policy through work is great to have, this just adds to it. Are you home right now so we can go through it?","No problem. I have tomorrow at 5:30 or 7:00, which works better?","Perfect. What's the best email for you?"]],
+            ["q_d_pre","johnson","call",["Hi, is this Tasha? This is Lindsay with Globe Life, following up on the quote you started online. Are you married?","I totally understand, that's exactly why I'm calling, to get you the quote. Do you have kids under 18?","Got it. Do you bank locally?","I understand you're busy. I have tonight at 7 or tomorrow at 6:30, which works better?","Great. What's your email?"]]];
+  for (const [id, fid, stage, lines] of SC) {
+    const fam = FAM.find(x => x.id === fid);
+    w.__tmp = { fam, mode: "practice", format: "tele", dial: true, phase: "live", msgs: [{ who: "family", speaker: E("window.__MIS.WHO")[fid], text: "Hello?" }], mood: 55, decision: "none", buffer: "", partial: "", queue: [], sound: false, gen: 0, voiceMap: {}, dialObjections: DF[fid].objections.slice(), mis: { id, live: id, stage, walk: false } };
+    E("rp = window.__tmp");
+    log(`\n===== ${id} ${fid} (tapped before: ${!!E("sampleFn && sampleFn.tapped")})`);
+    for (const a of lines) {
+      E("rp").msgs.push({ who: "agent", text: a }); log("AGENT: " + a);
+      try { await E("requestFamily")("reply"); } catch (e) { log("ERR " + e); }
+      await new Promise(r => setTimeout(r, 300));
+      const r = E("rp"), fl = r.msgs.filter(m => m.who === "family").slice(-3).map(m => m.text);
+      log("  CLIENT: " + fl.join(" / ").slice(0, 250)); log("  seen=" + JSON.stringify(Object.fromEntries(Object.entries(r.objSeen || {}).map(([k, v]) => [k, v.n]))) + " decision=" + r.decision);
+    }
+    log("tapped after: " + !!E("sampleFn && sampleFn.tapped"));
+  }
+  try { E("rp = null"); } catch (e) {}
+  log("\nPAGE ERRORS: " + (errs.join(" / ") || "none")); log("DONE");
+})().catch(e => { document.getElementById("out").textContent += "\nERROR " + e; });
+</script></body></html>
