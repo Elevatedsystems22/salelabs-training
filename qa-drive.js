@@ -37,7 +37,7 @@
     return null;
   }
   window.__qaRun = async function (maxSteps) {
-    const log = [], seenCards = new Set(); let waitN = 0, lastStep = "", same = 0, bookedAsked = false, emailAsked = false, nowAsked = false;
+    const log = [], seenCards = new Set(); let handledNow = null, waitN = 0, lastStep = "", same = 0, bookedAsked = false, emailAsked = false, nowAsked = false;
     for (let i = 0; i < (maxSteps || 120); i++) {
       await sleep(700);
       const done = document.querySelector(".dk-done"); if (done) { log.push("DONE BOX: " + txt(done).slice(0, 400)); break; }
@@ -55,6 +55,7 @@
       waitN = 0;
       if (live()) {
         if (m.ans) { const b = caBtn(m.ans); log.push("tap answer " + m.ans + (b ? "" : " (NO BUTTON)")); m.ans = null; if (b) { clickEl(b); continue; } }
+        if (m.now != null && m.now !== handledNow && !m.rebNow) { handledNow = m.now; const nm = (window.__MIS.rebsFor(m.live) || [])[m.now]; if (nm) m.rebNow = nm; }
         if (m.rebNow) { const t = caBtn("Rebuttals"); if (t) clickEl(t); await sleep(500); const b = caBtn(m.rebNow); if (b) { clickEl(b); await sleep(600); const cd = card(); log.push("REBUTTAL " + m.rebNow + " -> " + (await say(cd || "I understand. That's exactly why I'm calling."))); } else log.push("NO REBUTTAL BUTTON " + m.rebNow); const s = caBtn("Script"); if (s) clickEl(s); continue; }
         // walk-through coach directions
         let mm;
