@@ -34,7 +34,7 @@
     return null;
   }
   window.__qaRun = async function (maxSteps) {
-    const log = [], seenCards = new Set(); let lastStep = "", same = 0, bookedAsked = false, emailAsked = false, nowAsked = false;
+    const log = [], seenCards = new Set(); let waitN = 0, lastStep = "", same = 0, bookedAsked = false, emailAsked = false, nowAsked = false;
     for (let i = 0; i < (maxSteps || 120); i++) {
       await sleep(700);
       const done = document.querySelector(".dk-done"); if (done) { log.push("DONE BOX: " + txt(done).slice(0, 400)); break; }
@@ -42,7 +42,11 @@
       const c = coach(), h = I().aim();
       const key = (g && (typeof g.p === "function" ? g.p() : g.p)) + "|" + h + "|" + (rp ? rp.msgs.length : 0);
       if (key === lastStep) { if (++same > 6) { log.push("STUCK: coach=" + c.slice(0, 260) + " | aim=" + h); break; } } else { same = 0; lastStep = key; }
-      if (typeof rp !== "undefined" && rp && !rp.ended && rp.phase !== "live" && rp.phase !== "lobby") { await sleep(1500); same = 0; continue; } // ringing: wait, don't press again
+      if (typeof rp !== "undefined" && rp && !rp.ended && rp.phase !== "live") { // ringing: wait, don't press again
+        waitN = (waitN || 0) + 1; if (waitN > 15) { const P = I().P(); log.push("CALL NEVER CONNECTED: phase=" + rp.phase + " view=" + view.name + " P.st=" + (P && P.st) + " countdown=" + rp.countdown + " typing=" + rp.typing + " joinBtn=" + !!document.getElementById("joinBtn") + " micGuide=" + !!document.getElementById("micGuide")); break; }
+        if (rp.phase === "lobby" || rp.phase === "setup") { const j = document.getElementById("joinBtn"); if (j && waitN === 3) { j.click(); log.push("pressed join"); } }
+        await sleep(1500); same = 0; continue; }
+      waitN = 0;
       if (live()) {
         if (m.ans) { const b = caBtn(m.ans); log.push("tap answer " + m.ans + (b ? "" : " (NO BUTTON)")); m.ans = null; if (b) { clickEl(b); continue; } }
         if (m.rebNow) { const t = caBtn("Rebuttals"); if (t) clickEl(t); await sleep(500); const b = caBtn(m.rebNow); if (b) { clickEl(b); await sleep(600); const cd = card(); log.push("REBUTTAL " + m.rebNow + " -> " + (await say(cd || "I understand. That's exactly why I'm calling."))); } else log.push("NO REBUTTAL BUTTON " + m.rebNow); const s = caBtn("Script"); if (s) clickEl(s); continue; }
