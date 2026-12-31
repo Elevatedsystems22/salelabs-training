@@ -41,6 +41,7 @@
     for (let i = 0; i < (maxSteps || 120); i++) {
       await sleep(700);
       const done = document.querySelector(".dk-done"); if (done) { log.push("DONE BOX: " + txt(done).slice(0, 400)); break; }
+      const tipB = document.querySelector("#dkTip button"); if (tipB) { log.push("tip: " + txt(document.querySelector("#dkTip h2")).slice(0, 60)); clickEl(tipB); continue; }
       const m = I().M(), g = I().G(); if (!m) { log.push("NO LESSON OPEN"); break; }
       const c = coach(), h = I().aim();
       const key = (g && (typeof g.p === "function" ? g.p() : g.p)) + "|" + h + "|" + (rp ? rp.msgs.length : 0);
