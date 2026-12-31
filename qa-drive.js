@@ -93,6 +93,7 @@
         const v = fieldVal(el, g); if (v == null) { log.push("NEED VALUE for " + (el.dataset.x || el.dataset.f || el.id) + " :: " + c.slice(0, 200)); break; }
         setVal(el, v); log.push("type " + (el.dataset.x || el.dataset.f || el.id) + " = " + v.slice(0, 40)); continue;
       }
+      if (el.dataset && el.dataset.d === "with" && !(I().U().e || {}).pick) { const row = document.querySelector("[data-d^='pick:']"); if (row) { clickEl(row); log.push("click lead row"); continue; } }
       log.push("click [" + (txt(el) || el.getAttribute("aria-label") || el.dataset.d || el.tagName).slice(0, 40) + "]"); clickEl(el);
     }
     return log;
