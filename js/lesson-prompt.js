@@ -100,12 +100,15 @@
     const done = Object.keys(seen).filter(k => seen[k].n >= (walk ? 1 : 2)).map(k => k === "T" ? null : objs[k - 1]).filter(Boolean);
     const who = walk && f.id === "delgado" ? "Angie Delgado answered her own phone. Only Angie talks." : (stage === "now" || walk ? (D.situation || "") : (D.situation || "").split(/(?<=\.)\s+/).filter(x => !/relaxed/i.test(x)).join(" "));
     const now = stage === "now" ? "You're at home with free time." : walk ? "You have a few minutes to talk, but tomorrow works better to go through it." : BUSY[f.id] || BUSY.brooks;
-    const d = kind === "reply" ? due(f, D, walk) : null;
+    // When the agent offers specific times in a booking lesson, the client picks one now (no new concern in that reply).
+    const offersTimes = stage !== "now" && /(\bat\s*\d{1,2}(:\d\d)?\b|\b\d{1,2}:\d\d\b|\b\d{1,2}\s*(am|pm|a\.m\.|p\.m\.)|\b\d{1,2}(:\d\d)?\s*or\s*\d{1,2}(:\d\d)?\b(?!,))[^.?!]*\b(or|which|work)|\b(tonight|tomorrow|today)\b[^.?!]*\b(or|which works|work for you|works better)\b/i.test(latest) && rp.decision !== "booked";
+    const d = kind === "reply" && !offersTimes ? due(f, D, walk) : null;
     if (d) rp.dueGiven = { note: d.note, at: rp.msgs.filter(m => m.who === "family").length };
     const objsN = (rp.dialObjections || D.objections || []).length, seenN = Object.keys(rp.objSeen || {}).filter(k => k !== "T").length;
     const askNow = /\b(right now|now\?|do it now|go through it now|start now|knock (this|it) out)\b/i.test(latest);
     const yesNow = kind === "reply" && stage === "now" && !d && askNow && (walk || seenN >= objsN) ? "- IN THIS REPLY: say yes, you can go through it now, and set decision=now." : "";
-    const next = yesNow || (d ? `- IN THIS REPLY: first answer what they just asked (if anything), then ${d.calm ? "calmly ask" : "bring up"}, in your own words: ${/^\w+:/.test(d.q) ? d.q.replace(/^\w+:\s*/, "") : `"${d.q}"`} Put note=${d.note} on the #STATE line.` : kind === "reply" && !walk ? "- Don't bring up a new concern in this reply." : "");
+    const yesBook = kind === "reply" && offersTimes ? "- IN THIS REPLY: pick one of the times they just offered, say it back, and set decision=booked. Don't bring up anything new." : "";
+    const next = yesNow || yesBook || (d ? `- IN THIS REPLY: first answer what they just asked (if anything), then ${d.calm ? "calmly ask" : "bring up"}, in your own words: ${/^\w+:/.test(d.q) ? d.q.replace(/^\w+:\s*/, "") : `"${d.q}"`} Put note=${d.note} on the #STATE line.` : kind === "reply" && !walk ? "- Don't bring up a new concern in this reply." : "");
     return `You are role-playing a person who just answered a phone call from a Globe Life Liberty National agent. A new agent is practicing a lesson. Your lines are spoken aloud right away by a voice. Stay in character. Never mention AI, never coach the agent, never describe actions.
 
 WHO YOU ARE (share details only when asked):
