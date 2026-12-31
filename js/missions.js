@@ -239,10 +239,13 @@ ${btns.length ? `- It's waiting for your answer to its last question, with these
     const m = M(); if (!m || !m.live || !rp || !rp.mis) return; const s = sc(); if (!s) return;
     const a = /^#ANS[ \t]+(\S.*)$/m.exec(text), r = /^#REB[ \t]+(\S.*)$/m.exec(text), clean = x => x.trim().replace(/^["“]|["”.]$/g, "");
     if (a) m.ans = clean(a[1]);
-    // The client's own words win over a mis-picked button: a named bank is a local bank, a child is "has kids".
-    if (m.ans) { const said = text.split("\n").filter(l => /^[A-Za-z]+\s*:/.test(l)).join(" ").toLowerCase(), btn = t => { const d = (() => { try { return document.getElementById("caFrame").contentDocument; } catch (e) { return null; } })(); return d && [...d.querySelectorAll(".choices .choice")].map(b => b.textContent.trim()).find(x => t.test(x)); };
-      if (/no (local )?bank/i.test(m.ans) && /\b(regions|trustmark|hancock|navy federal|credit union|bank (at|with)|i bank|my bank|checking)\b/.test(said) && !/\b(don't|do not|no) (have a |use a )?bank\b/.test(said)) m.ans = btn(/^(?!no\b).*bank/i) || m.ans;
-      if (/no kids/i.test(m.ans) && /\b(daughter|son|kids|children)\b/.test(said) && /\b(\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\b/.test(said) && !/grown|no kids/.test(said)) m.ans = btn(/^(?!no\b).*(kids|children)/i) || m.ans; }
+    // The client's own words win over a mis-picked button (a named bank is "Has local bank", grown kids are "No kids", and so on).
+    if (m.ans) { const said = text.split("\n").filter(l => /^[A-Za-z]+\s*:/.test(l)).join(" ").toLowerCase(), have = t => { const d = (() => { try { return document.getElementById("caFrame").contentDocument; } catch (e) { return null; } })(); return d && [...d.querySelectorAll(".choices .choice")].map(b => b.textContent.trim()).find(x => x === t); };
+      const fix = (pos, neg, posRe, negRe) => { if (m.ans !== pos && m.ans !== neg) return; const n = negRe.test(said), p = !n && posRe.test(said); const want = n ? neg : p ? pos : null; if (want && want !== m.ans && have(want)) m.ans = want; };
+      fix("Has local bank", "No local bank", /\b(regions|trustmark|hancock|navy federal|credit union|wells fargo|chase|pnp|bank (at|with)|i bank|we bank|my bank|our bank|checking|regular bank)\b/, /\b(no|don't have a|do not have a|don't use a|don't) (local )?bank\b|\bno bank account\b/);
+      fix("Has kids", "No kids", /\b(daughter|son|kids|children|boy|girl)\b/, /\bno (kids|children)\b|\bgrown\b|\bdon't have (any )?(kids|children)\b|\bnone under\b|\bnot under\b/);
+      fix("Married", "Not married", /\b(married|husband|wife)\b/, /\bnot married\b|\bsingle\b|\bdivorced\b|\bwidow(ed|er)?\b|\bnot anymore\b/);
+      fix("Spouse home", "Spouse not home", /\b(here|home|next room|right here|with me)\b/, /\b(at work|not home|isn't home|isn't here|not here|on (his|her) shift|until (six|6|after)|till (six|6|after)|at the shop|on a job)\b/); }
     const em = /^#EMAIL[ \t]+(\S+@\S+)/m.exec(text); if (em && !m.email) { m.email = clean(em[1]).toLowerCase(); if (!m.guided) m.flash = [`Type ${WHO[m.live]}'s email in the Details box in your Chatter Feed.`]; }
     if (r) { const n = s.rebs.map(x => x[0]).find(x => x.toLowerCase() === clean(r[1]).toLowerCase()); if (n) { m.rebNow = n; if (!m.guided) { m.flash = [`${WHO[m.live]} pushed back. Open Rebuttals: “${n}”.`]; } } }
     if (a || r || em) I.paintCoach();

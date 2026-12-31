@@ -44,7 +44,7 @@
       const m = I().M(), g = I().G(); if (!m) { log.push("NO LESSON OPEN"); break; }
       const c = coach(), h = I().aim();
       const key = (g && (typeof g.p === "function" ? g.p() : g.p)) + "|" + h + "|" + (rp ? rp.msgs.length : 0);
-      if (key === lastStep) { if (++same > 6) { log.push("STUCK: coach=" + c.slice(0, 260) + " | aim=" + h); break; } } else { same = 0; lastStep = key; }
+      if (key === lastStep) { if (++same > ((!h && !live()) ? 40 : 6)) { log.push("STUCK: coach=" + c.slice(0, 260) + " | aim=" + h); break; } } else { same = 0; lastStep = key; }
       if (typeof rp !== "undefined" && rp && !rp.ended && rp.phase !== "live") { // ringing: wait, don't press again
         waitN = (waitN || 0) + 1; if (waitN > 15) { const P = I().P(); log.push("CALL NEVER CONNECTED: phase=" + rp.phase + " view=" + view.name + " P.st=" + (P && P.st) + " countdown=" + rp.countdown + " typing=" + rp.typing + " joinBtn=" + !!document.getElementById("joinBtn") + " micGuide=" + !!document.getElementById("micGuide")); break; }
         // no microphone in the test browser: type instead, and close the mic help (the call waits while it's open)
@@ -63,8 +63,9 @@
         if ((mm = /Tap (.+?)\. Call Assist gives you/.exec(c))) { const b = caBtn(mm[1]); if (b) { clickEl(b); log.push("tap(walk) " + mm[1]); continue; } }
         const cd = card();
         if (cd && !seenCards.has(cd)) { seenCards.add(cd); log.push("AGENT: " + cd.slice(0, 120) + "\n     CLIENT: " + (await say(cd)).slice(0, 260)); continue; }
+        if (h && /data-d=hang/.test(h)) { const hb = document.querySelector("#dkPhone [data-d=hang]"); if (hb) { log.push("HANG UP (coach)"); clickEl(hb); continue; } }
         const d = ca(); const choices = d ? [...d.querySelectorAll(".choices .choice")] : [];
-        if (choices.length) { const b = guessChoice(choices); if (b) { log.push("tap guessed " + txt(b)); clickEl(b); continue; } }
+        if (choices.length) { const b = guessChoice(choices) || choices[0]; log.push("tap guessed " + txt(b)); clickEl(b); continue; }
         // aim inside Call Assist (Appt tab, end, etc.)
         if (h && h.startsWith("ca:")) { const sel = h.startsWith("ca:=") ? null : h.slice(3); const el = sel ? d && d.querySelector(sel) : caBtn(h.slice(4)); if (el && !/choice/.test(el.className)) { log.push("click CA " + txt(el).slice(0, 30)); clickEl(el); continue; } }
         const stage = (m.stage || (window.__MIS.LIVE[m.id] || {}).stage);
@@ -75,7 +76,7 @@
         if (hang && (rp.decision !== "none" || emailAsked)) { log.push("HANG UP (decision=" + rp.decision + ")"); clickEl(hang); continue; }
       }
       // off the call: follow the outline
-      if (!h || h === "#none") { if (/Scoring/.test(c)) { log.push("waiting for score…"); await sleep(3000); continue; } log.push("NO OUTLINE: " + c.slice(0, 200)); await sleep(1500); continue; }
+      if (!h || h === "#none") { if (same === 0 || same % 10 === 0) log.push("waiting (no outline): " + c.slice(0, 120)); await sleep(2000); continue; }
       let el = null;
       if (h.startsWith("ca:")) { const d = ca(); el = h.startsWith("ca:=") ? caBtn(h.slice(4)) : d && d.querySelector(h.slice(3)); }
       else { const all = [...document.querySelectorAll(h)].filter(x => !x.disabled); el = all[all.length - 1]; }
