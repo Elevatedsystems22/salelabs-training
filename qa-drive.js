@@ -53,7 +53,8 @@
         if (rp.phase === "lobby" || rp.phase === "setup") { const j = document.getElementById("joinBtn"); if (j && waitN === 3) { j.click(); log.push("pressed join"); } }
         await sleep(1500); same = 0; continue; }
       waitN = 0;
-      if (live()) {
+      if (live() && rp.decision === "now" && h && !/data-d=hang/.test(h) && !h.startsWith("ca:")) { /* started now: follow the outline (log it, send to eApp, present) while on the call */ }
+      else if (live()) {
         if (m.ans) { const b = caBtn(m.ans); log.push("tap answer " + m.ans + (b ? "" : " (NO BUTTON)")); m.ans = null; if (b) { clickEl(b); continue; } }
         if (m.now != null && m.now !== handledNow && !m.rebNow) { handledNow = m.now; const nm = (window.__MIS.rebsFor(m.live) || [])[m.now]; if (nm) m.rebNow = nm; }
         if (m.rebNow) { const t = caBtn("Rebuttals"); if (t) clickEl(t); await sleep(500); const b = caBtn(m.rebNow); if (b) { clickEl(b); await sleep(600); const cd = card(); log.push("REBUTTAL " + m.rebNow + " -> " + (await say(cd || "I understand. That's exactly why I'm calling."))); } else log.push("NO REBUTTAL BUTTON " + m.rebNow); const s = caBtn("Script"); if (s) clickEl(s); continue; }
@@ -73,7 +74,7 @@
         else if (!bookedAsked) { bookedAsked = true; log.push("OFFER TIMES -> " + (await say("No problem. I have tomorrow at 5:30 or 7:00, which works better for you?"))); continue; }
         else if (!emailAsked) { emailAsked = true; log.push("EMAIL -> " + (await say("Perfect. What's the best email for you? Can you spell it for me? And if I'm booking an appointment with you, I'm telling another family I'm not available. Are you sure this will be a good time?"))); continue; }
         const hang = document.querySelector("#dkPhone [data-d=hang]");
-        if (hang && (rp.decision !== "none" || emailAsked)) { log.push("HANG UP (decision=" + rp.decision + ")"); clickEl(hang); continue; }
+        if (hang && rp.decision !== "now" && (rp.decision !== "none" || emailAsked)) { log.push("HANG UP (decision=" + rp.decision + ")"); clickEl(hang); continue; }
       }
       // off the call: follow the outline
       if (!h || h === "#none") { if (same === 0 || same % 10 === 0) log.push("waiting (no outline): " + c.slice(0, 120)); await sleep(2000); continue; }
