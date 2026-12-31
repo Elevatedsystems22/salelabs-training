@@ -42,6 +42,7 @@
       const c = coach(), h = I().aim();
       const key = (g && (typeof g.p === "function" ? g.p() : g.p)) + "|" + h + "|" + (rp ? rp.msgs.length : 0);
       if (key === lastStep) { if (++same > 6) { log.push("STUCK: coach=" + c.slice(0, 260) + " | aim=" + h); break; } } else { same = 0; lastStep = key; }
+      if (typeof rp !== "undefined" && rp && !rp.ended && rp.phase !== "live" && rp.phase !== "lobby") { await sleep(1500); same = 0; continue; } // ringing: wait, don't press again
       if (live()) {
         if (m.ans) { const b = caBtn(m.ans); log.push("tap answer " + m.ans + (b ? "" : " (NO BUTTON)")); m.ans = null; if (b) { clickEl(b); continue; } }
         if (m.rebNow) { const t = caBtn("Rebuttals"); if (t) clickEl(t); await sleep(500); const b = caBtn(m.rebNow); if (b) { clickEl(b); await sleep(600); const cd = card(); log.push("REBUTTAL " + m.rebNow + " -> " + (await say(cd || "I understand. That's exactly why I'm calling."))); } else log.push("NO REBUTTAL BUTTON " + m.rebNow); const s = caBtn("Script"); if (s) clickEl(s); continue; }
