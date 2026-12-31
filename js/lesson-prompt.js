@@ -32,6 +32,9 @@
 
   // Code decides when a question or objection is due, so the client raises it at the right moment instead of forgetting it.
   function due(f, D, walk) {
+    // Backup for the reply tracker: once the client has answered a turn where it was told to raise something, count it as raised.
+    const fam = rp.msgs.filter(m => m.who === "family").length, g = rp.dueGiven;
+    if (g && fam > g.at) { const k = g.note === "TIP" ? "T" : g.note.slice(3); rp.objSeen = rp.objSeen || {}; if (!rp.objSeen[k]) rp.objSeen[k] = { n: 1, said: "" }; rp.dueGiven = null; }
     const seen = rp.objSeen || {}, ms = rp.msgs.filter(m => m.who === "agent" || m.who === "family");
     const agentTurns = ms.filter((m, i) => m.who === "agent" && (i === ms.length - 1 || ms[i + 1].who !== "agent")).length;
     const all = ms.filter(m => m.who === "agent").map(m => m.text).join(" ").toLowerCase();
@@ -97,11 +100,15 @@
     const done = Object.keys(seen).filter(k => seen[k].n >= (walk ? 1 : 2)).map(k => k === "T" ? null : objs[k - 1]).filter(Boolean);
     const who = walk && f.id === "delgado" ? "Angie Delgado answered her own phone. Only Angie talks." : (stage === "now" || walk ? (D.situation || "") : (D.situation || "").split(/(?<=\.)\s+/).filter(x => !/relaxed/i.test(x)).join(" "));
     const now = stage === "now" ? "You're at home with free time." : walk ? "You have a few minutes to talk, but tomorrow works better to go through it." : BUSY[f.id] || BUSY.brooks;
-    const d = kind === "reply" ? due(f, D, walk) : null;
+    // When the agent offers specific times in a booking lesson, the client picks one now (no new concern in that reply).
+    const offersTimes = stage !== "now" && /(\bat\s*\d{1,2}(:\d\d)?\b|\b\d{1,2}:\d\d\b|\b\d{1,2}\s*(am|pm|a\.m\.|p\.m\.)|\b\d{1,2}(:\d\d)?\s*or\s*\d{1,2}(:\d\d)?\b(?!,))[^.?!]*\b(or|which|work)|\b(tonight|tomorrow|today)\b[^.?!]*\b(or|which works|work for you|works better)\b/i.test(latest) && rp.decision !== "booked";
+    const d = kind === "reply" && !offersTimes ? due(f, D, walk) : null;
+    if (d) rp.dueGiven = { note: d.note, at: rp.msgs.filter(m => m.who === "family").length };
     const objsN = (rp.dialObjections || D.objections || []).length, seenN = Object.keys(rp.objSeen || {}).filter(k => k !== "T").length;
     const askNow = /\b(right now|now\?|do it now|go through it now|start now|knock (this|it) out)\b/i.test(latest);
     const yesNow = kind === "reply" && stage === "now" && !d && askNow && (walk || seenN >= objsN) ? "- IN THIS REPLY: say yes, you can go through it now, and set decision=now." : "";
-    const next = yesNow || (d ? `- IN THIS REPLY: first answer what they just asked (if anything), then ${d.calm ? "calmly ask" : "bring up"}, in your own words: ${/^\w+:/.test(d.q) ? d.q.replace(/^\w+:\s*/, "") : `"${d.q}"`} Put note=${d.note} on the #STATE line.` : kind === "reply" && !walk ? "- Don't bring up a new concern in this reply." : "");
+    const yesBook = kind === "reply" && offersTimes ? "- IN THIS REPLY: pick one of the times they just offered, say it back, and set decision=booked. Don't bring up anything new." : "";
+    const next = yesNow || yesBook || (d ? `- IN THIS REPLY: first answer what they just asked (if anything), then ${d.calm ? "calmly ask" : "bring up"}, in your own words: ${/^\w+:/.test(d.q) ? d.q.replace(/^\w+:\s*/, "") : `"${d.q}"`} Put note=${d.note} on the #STATE line.` : kind === "reply" && !walk ? "- Don't bring up a new concern in this reply." : "");
     return `You are role-playing a person who just answered a phone call from a Globe Life Liberty National agent. A new agent is practicing a lesson. Your lines are spoken aloud right away by a voice. Stay in character. Never mention AI, never coach the agent, never describe actions.
 
 WHO YOU ARE (share details only when asked):
@@ -148,6 +155,10 @@ Current mood: ${rp.mood}/100.`;
   // The lesson decides how the call ends, not the AI: in a booking lesson a stray "decision=now" is ignored.
   const oReq = requestFamily;
   requestFamily = function () {
+    // Attach the lesson's reply tracker (what the client has already raised, Call Assist hints) to the real AI call once, before
+    // any per-call wrapper, so it stays attached. Attached later, inside a call, it was thrown away when the call finished, and the
+    // client kept raising the same question.
+    try { if (rp && rp.mis && sampleFn && !sampleFn.tapped && window.__MIS && window.__MIS.tap) window.__MIS.tap(); } catch (e) {}
     if (!rp || !rp.mis || !rp.dial || !sampleFn || rp.mis.stage === "now") return oReq.apply(this, arguments);
     const real = sampleFn, fix = t => String(t || "").replace(/decision=now\b/g, "decision=none");
     sampleFn = Object.assign(async function (p, o) {
