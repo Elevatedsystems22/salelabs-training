@@ -11,7 +11,7 @@
   const caBtn = t => { const d = ca(); return d && [...d.querySelectorAll("button")].find(b => txt(b) === t); };
   const live = () => typeof rp !== "undefined" && rp && rp.phase === "live" && !rp.ended;
   async function say(text) {
-    const i = document.getElementById("dkType"); if (!i) return "NO TYPE BOX";
+    const i = document.getElementById("dkType") || document.getElementById("agentInput"); if (!i) return "NO TYPE BOX";
     const n0 = rp.msgs.length; i.value = text; i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     const t0 = Date.now(); await sleep(1500); while (Date.now() - t0 < 30000 && rp && (rp.awaiting || rp.familySpeaking || (rp.queue && rp.queue.length))) await sleep(300); await sleep(700);
     return rp ? rp.msgs.slice(n0 + 1).filter(m => m.who === "family").map(m => m.speaker + ": " + m.text).join(" / ") : "(call over)";
@@ -44,6 +44,9 @@
       if (key === lastStep) { if (++same > 6) { log.push("STUCK: coach=" + c.slice(0, 260) + " | aim=" + h); break; } } else { same = 0; lastStep = key; }
       if (typeof rp !== "undefined" && rp && !rp.ended && rp.phase !== "live") { // ringing: wait, don't press again
         waitN = (waitN || 0) + 1; if (waitN > 15) { const P = I().P(); log.push("CALL NEVER CONNECTED: phase=" + rp.phase + " view=" + view.name + " P.st=" + (P && P.st) + " countdown=" + rp.countdown + " typing=" + rp.typing + " joinBtn=" + !!document.getElementById("joinBtn") + " micGuide=" + !!document.getElementById("micGuide")); break; }
+        // no microphone in the test browser: type instead, and close the mic help (the call waits while it's open)
+        if (!rp.typing) { const tb = document.getElementById("typeBtn"); if (tb) { tb.click(); log.push("switched to typing"); } }
+        const x = document.querySelector("#micGuide [data-mg=x]"); if (x) { x.click(); }
         if (rp.phase === "lobby" || rp.phase === "setup") { const j = document.getElementById("joinBtn"); if (j && waitN === 3) { j.click(); log.push("pressed join"); } }
         await sleep(1500); same = 0; continue; }
       waitN = 0;
