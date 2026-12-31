@@ -34,7 +34,15 @@
   function due(f, D, walk) {
     // Backup for the reply tracker: once the client has answered a turn where it was told to raise something, count it as raised.
     const fam = rp.msgs.filter(m => m.who === "family").length, g = rp.dueGiven;
-    if (g && fam > g.at) { const k = g.note === "TIP" ? "T" : g.note.slice(3); rp.objSeen = rp.objSeen || {}; if (!rp.objSeen[k]) rp.objSeen[k] = { n: 1, said: "" }; rp.dueGiven = null; }
+    if (g && fam > g.at) {
+      // Count it raised only if the reply actually says it (or after two tries), so a skipped question gets asked next turn.
+      const k = g.note === "TIP" ? "T" : g.note.slice(3), words = String(g.q || "").toLowerCase().replace(/^\w+:\s*/, "").match(/[a-z']{4,}/g) || [];
+      const reply = rp.msgs.filter(m => m.who === "family").slice(g.at).map(m => m.text.toLowerCase()).join(" ");
+      const hit = words.filter(w => !/^(that|this|what|with|your|have|just|really|about|right|honestly|wait)$/.test(w) && reply.includes(w)).length >= 1;
+      rp.objSeen = rp.objSeen || {};
+      if (rp.objSeen[k] || hit || (g.tries || 1) >= 2) { if (!rp.objSeen[k]) rp.objSeen[k] = { n: 1, said: "" }; rp.dueGiven = null; }
+      else rp.dueGiven = Object.assign({}, g, { retry: true });
+    }
     const seen = rp.objSeen || {}, ms = rp.msgs.filter(m => m.who === "agent" || m.who === "family");
     const agentTurns = ms.filter((m, i) => m.who === "agent" && (i === ms.length - 1 || ms[i + 1].who !== "agent")).length;
     const all = ms.filter(m => m.who === "agent").map(m => m.text).join(" ").toLowerCase();
@@ -103,7 +111,7 @@
     // When the agent offers specific times in a booking lesson, the client picks one now (no new concern in that reply).
     const offersTimes = stage !== "now" && /(\bat\s*\d{1,2}(:\d\d)?\b|\b\d{1,2}:\d\d\b|\b\d{1,2}\s*(am|pm|a\.m\.|p\.m\.)|\b\d{1,2}(:\d\d)?\s*or\s*\d{1,2}(:\d\d)?\b(?!,))[^.?!]*\b(or|which|work)|\b(tonight|tomorrow|today)\b[^.?!]*\b(or|which works|work for you|works better)\b/i.test(latest) && rp.decision !== "booked";
     const d = kind === "reply" && !offersTimes ? due(f, D, walk) : null;
-    if (d) rp.dueGiven = { note: d.note, at: rp.msgs.filter(m => m.who === "family").length };
+    if (d) { const prev = rp.dueGiven && rp.dueGiven.retry && rp.dueGiven.note === d.note ? rp.dueGiven.tries || 1 : 0; rp.dueGiven = { note: d.note, q: d.q, at: rp.msgs.filter(m => m.who === "family").length, tries: prev + 1 }; }
     const objsN = (rp.dialObjections || D.objections || []).length, seenN = Object.keys(rp.objSeen || {}).filter(k => k !== "T").length;
     const askNow = /\b(right now|now\?|do it now|go through it now|start now|knock (this|it) out)\b/i.test(latest);
     const yesNow = kind === "reply" && stage === "now" && !d && askNow && (walk || seenN >= objsN) ? "- IN THIS REPLY: say yes, you can go through it now, and set decision=now." : "";

@@ -29,6 +29,6 @@
     try { E("rp = null"); } catch (e) {}
     await new Promise(r => setTimeout(r, 1500));
   }
-  log("\nALL PAGE ERRORS: " + (errs.join(" / ") || "none")); log("DONE");
+  log("\nALL PAGE ERRORS: " + (errs.join(" / ") || "none")); log("ALL FINISHED");
 })().catch(e => { document.getElementById("out").textContent += "\nERROR " + e.stack; });
 </script></body></html>

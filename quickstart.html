@@ -4669,7 +4669,7 @@ function goLive() {
   rp.msgs.push({ who: "system", text: rp.dial ? `First call. Lead: ${DIAL_FAM[rp.fam.id].lead}. ${DIAL_FAM[rp.fam.id].card} ${rp.fam.speakers[0]} just picked up the phone.` : rp.format === "tele" ? `Phone presentation. Lead type: ${rp.fam.leadType}. ${rp.fam.card} ${rp.fam.speakers[0]} just picked up the phone.` : `${rp.fam.format}. Lead type: ${rp.fam.leadType}. ${rp.fam.card} The family just joined the video call.` });
   rerenderCall();
   const g = rp.dial && DIAL_GREETINGS[rp.fam.id] && !(rp.mis && rp.mis.walk) ? DIAL_GREETINGS[rp.fam.id] : rp.format === "tele" ? (TELE_GREETINGS[rp.fam.id] || [[rp.fam.speakers[0], "Hello?"]]) : (GREETINGS[rp.fam.id] || [[rp.fam.speakers[0], "Hi, can you hear us?"]]);
-  setTimeout(() => { if (rp && !rp.ended) familySays(g.map(([speaker, text]) => ({ speaker, text }))); }, 700);
+  setTimeout(() => { if (rp && !rp.ended && !rp.msgs.some(m => m.who === "agent")) familySays(g.map(([speaker, text]) => ({ speaker, text }))); }, 700); // skipped if the agent already started talking
   clearInterval(rp.loop); rp.loop = setInterval(engineTick, 200);
 }
 
