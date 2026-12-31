@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>QA smoke</title></head>
+<body><pre id="out" style="white-space:pre-wrap;font-size:12px">running…</pre>
+<iframe id="f" style="width:1600px;height:1000px"></iframe>
+<script>
+(async () => {
+  const out = document.getElementById("out"), log = s => { out.textContent += "\n" + s; };
+  localStorage.setItem("vpa_test_open", "1");
+  try { const s = JSON.parse(localStorage.getItem("vpa_qs1") || "{}"); s.name = s.name || "QA Tester"; s.uid = s.uid || "qa-" + Date.now(); localStorage.setItem("vpa_qs1", JSON.stringify(s)); } catch (e) {}
+  const page = new URLSearchParams(location.search).get("page") || "quickstart";
+  const f = document.getElementById("f"); f.src = "/" + page + ".html";
+  await new Promise(r => f.onload = r); await new Promise(r => setTimeout(r, 4000));
+  const w = f.contentWindow, E = x => w.eval(x), errs = [];
+  w.addEventListener("error", e => errs.push((e.message || "") + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno));
+  w.addEventListener("unhandledrejection", e => errs.push("promise: " + (e.reason && (e.reason.message || e.reason))));
+  const BAD = /\bundefined\b|\bNaN\b|\[object |\$\{|\bnull\b|Infinity/;
+  const scan = (label) => { const m = w.document.getElementById("main"); const t = m ? m.innerText : ""; const hits = []; t.split("\n").forEach(l => { if (BAD.test(l)) hits.push(l.trim().slice(0, 140)); }); if (!t.trim()) hits.push("EMPTY PAGE"); if (hits.length) log("  ⚠ " + label + ": " + hits.slice(0, 3).join(" | ")); return t; };
+  const show = (v, label) => { const n = errs.length; try { E("view = " + JSON.stringify(v) + "; render()"); } catch (e) { log("  ✗ " + label + " threw: " + e.message); return ""; } const t = scan(label); if (errs.length > n) log("  ✗ " + label + " errors: " + errs.slice(n).join(" / ")); return t; };
+  const MODS = E("MODULES.map(m => ({ id: m.id, title: m.title, section: m.section, quiz: (m.quiz || []).map(q => ({ q: q.q, n: (q.options || []).length, a: q.a, o: q.options, why: !!q.why })) }))");
+  log(`${page}: ${MODS.length} lessons`);
+  for (const v of ["home", "practice", "exam", "history", "help", "support", "mictest", "devices"]) show({ name: v }, v);
+  const kinds = {};
+  for (const m of MODS) {
+    show({ name: "module", id: m.id }, "lesson " + m.id + " " + m.title);
+    // quiz sanity
+    m.quiz.forEach((q, i) => { if (!(q.a >= 0 && q.a < q.n)) log(`  ✗ quiz ${m.id} #${i + 1} answer index ${q.a} out of range: ${q.q}`); if (new Set(q.o.map(x => String(x).trim().toLowerCase())).size !== q.n) log(`  ✗ quiz ${m.id} #${i + 1} duplicate options`); });
+    if (m.quiz.length) show({ name: "quiz", id: m.id }, "quiz " + m.id);
+    // what the lesson page links to
+    const btns = [...w.document.querySelectorAll("#main button, #main [data-go]")];
+    E("view = " + JSON.stringify({ name: "module", id: m.id }) + "; render()");
+    [...w.document.querySelectorAll("#main [data-go], #main [data-mis], #main [data-sec], #main [data-cid], #main [data-golive]")].forEach(b => { const k = Object.keys(b.dataset).join(","); kinds[k] = (kinds[k] || 0) + 1; });
+    for (const b of [...w.document.querySelectorAll("#main [data-go]")]) { const g = b.dataset.go, id = b.dataset.id || b.dataset.mod || m.id; if (["drill", "roleplay", "objdrill", "zoomsim", "scenario", "quiz"].includes(g)) show({ name: g, id }, g + " " + id + " (from " + m.id + ")"); }
+  }
+  log("link kinds: " + JSON.stringify(kinds));
+  log("\nPAGE ERRORS TOTAL: " + (errs.length ? errs.join(" / ") : "none")); log("DONE");
+})().catch(e => { document.getElementById("out").textContent += "\nERROR " + e.stack; });
+</script></body></html>
